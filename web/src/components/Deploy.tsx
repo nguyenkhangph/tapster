@@ -9,6 +9,7 @@ const DEPS: Record<string, string> = {
   'r/tapster/registry/v1': 'score',
   'r/tapster/launchpad/v1': 'curve, fees, taxpolicy, antisnipe, score',
   'r/tapster/consumer': 'registry',
+  'r/tapster/launchpad/v2': 'curve, fees, taxpolicy, antisnipe, score (+ GnoSwap on-chain)',
 }
 
 type Row = { state: 'todo' | 'sending' | 'sent' | 'live' | 'error'; info?: string }
@@ -57,7 +58,7 @@ export function Deploy({ lang }: { lang: Lang }) {
     }
   }
 
-  const launchpad = pkgs.find((p) => p.rel.includes('launchpad'))?.path
+  const launchpad = pkgs.find((p) => p.rel.includes('launchpad/v2'))?.path
   const registry = pkgs.find((p) => p.rel.includes('registry'))?.path
 
   return (

@@ -25,6 +25,13 @@ jobs:
           ref: chain/mainnet
           path: gno-src
 
+      - name: Checkout GnoSwap (chain/mainnet), needed by launchpad/v2
+        uses: actions/checkout@v4
+        with:
+          repository: gnoswap-labs/gnoswap
+          ref: chain/mainnet
+          path: gnoswap-src
+
       - uses: actions/setup-go@v5
         with:
           go-version-file: gno-src/go.mod
@@ -41,6 +48,9 @@ jobs:
           mkdir -p gno-src/examples/gno.land/p gno-src/examples/gno.land/r
           cp -r gno/p/tapster gno-src/examples/gno.land/p/tapster
           cp -r gno/r/tapster gno-src/examples/gno.land/r/tapster
+          cp -rn gnoswap-src/contract/p/gnoswap gno-src/examples/gno.land/p/gnoswap
+          cp -rn gnoswap-src/contract/r/gnoswap gno-src/examples/gno.land/r/gnoswap
+          (cd gnoswap-src && echo "gnoswap commit: $(git rev-parse HEAD)")
 
       - name: gno test
         working-directory: gno-src/examples

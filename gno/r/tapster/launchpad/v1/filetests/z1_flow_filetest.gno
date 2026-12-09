@@ -25,8 +25,6 @@ var (
 
 const gnot = int64(1_000_000)
 
-func as(who address) { testing.SetRealm(testing.NewUserRealm(who)) }
-
 func check(name string, ok bool) {
 	if ok {
 		println(name + ": ok")
@@ -54,7 +52,7 @@ func main(cur realm) {
 	}
 
 	// 1. Launch with a 2% creator tax and a 1 GNOT dev buy in the same tx.
-	as(creator)
+	testing.SetRealm(testing.NewUserRealm(creator))
 	launchpad.LaunchToken(cross(cur), "Cat Coin", "CAT", "", "https://x.com/cat", "", "", 200, 1*gnot, true)
 	devTokens := launchpad.BalanceOf("CAT", creator)
 	check("dev buy in launch tx", devTokens > 14_000_000*gnot)
@@ -67,7 +65,7 @@ func main(cur realm) {
 
 	// 2. Sniper buys in the launch block: 99% tax, nothing to the creator.
 	creatorBefore := wugnot.BalanceOf(creator)
-	as(sniper)
+	testing.SetRealm(testing.NewUserRealm(sniper))
 	snipeTokens := launchpad.Buy(cross(cur), "CAT", 1*gnot, 0)
 	check("sniper gets ~1% worth", snipeTokens < devTokens/50)
 	check("snipe tax not paid to creator", wugnot.BalanceOf(creator) == creatorBefore)
@@ -76,7 +74,7 @@ func main(cur realm) {
 
 	// 3. Two blocks later the window is closed; normal 1% + 2% fees.
 	testing.SkipHeights(2)
-	as(alice)
+	testing.SetRealm(testing.NewUserRealm(alice))
 	got := launchpad.Buy(cross(cur), "CAT", 1*gnot, 0)
 	check("normal buy after window", got > 13_000_000*gnot)
 	check("creator received 2% tax", wugnot.BalanceOf(creator)-creatorBefore == 20_000)
@@ -96,7 +94,7 @@ func main(cur realm) {
 	check("non-creator cannot change tax", aborts(func() {
 		launchpad.RequestTaxChange(cross(cur), "CAT", 0)
 	}))
-	as(creator)
+	testing.SetRealm(testing.NewUserRealm(creator))
 	launchpad.RequestTaxChange(cross(cur), "CAT", 400)
 	check("increase pending", launchpad.GetInfo("CAT").CreatorTaxBps == 200)
 	check("second change same day refused", aborts(func() {
@@ -110,7 +108,7 @@ func main(cur realm) {
 	}))
 
 	// 7. Whale fills the curve; the buy is capped and only charged what is needed.
-	as(whale)
+	testing.SetRealm(testing.NewUserRealm(whale))
 	before := wugnot.BalanceOf(whale)
 	launchpad.Buy(cross(cur), "CAT", 300*gnot, 0)
 	spent := before - wugnot.BalanceOf(whale)

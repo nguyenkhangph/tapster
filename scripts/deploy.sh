@@ -39,7 +39,8 @@ PKGS=(
 
 rewrite() {
   sed -e "s#gno.land/p/tapster/#gno.land/p/${ADDR}/tapster/#g" \
-      -e "s#gno.land/r/tapster/#gno.land/r/${ADDR}/tapster/#g" "$1"
+      -e "s#gno.land/r/tapster/#gno.land/r/${ADDR}/tapster/#g" \
+      -e "s#g1tapsterdeployerplaceholder#${ADDR}#g" "$1"
 }
 
 for rel in "${PKGS[@]}"; do

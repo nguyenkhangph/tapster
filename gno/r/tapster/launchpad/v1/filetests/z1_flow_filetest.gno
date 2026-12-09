@@ -25,17 +25,6 @@ var (
 
 const gnot = int64(1_000_000)
 
-func fund(cur realm, who address, amount int64) {
-	testing.IssueCoins(who, chain.Coins{{"ugnot", amount}})
-	testing.SetRealm(testing.NewUserRealm(who))
-	coins := chain.Coins{{"ugnot", amount}}
-	testing.SetOriginSend(coins)
-	banker.NewBanker(banker.BankerTypeRealmSend, cur).SendCoins(who, wug, coins)
-	wugnot.Deposit(cross(cur))
-	testing.SetOriginSend(chain.Coins{})
-	wugnot.Approve(cross(cur), lp, amount)
-}
-
 func as(who address) { testing.SetRealm(testing.NewUserRealm(who)) }
 
 func check(name string, ok bool) {
@@ -49,10 +38,20 @@ func check(name string, ok bool) {
 func aborts(f func()) bool { return revive(f) != nil }
 
 func main(cur realm) {
-	fund(cur, creator, 10*gnot)
-	fund(cur, sniper, 10*gnot)
-	fund(cur, alice, 10*gnot)
-	fund(cur, whale, 300*gnot)
+	// Wrap GNOT -> WUGNOT and approve the launchpad for each user.
+	// (wugnot.Deposit asserts an origin call, so it is called from main.)
+	users := []address{creator, sniper, alice, whale}
+	amounts := []int64{10 * gnot, 10 * gnot, 10 * gnot, 300 * gnot}
+	for i, who := range users {
+		coins := chain.Coins{{"ugnot", amounts[i]}}
+		testing.IssueCoins(who, coins)
+		testing.SetRealm(testing.NewUserRealm(who))
+		testing.SetOriginSend(coins)
+		banker.NewBanker(banker.BankerTypeRealmSend, cur).SendCoins(who, wug, coins)
+		wugnot.Deposit(cross(cur))
+		testing.SetOriginSend(chain.Coins{})
+		wugnot.Approve(cross(cur), lp, amounts[i])
+	}
 
 	// 1. Launch with a 2% creator tax and a 1 GNOT dev buy in the same tx.
 	as(creator)

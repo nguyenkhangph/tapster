@@ -46,8 +46,15 @@ var (
 	realmPath    string
 )
 
+// deployerScanner is the fallback scanner when init has no origin caller
+// (e.g. in tests). scripts/deploy.sh replaces it with the deployer address.
+const deployerScanner = address("g1tapsterdeployerplaceholder")
+
 func init(cur realm) {
 	scanner = unsafe.OriginCaller()
+	if scanner == "" {
+		scanner = deployerScanner
+	}
 	attestations = avl.NewTree()
 	queue = avl.NewTree()
 	realmPath = cur.PkgPath()

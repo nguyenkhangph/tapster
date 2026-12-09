@@ -13,7 +13,7 @@ Every technical claim used by the code, with how it was checked. Times are UTC+7
 | V10 | Onyx `code_submission_policy = "inert"` | ✅ |
 | V2 | Realm can call `CreatePool` / `position.Mint`; realm cannot wrap GNOT | 🟡 read from source, **no transaction yet** |
 | V14 | Realm can call GnoSwap router exact-out for 100 GNS (≈24.66 GNOT) | 🟡 read from source, **no transaction yet** |
-| V11 | Adena `DoContract` bundles several `MsgCall` atomically and each passes `AssertOriginCall` | ❓ **not tried yet** |
+| V11 | Adena `DoContract` bundles several `MsgCall` and each passes `AssertOriginCall` | ✅ **proven on Onyx 2026-12-10 00:51 UTC+7**: one signature `wugnot.Deposit(1 GNOT) + wugnot.Approve + launchpad.LaunchToken(CAT, 200 bps, dev buy 1 GNOT)`, tx `ed11c36aeb08fe5add05b23478ca7a014be967546b3c7f2722d3cdf7a0631d2b`, gas used 39,215,685; creator received 14,546,361.44 CAT exactly as computed by `curve.ts`; on-chain score VERIFIED 96/100 |
 
 ## Checked while building this repo (2026-12-09, ~22:30–23:00)
 
@@ -27,6 +27,10 @@ Every technical claim used by the code, with how it was checked. Times are UTC+7
 | Web deployed | Vercel production `https://tapster-three.vercel.app` (public, fetched 2026-12-09) | ✅ |
 
 **Note on α.** Recomputing spec 8.1b gives α = 79.3130114 % (793,130,114 tokens sold, 206,869,886 for LP). The spec table shows 793,130,484 / 206,869,516 — a 370-token (0.00005 %) difference, most likely rounding of `q` in the original script. All displayed values (FDV 72,069 → 1,059,112 GNOT, R ≈ 219,124 GNOT, demo R = 200 GNOT, D27 split 2.02 / 22.64 / 177.36 GNOT, ≈183.48 M paired / ≈23.39 M burned) match the spec to the shown precision.
+
+## Deployment on Onyx (2026-12-10, UTC+7)
+
+All 8 packages deployed with the web Deploy page (Adena `/vm.m_addpkg`, one signature each) by `g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj`. First package tx `8102c33fa7a5911a1998101dbd548d9e5c479cc643bd2bb66f6f6e82689ef8a1` (block 1,739,372, gas used 14,360,149). Each package went `inert` → `live` within ~1–3 minutes. Total cost of the 8 deployments ≈ 11 GNOT (mostly storage deposit). Browser → Onyx RPC works (CORS allowed); the web scanner reads live packages.
 
 ## Not verified from this environment
 

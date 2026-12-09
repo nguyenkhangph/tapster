@@ -7,13 +7,15 @@ Tapster is a launchpad that can only make clean tokens, plus a buyer-side scanne
 
 Built for the Gnome Tavern hackathon (Gno.land, DoraHacks).
 
+**Web app:** https://tapster-three.vercel.app · **CI:** [![gno](https://github.com/nguyenkhangph/tapster/actions/workflows/gno.yml/badge.svg)](https://github.com/nguyenkhangph/tapster/actions/workflows/gno.yml)
+
 > **Status (2026-12-09):** Gno packages and realms are written with tests (CI runs `gno test` against `gnolang/gno` `chain/mainnet`). **Not yet deployed on Onyx**, and **graduation to GnoSwap is not implemented yet** (day-1 spike, see [docs/graduation-spike.md](docs/graduation-spike.md)). The web app runs the scanner, curve simulator and transaction builder today; signing stays off until the realm is deployed. See [What works today](#what-works-today--tính-năng-và-bằng-chứng).
 
 ---
 
 ## Quick start for judges (60 s)
 
-1. Open the web app → **Check a token** → click **Honeypot token (sample)** → HONEYPOT 0/100 with the exact reasons.
+1. Open https://tapster-three.vercel.app → **Check a token** → click **Honeypot token (sample)** → HONEYPOT 0/100 with the exact reasons.
 2. Click **Clean token (sample)**, switch to **Pro** → every rule, its points, and what could not be checked.
 3. **Bonding curve** → toggle `demo-v1` / `mainnet-v1` → see the D27 table: who pays the 100 GNS pool fee.
 4. Read the realm code: [`gno/r/tapster/launchpad/v1`](gno/r/tapster/launchpad/v1), and the end-to-end filetest [`z1_flow_filetest.gno`](gno/r/tapster/launchpad/v1/filetests/z1_flow_filetest.gno).
@@ -104,11 +106,11 @@ Pool opens at the final curve price (option (a)): only the tokens needed are pai
 
 | Feature | Evidence | State |
 |---|---|---|
-| Curve math, fees, tax policy, anti-snipe, score rules | `gno test` in CI (`.github/workflows/gno.yml`), unit tests per package | ✅ code + tests |
+| Curve math, fees, tax policy, anti-snipe, score rules | `gno test` in CI (`.github/workflows/gno.yml`): 8/8 packages ok, 35 unit tests + 2 filetests pass on `gnolang/gno` `chain/mainnet` (2026-12-09) | ✅ code + tests |
 | Launch, dev buy in same tx, anti-snipe, buy, sell, tax rules, fill curve, D27 preview, on-chain score, fund accounting | [`z1_flow_filetest.gno`](gno/r/tapster/launchpad/v1/filetests/z1_flow_filetest.gno) | ✅ code + filetest |
 | Registry: scanner-only writes, HONEYPOT forced to 0, hash pin, revoke | [`z1_registry_filetest.gno`](gno/r/tapster/registry/v1/filetests/z1_registry_filetest.gno) | ✅ code + filetest |
 | gnoweb pages (`Render`): list, token page, stats, registry | realm code | ✅ code, ⏳ not deployed |
-| Web scanner (samples + any Onyx package), share link, VI/EN, Newbie/Pro, mobile | `web/`, 20 vitest tests | ✅ |
+| Web scanner (samples + any Onyx package), share link, VI/EN, Newbie/Pro, mobile | https://tapster-three.vercel.app, `web/`, 20 vitest tests | ✅ live (reading live Onyx packages from the browser not yet tested) |
 | Create token flow (3 steps), rule-based "describe it" filler that refuses unsafe requests, gnokey commands | `web/src/components/Create.tsx`, `intent.ts` tests | ✅ UI; signing **off until deployed** |
 | Deployment on Onyx | `scripts/deploy.sh` | ⏳ not done |
 | Graduation to GnoSwap (swap 100 GNS, CreatePool, Mint LP, lock) | [`docs/graduation-spike.md`](docs/graduation-spike.md) | ❌ not implemented yet |

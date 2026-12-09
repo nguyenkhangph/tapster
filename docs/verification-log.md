@@ -22,7 +22,9 @@ Every technical claim used by the code, with how it was checked. Times are UTC+7
 | APIs used match `gnolang/gno` branch `chain/mainnet` (commit `a3eb40f`, 2026-12-03) | Read source: `grc20.NewToken(name, symbol, decimals, seqid.ID, rlm realm)`, `PrivateLedger.Mint/Burn`, `grc20reg.Register(cur, token, slug)` keyed by `realmPath.symbol`, `wugnot.Deposit` with `runtime.AssertOriginCall()`, `wugnot.Transfer/Approve/TransferFrom(cur realm, …)`, `p/onbloc/uint256/v0`, `testing.SetRealm/NewUserRealm/SkipHeights` (5 s per test block) | ✅ |
 | Realm address = bech32(`g`, sha256(`"pkgPath:" + path`)[:20]) | `gnovm/pkg/gnolang/misc.go`; reproduced `gno.land/r/gnoland/wugnot` → `g15vj5q08amlvyd0nx6zjgcvwq2d0gt9fcchrvum` (matches the wugnot filetest); unit test in `web/src/lib/lib.test.ts` | ✅ |
 | Curve parameters for D25/D26 | `scripts/curve.py`; same integers checked in `curve_test.gno` and `lib.test.ts` | ✅ (see note) |
-| `gno test` of every package | GitHub Actions `.github/workflows/gno.yml` builds `gno` from `chain/mainnet` | ⏳ runs on first push |
+| `gno test` of every package | GitHub Actions run 48348084947 (2026-12-09 23:22): 8/8 packages ok, 35 unit tests + `z1_flow_filetest` (25 checks) + `z1_registry_filetest` (7 checks) pass | ✅ |
+| Filetest lessons | `testing.SetRealm` only affects the calling frame; `wugnot.Deposit` must be called directly from `main` (test origin-call rule); `avl.Tree.Get` returns one value on `chain/mainnet` | ✅ |
+| Web deployed | Vercel production `https://tapster-three.vercel.app` (public, fetched 2026-12-09) | ✅ |
 
 **Note on α.** Recomputing spec 8.1b gives α = 79.3130114 % (793,130,114 tokens sold, 206,869,886 for LP). The spec table shows 793,130,484 / 206,869,516 — a 370-token (0.00005 %) difference, most likely rounding of `q` in the original script. All displayed values (FDV 72,069 → 1,059,112 GNOT, R ≈ 219,124 GNOT, demo R = 200 GNOT, D27 split 2.02 / 22.64 / 177.36 GNOT, ≈183.48 M paired / ≈23.39 M burned) match the spec to the shown precision.
 

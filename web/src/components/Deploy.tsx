@@ -4,6 +4,13 @@ import { connect } from '../lib/adena'
 import { ONYX, listFiles } from '../lib/gno'
 import { deployPackages, type DeployPkg } from '../lib/packages'
 
+const DEPS: Record<string, string> = {
+  'p/tapster/taxpolicy/v0': 'fees',
+  'r/tapster/registry/v1': 'score',
+  'r/tapster/launchpad/v1': 'curve, fees, taxpolicy, antisnipe, score',
+  'r/tapster/consumer': 'registry',
+}
+
 type Row = { state: 'todo' | 'sending' | 'sent' | 'live' | 'error'; info?: string }
 
 async function addpkg(addr: string, p: DeployPkg): Promise<string> {
@@ -91,17 +98,17 @@ export function Deploy({ lang }: { lang: Lang }) {
           <tbody>
             {pkgs.map((p, i) => {
               const r = rows[p.rel] ?? { state: 'todo' }
-              const prevOk = i === 0 || ['sent', 'live'].includes(rows[pkgs[i - 1].rel]?.state ?? '')
               return (
                 <tr key={p.rel}>
                   <td>{i + 1}</td>
                   <td>
                     <code>{p.path}</code>
+                    {DEPS[p.rel] && <div className="ev">{vi ? 'Cần live trước: ' : 'Needs live first: '}{DEPS[p.rel]}</div>}
                     <div className="ev">{p.files.map((f) => f.name).join(', ')}</div>
                     {r.info && <div className="ev">{r.state}: <code>{r.info}</code></div>}
                   </td>
                   <td className="pts">
-                    <button className="btn small" disabled={r.state === 'sending' || r.state === 'live' || (!prevOk && r.state === 'todo')} onClick={() => deploy(p)}>
+                    <button className="btn small" disabled={r.state === 'sending' || r.state === 'live'} onClick={() => deploy(p)}>
                       {r.state === 'error' ? (vi ? 'Thử lại' : 'Retry') : 'Deploy'}
                     </button>{' '}
                     <button className="btn small ghost" onClick={() => check(p)}>{vi ? 'Kiểm tra' : 'Check'}</button>

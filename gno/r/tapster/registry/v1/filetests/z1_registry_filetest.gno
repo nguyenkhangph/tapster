@@ -28,6 +28,7 @@ func main(cur realm) {
 	registry.SubmitForScan(cross(cur), "gno.land/r/x/good")
 
 	testing.SetRealm(testing.NewUserRealm(scanner))
+	println("DEBUG scanner=", scanner.String(), "mallory=", mallory.String())
 	registry.RecordAttestation(cross(cur), "gno.land/r/x/good", "h1", 95, false, "score-v0.1", "", 1)
 	registry.RecordAttestation(cross(cur), "gno.land/r/x/basic", "h2", 75, false, "score-v0.1", "LP_LOCKED", 1)
 	registry.RecordAttestation(cross(cur), "gno.land/r/x/bad", "h3", 99, true, "score-v0.1", "CANNOT_SELL", 1)

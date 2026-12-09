@@ -1,7 +1,7 @@
-// End-to-end bonding flow on the demo-v1 curve:
-// launch + dev buy, anti-snipe, normal buy, sell, tax rules, fill the curve.
 // PKGPATH: gno.land/r/test/flow
 
+// End-to-end bonding flow on the demo-v1 curve:
+// launch + dev buy, anti-snipe, normal buy, sell, tax rules, fill the curve.
 package flow
 
 import (

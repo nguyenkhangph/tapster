@@ -80,8 +80,8 @@ func SetScanner(cur realm, next address) {
 func SubmitForScan(cur realm, pkgPath string) {
 	assert(strings.HasPrefix(pkgPath, "gno.land/"), "pkgPath must start with gno.land/")
 	queue.Set(pkgPath, cur.Previous().Address().String())
-	if v, ok := attestations.Get(pkgPath); ok {
-		v.(*Attestation).Submissions++
+	if a, ok := attestations.Get(pkgPath).(*Attestation); ok {
+		a.Submissions++
 	}
 	chain.Emit("SubmitForScan", "pkgpath", pkgPath, "by", cur.Previous().Address().String())
 }
@@ -104,8 +104,8 @@ func RecordAttestation(cur realm, pkgPath, codeHash string, scoreValue int, crit
 		Findings:    findings,
 		Height:      height,
 	}
-	if old, ok := attestations.Get(pkgPath); ok {
-		a.Submissions = old.(*Attestation).Submissions
+	if old, ok := attestations.Get(pkgPath).(*Attestation); ok {
+		a.Submissions = old.Submissions
 	}
 	attestations.Set(pkgPath, a)
 	queue.Remove(pkgPath)
@@ -115,19 +115,19 @@ func RecordAttestation(cur realm, pkgPath, codeHash string, scoreValue int, crit
 // Revoke invalidates an attestation, e.g. when the code hash changed.
 func Revoke(cur realm, pkgPath, reason string) {
 	onlyScanner(cur)
-	v, ok := attestations.Get(pkgPath)
+	a, ok := attestations.Get(pkgPath).(*Attestation)
 	assert(ok, "no attestation for "+pkgPath)
-	v.(*Attestation).Revoked = true
+	a.Revoked = true
 	chain.Emit("Revoke", "pkgpath", pkgPath, "reason", reason)
 }
 
 // Get returns the attestation for pkgPath.
 func Get(pkgPath string) (Attestation, bool) {
-	v, ok := attestations.Get(pkgPath)
+	a, ok := attestations.Get(pkgPath).(*Attestation)
 	if !ok {
 		return Attestation{}, false
 	}
-	return *(v.(*Attestation)), true
+	return *a, true
 }
 
 // IsVerified reports whether pkgPath currently holds ✓ Tapster Verified.

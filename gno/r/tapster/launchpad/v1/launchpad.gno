@@ -112,9 +112,9 @@ func checkErr(err error) {
 }
 
 func mustGet(symbol string) *Launch {
-	v, ok := launches.Get(symbol)
+	t, ok := launches.Get(symbol).(*Launch)
 	assert(ok, "unknown token "+symbol)
-	return v.(*Launch)
+	return t
 }
 
 func now() int64 { return time.Now().Unix() }

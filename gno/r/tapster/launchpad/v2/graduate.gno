@@ -153,14 +153,14 @@ func Graduate(cur realm, symbol string, gnsSwapMaxIn int64) uint64 {
 	created := false
 	if !pool.ExistsPoolPath(poolPath) {
 		quote := QuoteGnsCost()
-		cap := quote * (10_000 + SwapBufferBps) / 10_000
-		if gnsSwapMaxIn > 0 && gnsSwapMaxIn < cap {
-			cap = gnsSwapMaxIn
+		maxIn := quote * (10_000 + SwapBufferBps) / 10_000
+		if gnsSwapMaxIn > 0 && gnsSwapMaxIn < maxIn {
+			maxIn = gnsSwapMaxIn
 		}
-		assert(cap <= GnsSwapCapAbs, "GNS price above the safety cap")
-		wugnot.Approve(cross(cur), routerAddress(), cap)
+		assert(maxIn <= GnsSwapCapAbs, "GNS price above the safety cap")
+		wugnot.Approve(cross(cur), routerAddress(), maxIn)
 		in, out := router.ExactOutSingleSwapRoute(cross(cur), WugnotKey, GnsKey,
-			strconv.FormatInt(PoolFeeGns, 10), GnsWugnotRoute, strconv.FormatInt(cap, 10), "0", deadline, "")
+			strconv.FormatInt(PoolFeeGns, 10), GnsWugnotRoute, strconv.FormatInt(maxIn, 10), "0", deadline, "")
 		cost = parseInt(in)
 		assert(parseInt(out) >= PoolFeeGns, "router returned less than 100 GNS")
 		wugnot.Approve(cross(cur), routerAddress(), 0)

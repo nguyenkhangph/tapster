@@ -132,3 +132,19 @@ describe('stripComments', () => {
     expect(stripComments('/* Mint( */ y')).not.toContain('Mint')
   })
 })
+
+import { deployPackages, bundledFileCount } from './packages'
+describe('deploy packages', () => {
+  it('bundles sources, rewrites namespace, skips tests', () => {
+    expect(bundledFileCount()).toBeGreaterThan(10)
+    const pk = deployPackages('g1abc')
+    expect(pk.map((p) => p.path)[0]).toBe('gno.land/p/g1abc/tapster/curve/v0')
+    const lp = pk.find((p) => p.rel === 'r/tapster/launchpad/v1')!
+    expect(lp.name).toBe('launchpad')
+    expect(lp.files.some((f) => f.name.endsWith('_test.gno'))).toBe(false)
+    expect(lp.files.find((f) => f.name === 'gnomod.toml')!.body).toContain('gno.land/r/g1abc/tapster/launchpad/v1')
+    expect(lp.files.find((f) => f.name === 'launchpad.gno')!.body).toContain('"gno.land/p/g1abc/tapster/curve/v0"')
+    const reg = pk.find((p) => p.rel === 'r/tapster/registry/v1')!
+    expect(reg.files.find((f) => f.name === 'registry.gno')!.body).toContain('address("g1abc")')
+  })
+})

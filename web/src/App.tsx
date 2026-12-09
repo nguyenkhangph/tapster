@@ -2,15 +2,16 @@ import { useEffect, useState } from 'react'
 import { About } from './components/About'
 import { Create } from './components/Create'
 import { Curve } from './components/Curve'
+import { Deploy } from './components/Deploy'
 import { Scanner } from './components/Scanner'
 import { t, type Lang } from './i18n'
 import { connect } from './lib/adena'
 
-type Route = { page: 'scan' | 'create' | 'curve' | 'about'; arg?: string }
+type Route = { page: 'scan' | 'create' | 'curve' | 'about' | 'deploy'; arg?: string }
 
 function parse(hash: string): Route {
   const [, page, ...rest] = hash.replace(/^#/, '').split('/')
-  if (page === 'create' || page === 'curve' || page === 'about') return { page }
+  if (page === 'create' || page === 'curve' || page === 'about' || page === 'deploy') return { page }
   return { page: 'scan', arg: rest.join('/') || undefined }
 }
 
@@ -99,6 +100,7 @@ export default function App() {
         {route.page === 'create' && <Create lang={lang} pro={pro} />}
         {route.page === 'curve' && <Curve lang={lang} pro={pro} />}
         {route.page === 'about' && <About lang={lang} />}
+        {route.page === 'deploy' && <Deploy lang={lang} />}
       </main>
       <footer>
         <span>Tapster · Gnome Tavern hackathon · Onyx testnet (onyx-1)</span>

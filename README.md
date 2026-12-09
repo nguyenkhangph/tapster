@@ -9,9 +9,20 @@ Built for the Gnome Tavern hackathon (Gno.land, DoraHacks).
 
 **Web app:** https://tapster-three.vercel.app · **CI:** [![gno](https://github.com/nguyenkhangph/tapster/actions/workflows/gno.yml/badge.svg)](https://github.com/nguyenkhangph/tapster/actions/workflows/gno.yml)
 
-> **Status (2026-12-09):** Gno packages and realms are written with tests (CI runs `gno test` against `gnolang/gno` `chain/mainnet`). **Not yet deployed on Onyx**, and **graduation to GnoSwap is not implemented yet** (day-1 spike, see [docs/graduation-spike.md](docs/graduation-spike.md)). The web app runs the scanner, curve simulator and transaction builder today; signing stays off until the realm is deployed. See [What works today](#what-works-today--tính-năng-và-bằng-chứng).
+> **Status (2026-12-10):** all 8 packages/realms are **live on Onyx** (`onyx-1`, see the table below) and tested in CI (`gno test` against `gnolang/gno` `chain/mainnet`). **Graduation to GnoSwap is not implemented yet** (day-1 spike, see [docs/graduation-spike.md](docs/graduation-spike.md)). The web app runs the scanner, curve simulator and transaction builder today; signing stays off until the realm is deployed. See [What works today](#what-works-today--tính-năng-và-bằng-chứng).
 
 ---
+
+## Live on Onyx (`onyx-1`)
+
+Deployed 2026-12-10 00:37–00:47 UTC+7 by `g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj` through the web app's Deploy page (Adena `/vm.m_addpkg`, one signature per package).
+
+| Package | gnoweb |
+|---|---|
+| launchpad (factory + bonding) | [r/g1dcvhx3…/tapster/launchpad/v1](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v1) |
+| registry (`IsVerified` / `Score`) | [r/g1dcvhx3…/tapster/registry/v1](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/registry/v1) |
+| consumer example | [r/g1dcvhx3…/tapster/consumer](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/consumer) |
+| curve, fees, taxpolicy, antisnipe, score | `gno.land/p/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/{curve,fees,taxpolicy,antisnipe,score}/v0` |
 
 ## Quick start for judges (60 s)
 
@@ -109,10 +120,10 @@ Pool opens at the final curve price (option (a)): only the tokens needed are pai
 | Curve math, fees, tax policy, anti-snipe, score rules | `gno test` in CI (`.github/workflows/gno.yml`): 8/8 packages ok, 35 unit tests + 2 filetests pass on `gnolang/gno` `chain/mainnet` (2026-12-09) | ✅ code + tests |
 | Launch, dev buy in same tx, anti-snipe, buy, sell, tax rules, fill curve, D27 preview, on-chain score, fund accounting | [`z1_flow_filetest.gno`](gno/r/tapster/launchpad/v1/filetests/z1_flow_filetest.gno) | ✅ code + filetest |
 | Registry: scanner-only writes, HONEYPOT forced to 0, hash pin, revoke | [`z1_registry_filetest.gno`](gno/r/tapster/registry/v1/filetests/z1_registry_filetest.gno) | ✅ code + filetest |
-| gnoweb pages (`Render`): list, token page, stats, registry | realm code | ✅ code, ⏳ not deployed |
+| gnoweb pages (`Render`): list, token page, stats, registry | links above | ✅ live on Onyx |
 | Web scanner (samples + any Onyx package), share link, VI/EN, Newbie/Pro, mobile | https://tapster-three.vercel.app, `web/`, 20 vitest tests | ✅ live (reading live Onyx packages from the browser not yet tested) |
-| Create token flow (3 steps), rule-based "describe it" filler that refuses unsafe requests, gnokey commands | `web/src/components/Create.tsx`, `intent.ts` tests | ✅ UI; signing **off until deployed** |
-| Deployment on Onyx | `scripts/deploy.sh` | ⏳ not done |
+| Create token flow (3 steps), rule-based "describe it" filler that refuses unsafe requests, gnokey commands | `web/src/components/Create.tsx`, `intent.ts` tests | ✅ UI; first live launch not done yet |
+| Deployment on Onyx | web Deploy page (`#/deploy`) or `scripts/deploy.sh` | ✅ 8/8 live |
 | Graduation to GnoSwap (swap 100 GNS, CreatePool, Mint LP, lock) | [`docs/graduation-spike.md`](docs/graduation-spike.md) | ❌ not implemented yet |
 | LLM agent over gnomcp | — | ❌ not started (the "describe it" box is a deterministic parser) |
 | Presale + KYC | — | ❌ stretch |

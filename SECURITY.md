@@ -1,0 +1,35 @@
+# Security notes (self-audit — no independent audit yet)
+
+Tapster is hackathon software on a testnet. **This is a self-review, not an independent audit.** Do not hold real funds with it before an independent audit.
+
+## Threat model
+
+| Asset | Attacker | Threat | Mitigation (where) |
+|---|---|---|---|
+| WUGNOT in the curve | Creator | Withdraw / rug | No withdraw function exists in `launchpad` (realm holds fund + fee pot + locked snipe tax; filetest checks the balance equals their sum) |
+| Mint authority | Creator / admin | Mint more | `PrivateLedger` lives inside the realm; the only `Mint` call is in `buy` (and the LP allocation at graduation, spike) |
+| Price at launch | Sniper | Buy in the launch block | 99% total fee for non-creators during 2 blocks; the excess is locked forever, never paid to the creator (`fees.Take`, filetest step 2) |
+| Tax | Creator | Raise tax suddenly | Max 5%, increase waits 24h, one change per 24h, lock forever (`taxpolicy`, tests) |
+| Selling | Creator | Block sells | `Sell` has no blocking state other than slippage and balance; no pause/blacklist functions |
+| Transfers | — | Hidden transfer tax | Tokens are plain `grc20`; fees exist only in `Buy`/`Sell` |
+| Attestations | Fake writer / scanner | ✓ on a bad token | Only the scanner address writes; label recomputed from score; `critical ⇒ HONEYPOT 0` enforced in the registry; code hash pinned, `Revoke` when it changes |
+| Scanner | Clever token | Evade heuristics | Rules are versioned (`score-v0.1`), reasons are public; the web analyzer is a heuristic and says so |
+| User | Phishing UI | Sign the wrong thing | The create page lists every message before signing; the agent parser never signs |
+
+## Trust assumptions
+
+- GnoSwap pool/position/router are upgradable by GnoSwap governance.
+- Onyx package enabling depends on the gpao oracle ("inert" policy).
+- The registry scanner role is held by the deployer address (published in the registry's `Render`).
+- A score is not investment advice and cannot catch off-chain fraud.
+
+## Known limitations
+
+- `Graduate` (GnoSwap) is not implemented in the deployed code yet (`docs/graduation-spike.md`).
+- Holder concentration on-chain only counts addresses that bought on the curve (transfers are not tracked) and scans at most 1,000 holders.
+- Rounding dust (≤ 1 ugnot per buy) goes to the fee pot.
+- The fee pot left after graduation has no withdraw path (spec gap: owner of the 1% platform revenue is not decided).
+
+## Reporting
+
+Open a private security advisory on the GitHub repository.

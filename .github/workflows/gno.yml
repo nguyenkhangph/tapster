@@ -1,0 +1,79 @@
+name: gno
+
+# Builds the gno CLI from gnolang/gno `chain/mainnet` (the code Onyx runs,
+# spec 13.3 V6) and runs `gno test` on every Tapster package and realm.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Checkout gnolang/gno (chain/mainnet)
+        uses: actions/checkout@v4
+        with:
+          repository: gnolang/gno
+          ref: chain/mainnet
+          path: gno-src
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: gno-src/go.mod
+          cache-dependency-path: gno-src/go.sum
+
+      - name: Build gno CLI
+        working-directory: gno-src
+        run: |
+          go build -o "$RUNNER_TEMP/gno" ./gnovm/cmd/gno
+          echo "gno-src commit: $(git rev-parse HEAD)"
+
+      - name: Place Tapster packages in the examples tree
+        run: |
+          mkdir -p gno-src/examples/gno.land/p gno-src/examples/gno.land/r
+          cp -r gno/p/tapster gno-src/examples/gno.land/p/tapster
+          cp -r gno/r/tapster gno-src/examples/gno.land/r/tapster
+
+      - name: gno test
+        working-directory: gno-src/examples
+        run: |
+          "$RUNNER_TEMP/gno" test -v ./gno.land/p/tapster/... ./gno.land/r/tapster/... 2>&1 | tee "$RUNNER_TEMP/gno-test.log"
+          exit ${PIPESTATUS[0]}
+
+      - name: gno lint (informational)
+        if: always()
+        continue-on-error: true
+        working-directory: gno-src/examples
+        run: '"$RUNNER_TEMP/gno" lint ./gno.land/p/tapster/... ./gno.land/r/tapster/...'
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gno-test-log
+          path: ${{ runner.temp }}/gno-test.log
+
+  web:
+    if: ${{ hashFiles('web/package.json') != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build

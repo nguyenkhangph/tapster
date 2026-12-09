@@ -61,7 +61,6 @@ jobs:
           path: ${{ runner.temp }}/gno-test.log
 
   web:
-    if: ${{ hashFiles('web/package.json') != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:

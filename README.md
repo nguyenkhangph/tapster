@@ -14,7 +14,7 @@ Built for the Gnome Tavern hackathon (Gno.land, DoraHacks). 🇻🇳 Bản tiế
 |---|---|---|
 | ![mooncat scanned as HONEYPOT](docs/img/scan-honeypot.jpg) | ![$TAPX scanned as Tapster Verified 85/100](docs/img/scan-verified.jpg) | ![The agent fills the launch form](docs/img/create-agent.jpg) |
 
-**Status (2026-12-10):** 12 packages and realms live on Onyx; `gno test` in CI passes for 12/12 packages (55 tests including 4 filetests) against `gnolang/gno` and GnoSwap `chain/mainnet`, plus 30 web tests. $TAPX **graduated to GnoSwap** on Onyx, and $TAPX2 was **launched from the web UI** with one Adena signature. Evidence with transaction hashes: [docs/verification-log.md](docs/verification-log.md). Submission drafts: [docs/submission.md](docs/submission.md).
+**Status (2026-12-10):** 12 packages and realms live on Onyx; `gno test` in CI passes for 12/12 packages (55 tests including 4 filetests) against `gnolang/gno` and GnoSwap `chain/mainnet`, plus 30 web tests. $TAPX **graduated to GnoSwap** on Onyx, and $TAPX2 and $MCAT (on v3) were **launched from the web UI** with one Adena signature each. Evidence with transaction hashes: [docs/verification-log.md](docs/verification-log.md). Submission drafts: [docs/submission.md](docs/submission.md).
 
 ---
 
@@ -37,6 +37,7 @@ Built for the Gnome Tavern hackathon (Gno.land, DoraHacks). 🇻🇳 Bản tiế
 | Token | How it was made | Scanner result | Registry (`IsVerified`) | Shown by `consumer` |
 |---|---|---|---|---|
 | **$TAPX** (launchpad v2) | launched + curve filled in one signature, then **graduated to GnoSwap** | ✓ 85/100 (on-chain score; −15 because the creator holds everything) | ✅ true | ✅ ✓ Tapster Verified (85/100) |
+| **$MCAT** (launchpad v3) | launched from the web UI on v3: one sentence → form filled (symbol checked on chain) → one Adena signature; 2% tax, website link, 1 GNOT first buy | ✓ **100/100** | not recorded yet | — |
 | **$TAPX2** (launchpad v2) | launched **from the web UI**: the agent saw `TAPX` was taken and proposed `TAPX2`; 1% tax, 1 GNOT first buy | ✓ 96/100 | not recorded yet | — |
 | **$CAT** (launchpad v1) | first launch, 2% tax, 1 GNOT first buy | ✓ 96/100 | ✅ true | ✅ ✓ Tapster Verified (96/100) |
 | **mooncat** (sample realm) | deliberately dangerous: owner mint, unbounded 99% sell tax to owner, blacklist | ⛔ HONEYPOT 0, pointing at `SetSellTax()` l.46, `BlacklistWallet()` l.52, `Mint()` l.40, `sellTax = 99` | false (HONEYPOT) | ⛔ HONEYPOT, do not buy |
@@ -64,6 +65,7 @@ Measured on the live site on 2026-12-10, desktop Chrome, Onyx RPC from the brows
 | Paste a realm path → verdict (mooncat, HONEYPOT with lines) | **1.5 s** |
 | One sentence → form filled by the agent, symbol checked on chain | **3.1 s** |
 | Open Create → token live on chain ($TAPX2, first time, including connecting Adena) | **about 2 min** |
+| Describe → token live on chain, wallet already connected ($MCAT on v3) | **about 1 min** |
 
 ## How Tapster compares
 

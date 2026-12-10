@@ -70,3 +70,11 @@ All 8 packages deployed with the web Deploy page (Adena `/vm.m_addpkg`, one sign
 
 - Deployed from the web Deploy page with one Adena signature, tx `e674a5a5e9e602269316868c3296bd589f62bef6fec116a660231ddb064a9985`; live about 2 minutes later (`Count()` → 0).
 - The web app now launches on v3 (`VITE_TAPSTER_LAUNCHPAD`); $TAPX, $TAPX2 (v2) and $CAT (v1) stay on their versions and are still shown as live tokens.
+
+## First launch on launchpad v3 (10/12/2026 16:12–16:13 UTC+7)
+
+- Request typed in the agent box: "a moon cat token called Moon Cat, symbol MCAT, 2% tax, website https://tapster-three.vercel.app". Reply: "MCAT is free on Onyx"; form filled with name, symbol, 2% tax and the website.
+- One Adena signature: `wugnot.Deposit` 1 GNOT → `wugnot.Approve(launchpad v3)` → `v3.LaunchToken("Moon Cat", "MCAT", "", "", "", "https://tapster-three.vercel.app", 200, 1000000, true)`.
+- On chain (`GetInfo("MCAT")`): curve `demo-v1`, creator tax 200 bps, first buy 14,546,361.441218 MCAT (same as $CAT with the same tax and buy), 970,000 uwugnot in the bonding fund (1 GNOT minus 1% platform fee and 2% creator tax), 1 holder.
+- `Score("MCAT")` on v3: **100/100 VERIFIED** (the website link earns the 4 metadata points that $TAPX2 did not have).
+- Time from typing the request to the confirmed launch, wallet already connected: about 1 minute (message timestamps).

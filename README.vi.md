@@ -14,7 +14,7 @@ Làm cho hackathon Gnome Tavern (Gno.land, DoraHacks). 🇬🇧 English: [README
 |---|---|---|
 | ![mooncat bị gắn HONEYPOT](docs/img/scan-honeypot.jpg) | ![$TAPX đạt Tapster Verified 85/100](docs/img/scan-verified.jpg) | ![Agent tự điền form ra mắt](docs/img/create-agent.jpg) |
 
-**Tình trạng (10/12/2026):** 12 package và realm đang chạy trên Onyx. CI chạy `gno test` với `gnolang/gno` và GnoSwap nhánh `chain/mainnet`: 12/12 package qua, 55 test (gồm 4 filetest), cộng 30 test web. $TAPX đã **tốt nghiệp sang GnoSwap** trên Onyx, và $TAPX2 đã được **ra mắt từ giao diện web** bằng một chữ ký Adena. Bằng chứng kèm mã giao dịch: [docs/verification-log.md](docs/verification-log.md).
+**Tình trạng (10/12/2026):** 12 package và realm đang chạy trên Onyx. CI chạy `gno test` với `gnolang/gno` và GnoSwap nhánh `chain/mainnet`: 12/12 package qua, 55 test (gồm 4 filetest), cộng 30 test web. $TAPX đã **tốt nghiệp sang GnoSwap** trên Onyx, $TAPX2 và $MCAT (trên v3) đã được **ra mắt từ giao diện web**, mỗi token một chữ ký Adena. Bằng chứng kèm mã giao dịch: [docs/verification-log.md](docs/verification-log.md).
 
 ---
 
@@ -37,6 +37,7 @@ Làm cho hackathon Gnome Tavern (Gno.land, DoraHacks). 🇬🇧 English: [README
 | Token | Tạo thế nào | Kết quả quét | Registry | Realm `consumer` hiện |
 |---|---|---|---|---|
 | **$TAPX** (v2) | ra mắt và lấp đầy đường cong trong một chữ ký, rồi **tốt nghiệp sang GnoSwap** | ✓ 85/100 (điểm on-chain; trừ 15 vì người tạo giữ toàn bộ) | ✅ | ✅ ✓ Tapster Verified (85/100) |
+| **$MCAT** (v3) | ra mắt từ web trên v3: một câu mô tả → form tự điền (ký hiệu kiểm tra trên chain) → một chữ ký Adena; thuế 2%, có link website, mua trước 1 GNOT | ✓ **100/100** | chưa ghi | — |
 | **$TAPX2** (v2) | ra mắt **từ giao diện web**: agent thấy `TAPX` đã có nên đề xuất `TAPX2`; thuế 1%, mua trước 1 GNOT | ✓ 96/100 | chưa ghi | — |
 | **$CAT** (v1) | lần ra mắt đầu tiên, thuế 2%, mua trước 1 GNOT | ✓ 96/100 | ✅ | ✅ ✓ Tapster Verified (96/100) |
 | **mooncat** (realm mẫu) | nguy hiểm có chủ đích: owner mint, thuế bán 99% không trần, blacklist | ⛔ HONEYPOT 0, chỉ ra `SetSellTax()` dòng 46, `BlacklistWallet()` dòng 52, `Mint()` dòng 40, `sellTax = 99` | false (HONEYPOT) | ⛔ HONEYPOT, đừng mua |
@@ -64,6 +65,7 @@ Nhãn **Đạt cơ bản** (70–79) **không có token thật**, và điều đ
 | Dán đường dẫn realm → có kết quả (mooncat, HONEYPOT kèm dòng code) | **1,5 giây** |
 | Gõ một câu → agent điền form, kiểm tra ký hiệu trên chain | **3,1 giây** |
 | Mở trang Tạo token → token đã có trên chain ($TAPX2, lần đầu, gồm cả kết nối Adena) | **khoảng 2 phút** |
+| Gõ mô tả → token đã có trên chain, ví đã kết nối sẵn ($MCAT trên v3) | **khoảng 1 phút** |
 
 ## So sánh
 

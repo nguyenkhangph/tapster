@@ -112,6 +112,7 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
   const live = TAPSTER.launchpad
     ? [
         { key: `${lpBase}/v2.TAPX`, label: lang === 'vi' ? '$TAPX (đã lên GnoSwap)' : '$TAPX (on GnoSwap)' },
+        { key: `${lpBase}/v3.MCAT`, label: '$MCAT (v3)' },
         { key: `${lpBase}/v2.TAPX2`, label: '$TAPX2' },
         { key: `${lpBase}/v1.CAT`, label: '$CAT' },
       ]

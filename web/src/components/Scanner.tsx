@@ -4,7 +4,7 @@ import { analyze, uncheckedPoints, type Analysis } from '../lib/analyzer'
 import { SAMPLES } from '../lib/fixtures'
 import { TAPSTER, codeHash, gnowebLink, latestHeight, parseTapsterKey, qeval, qevalValue, readPackage } from '../lib/gno'
 import { connect, signAndSend } from '../lib/adena'
-import { labelFor, RULE_VERSION } from '../lib/score'
+import { evaluate, RULE_VERSION } from '../lib/score'
 import { Glass } from './Glass'
 
 type State =
@@ -61,16 +61,30 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
       let onChain = false
       if (tk) {
         // Tapster tokens are scored on-chain by the launchpad realm itself.
-        const sc = Number(qevalValue(await qeval(tk[0], `Score("${tk[1]}").Score`)))
-        const lb = qevalValue(await qeval(tk[0], `Score("${tk[1]}").Label`))
-        a.result = { ...a.result, score: sc, label: labelFor(sc, lb === 'HONEYPOT') }
-        a.result.findings = a.result.findings.map((f) => ({ ...f, unknown: false }))
+        // Rebuild the same Input from the realm's ScoreInput() and cross-check.
+        const f = async (field: string) => qevalValue(await qeval(tk[0], `ScoreInput("${tk[1]}").${field}`))
+        const bps = Number(await f('BuyTaxBps'))
+        const input = {
+          buyTaxBps: bps, sellTaxBps: bps, canSell: true, sellWhitelistOnly: false, ownerUnboundedTax: false,
+          hasBlacklistOrFreeze: false, ownerCanEditBalances: false, ownerUnlimitedMint: false, hasLPWithdraw: false,
+          mintRenounced: true, noDangerousAdmin: true, creatorPublic: true, lpLocked: true,
+          hasLiquidity: (await f('HasLiquidity')) === 'true', graduatedOrCurve: true, taxLockedOrRuled: true,
+          noTransferTax: true, top10Bps: Number(await f('Top10Bps')), creatorBps: Number(await f('CreatorBps')),
+          sourceMatchesBlock: true, metadataOnChain: (await f('MetadataOnChain')) === 'true', noScamPattern: true,
+        }
+        const onchainScore = Number(qevalValue(await qeval(tk[0], `Score("${tk[1]}").Score`)))
+        a.input = input
+        a.evidence = {}
+        a.result = evaluate(input)
+        if (a.result.score !== onchainScore) throw new Error(`score mismatch ${a.result.score} vs on-chain ${onchainScore}`)
         onChain = true
       }
       let registry: string | undefined
       if (TAPSTER.registry) {
         try {
-          registry = await qeval(TAPSTER.registry, `Score("${p}")`)
+          const raw = await qeval(TAPSTER.registry, `Score("${p}")`)
+          const m = raw.match(/\((\d+) int\)\s*\("(\w+)" string\)/)
+          registry = m ? `${m[2]} ${m[1]}/100` : raw
         } catch {
           /* registry optional */
         }

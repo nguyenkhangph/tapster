@@ -103,7 +103,7 @@ export function analyze(pkgPath: string, files: SourceFile[], tapsterPrefixes: s
       flag('EDIT_BALANCES', fn)
     }
     if (/\.Mint\(/.test(fn.body)) {
-      const backed = /OriginSend|TransferFrom|BuyQuote/.test(fn.body)
+      const backed = /OriginSend|TransferFrom|BuyQuote|PlanGraduation/.test(fn.body)
       if (!backed) {
         mintFns++
         unlimitedMint = true

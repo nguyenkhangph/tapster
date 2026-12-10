@@ -57,13 +57,13 @@ export function Curve({ lang }: { lang: Lang; pro?: boolean }) {
           {[0, 0.25, 0.5, 0.75, 1].map((g) => (
             <g key={g}>
               <line x1={0} x2={W} y1={H - g * (H - 10)} y2={H - g * (H - 10)} stroke="var(--line, #0002)" />
-              <text x={-6} y={H - g * (H - 10) + 4} textAnchor="end" fontSize="11" fill="currentColor">
+              <text x={-6} y={H - g * (H - 10) + 4} textAnchor="end" fontSize="15" fill="currentColor">
                 {fmt(BigInt(Math.round(Number(fdv(p, p.soldOnCurve)) * g)), 0)}
               </text>
             </g>
           ))}
           {[0, 25, 50, 75, 100].map((x) => (
-            <text key={x} x={(x / 100) * W} y={H + 18} textAnchor="middle" fontSize="11" fill="currentColor">{x}%</text>
+            <text key={x} x={(x / 100) * W} y={H + 18} textAnchor="middle" fontSize="15" fill="currentColor">{x}%</text>
           ))}
           <path d={`${path} L${W} ${H} L0 ${H} Z`} fill="var(--amber)" opacity="0.15" />
           <path d={path} fill="none" stroke="var(--stout)" strokeWidth="2.5" />

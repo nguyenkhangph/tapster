@@ -1,0 +1,69 @@
+# Submission drafts (Gnome Tavern, DoraHacks)
+
+Drafts only. Khang reviews, edits and submits them himself.
+
+---
+
+## 1. Tagline (≤ 100 characters)
+
+Create clean tokens on Gno.land. Check any token before you buy.
+
+## 2. Short description (DoraHacks "BUIDL" summary, ~120 words)
+
+Tapster is a token launchpad on Gno.land that can only produce clean tokens, plus a buyer-side checker that scores any realm out of 100.
+
+Every token comes from one verified template: fixed 1B supply, no blacklist, no sell block, no extra minting, creator tax capped at 5%, tax rises delayed 24 hours. Price follows a bonding curve; when it fills, the token graduates to GnoSwap by itself with liquidity locked for good. This already ran on Onyx: $TAPX graduated with 176.98 WUGNOT in a locked full-range position.
+
+The checker reads source from the chain, flags HONEYPOT patterns with the exact lines, and a registry realm lets any dApp call `IsVerified` before listing a token. An AI agent fills the launch form from one sentence; fixed rules have the final word.
+
+## 3. Long description
+
+### Problem
+On new chains, buyers cannot tell a fair token from a trap. Code scanners exist for developers, but a buyer sees only a name and a price. Launchpads let creators add blacklists, sell taxes or extra minting.
+
+### What Tapster does
+- **Launchpad that cannot make a scam.** One audited template, every safety rule always on: anti-snipe for 2 blocks, creator tax 0–5% (plus 1% platform fee, 6% total at most), tax increases wait 24h, one change per day, lockable forever, locked at graduation.
+- **Bonding curve to GnoSwap.** Constant-product curve with virtual reserves (uint256 math). When full, `Graduate` creates the GnoSwap pool (1% tier, WUGNOT), pays the 100 GNS pool fee from the fee pot first and the bonding fund second, opens the pool at the final curve price, burns unused LP tokens and keeps the position in the realm.
+- **Buyer-side score.** 100 points in five groups. Any critical issue (unbounded tax, sell block, blacklist, balance edits, unlimited mint, LP withdraw) means HONEYPOT, 0 points. 80+ earns ✓ Tapster Verified, 70–79 Basic pass.
+- **Registry for other realms.** `IsVerified(pkgPath)` and `Score(pkgPath)`, pinned to a code hash. A consumer example realm shows how a dApp gates on it.
+- **AI agent with a safety net.** An LLM turns "a cat token, 2% tax" into form fields as JSON only. Fixed rules screen the text before and validate the result after; unsafe requests are refused; with no key or on error the rules work alone. Users always sign in Adena; the agent holds no keys.
+
+### Proof on Onyx (`onyx-1`)
+- 11 packages and realms live under `g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj`.
+- $TAPX graduated to GnoSwap at block 1,747,176: 176.98 WUGNOT into LP, 23.79M unused tokens burned, position #19 owned by the realm. Score 85/100, verified on the registry.
+- $CAT 96/100 verified. `mooncat`, a deliberately dangerous sample, recorded as HONEYPOT with the exact lines.
+- CI runs `gno test` against `gnolang/gno` and `gnoswap` `chain/mainnet`, plus 28 web unit tests.
+
+### Links
+- App: https://tapster-three.vercel.app
+- Code: https://github.com/nguyenkhangph/tapster
+- $TAPX on gnoweb: https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2:token/TAPX
+
+### What's next
+Mainnet curve parameters are ready (`mainnet-v1`, full at ≈ $40,000 FDV). Open decisions: who receives LP trading fees after graduation, and what happens to any fee-pot remainder.
+
+---
+
+## 4. Video script (2:30, screen recording + voice)
+
+Record at 1440×900, browser zoom 110%, Adena on Onyx. Keep the cursor slow. Do not show the seed phrase, private keys or the Vercel env page.
+
+| Time | Screen | Voice (EN) |
+|---|---|---|
+| 0:00–0:15 | Home page, tagline | "On a new chain, a buyer sees a name and a price, and cannot tell a fair token from a trap. Tapster fixes both sides: it only makes clean tokens, and it checks any token before you buy." |
+| 0:15–0:40 | Check a token → click **Honeypot token (sample)**, or paste the `mooncat` path; switch to **Pro** | "This realm is live on Onyx. Tapster reads its source from the chain: the owner can mint, set a 99% sell tax and blacklist wallets. HONEYPOT, zero points, with the exact lines." |
+| 0:40–1:00 | Click **$TAPX (on GnoSwap)** → ✓ 85/100, scroll the findings | "This is a token launched with Tapster. Its score is computed on-chain by the launchpad realm itself and recorded on the registry: Tapster Verified." |
+| 1:00–1:35 | Create a token → type "a cat token called Moon Cat, symbol MCAT, 2% tax" → **Fill it in**; then type "add a blacklist" → refused | "Creating a token takes one sentence. An AI fills the form, but fixed rules have the final word: ask for a blacklist and it is refused. Anti-snipe, a capped tax and locked liquidity are always on." Optional: connect Adena and sign the launch (one signature). |
+| 1:35–2:05 | Bonding curve → drag the slider to 100%, show the table; then open $TAPX on gnoweb | "Price follows a bonding curve. When it fills, the token graduates to GnoSwap by itself. The 100 GNS pool fee is paid from trading fees first. $TAPX did this on Onyx: 177 WUGNOT locked in a full-range position the realm owns." |
+| 2:05–2:20 | gnoweb: `consumer` realm showing ✅ ✅ ⛔ ⚪ | "Any dApp can call `IsVerified` before listing a token. This example realm shows the badge for each token." |
+| 2:20–2:30 | Rules page, GitHub link | "Tapster: clean tokens on Gno.land. Code, tests and live realms are linked below." |
+
+Vietnamese voice-over (if wanted): same scenes, read section 2 translated line by line.
+
+---
+
+## 5. Short posts (drafts, do not post without approval)
+
+**X:** Tapster for the Gnome Tavern hackathon: a Gno.land launchpad that can only make clean tokens, plus a checker that flags honeypots with the exact lines. $TAPX already graduated to GnoSwap on Onyx. Try it: https://tapster-three.vercel.app
+
+**Discord:** Hi all, Tapster is our Gnome Tavern entry. Paste any realm path to get a 0–100 safety score (HONEYPOT / ✓ Verified), or launch a token from one sentence. Live on Onyx, feedback welcome: https://tapster-three.vercel.app

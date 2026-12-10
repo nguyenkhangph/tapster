@@ -9,7 +9,7 @@ Built for the Gnome Tavern hackathon (Gno.land, DoraHacks).
 
 **Web app:** https://tapster-three.vercel.app · **CI:** [![gno](https://github.com/nguyenkhangph/tapster/actions/workflows/gno.yml/badge.svg)](https://github.com/nguyenkhangph/tapster/actions/workflows/gno.yml)
 
-> **Status (2026-12-10):** all 8 packages/realms are **live on Onyx** (`onyx-1`, see the table below) and tested in CI (`gno test` against `gnolang/gno` `chain/mainnet`). **Graduation to GnoSwap works on Onyx** (`launchpad/v2`, token $TAPX graduated 2026-12-10, see [docs/verification-log.md](docs/verification-log.md)). The web app runs the scanner, curve simulator and transaction builder today; signing stays off until the realm is deployed. See [What works today](#what-works-today--tính-năng-và-bằng-chứng).
+> **Status (2026-12-10):** all 8 packages/realms are **live on Onyx** (`onyx-1`, see the table below) and tested in CI (`gno test` against `gnolang/gno` `chain/mainnet`). **Graduation to GnoSwap works on Onyx** (`launchpad/v2`, token $TAPX graduated 2026-12-10, see [docs/verification-log.md](docs/verification-log.md)). The web app runs the scanner, curve simulator, AI-assisted launch form and Adena signing against these realms. Submission drafts: [docs/submission.md](docs/submission.md). See [What works today](#what-works-today--tính-năng-và-bằng-chứng).
 
 ---
 
@@ -35,14 +35,14 @@ Deployed 2026-12-10 00:37–00:47 UTC+7 by `g1dcvhx38d80v5zjhhtlx55exnevm4x7ltyc
 | **mooncat** (sample realm) | deliberately dangerous: owner mint, unbounded 99% sell tax to owner, blacklist | ⛔ HONEYPOT 0 — points at `SetSellTax()` l.46, `BlacklistWallet()` l.52, `Mint()` l.40, `sellTax = 99` | false (HONEYPOT) | ⛔ HONEYPOT — do not buy |
 | **cleancoin** (sample realm) | fixed supply, no owner powers, no pool | no critical issue; 40 points "not checked" (liquidity/holders unknown from source) | not recorded | ⚪ Not scanned by Tapster |
 
-The 70–79 "Đạt cơ bản / Basic" label has **no live example**: Tapster tokens score ≥ 80 by construction and a source-only scan of an external token cannot exceed ~60 without pool/holder data. The label is covered by unit tests and the registry filetest.
+The 70–79 "Đạt cơ bản / Basic" label (shown in the Rules legend) has **no live example**: Tapster tokens score ≥ 80 by construction and a source-only scan of an external token cannot exceed ~60 without pool/holder data. The label is covered by unit tests and the registry filetest.
 
 ## Quick start for judges (60 s)
 
 1. Open https://tapster-three.vercel.app/#/scan/gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/samples/mooncat → **HONEYPOT 0/100** read from the live chain, with the exact lines.
-2. Open https://tapster-three.vercel.app/#/scan/gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2.TAPX , switch to **Pro** → ✓ 85/100 computed on-chain, every rule and its points.
-3. Open [$TAPX on gnoweb](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2:token/TAPX) → graduated to GnoSwap, LP locked, D27 split on chain.
-4. **Bonding curve** → toggle `demo-v1` / `mainnet-v1` → see the D27 table: who pays the 100 GNS pool fee.
+2. On the Check page click **$TAPX (on GnoSwap)** (or open https://tapster-three.vercel.app/#/scan/gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2.TAPX ), switch to **Pro** → ✓ 85/100 computed on-chain, every rule and its points.
+3. Open [$TAPX on gnoweb](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2:token/TAPX) → graduated to GnoSwap, LP locked, pool-fee split on chain.
+4. **Bonding curve** → toggle `demo-v1` / `mainnet-v1` → see who pays the 100 GNS pool fee.
 5. Read the realm code: [`gno/r/tapster/launchpad/v1`](gno/r/tapster/launchpad/v1), and the end-to-end filetest [`z1_flow_filetest.gno`](gno/r/tapster/launchpad/v1/filetests/z1_flow_filetest.gno).
 
 ---

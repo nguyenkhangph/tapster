@@ -1,24 +1,30 @@
 # 🍺 Tapster
 
 **Create clean tokens on Gno.land. Check any token before you buy.**
-*Tạo token sạch trên Gno.land. Kiểm tra mọi token trước khi mua.*
 
-Tapster is a launchpad that can only make clean tokens, plus a buyer-side scanner that scores any Gno token from 0 to 100, labels dangerous ones **HONEYPOT**, and gives **✓ Tapster Verified** only to safe ones. Other realms can read the badge through `IsVerified` / `Score`.
+Tapster is a launchpad that can only make clean tokens, plus a buyer-side checker that scores any Gno token from 0 to 100, labels dangerous ones **HONEYPOT** with the exact lines, and gives **✓ Tapster Verified** only to safe ones. Other realms can read the badge with one call (`IsVerified` / `Score`).
 
-Built for the Gnome Tavern hackathon (Gno.land, DoraHacks).
+Built for the Gnome Tavern hackathon (Gno.land, DoraHacks). 🇻🇳 Bản tiếng Việt: [README.vi.md](README.vi.md).
 
-**Web app:** https://tapster-three.vercel.app · **CI:** [![gno](https://github.com/nguyenkhangph/tapster/actions/workflows/gno.yml/badge.svg)](https://github.com/nguyenkhangph/tapster/actions/workflows/gno.yml)
+**Web app:** https://tapster-three.vercel.app · **Demo video:** _to be added_ · **CI:** [![gno](https://github.com/nguyenkhangph/tapster/actions/workflows/gno.yml/badge.svg)](https://github.com/nguyenkhangph/tapster/actions/workflows/gno.yml)
 
-> **Status (2026-12-10):** all 8 packages/realms are **live on Onyx** (`onyx-1`, see the table below) and tested in CI (`gno test` against `gnolang/gno` `chain/mainnet`). **Graduation to GnoSwap works on Onyx** (`launchpad/v2`, token $TAPX graduated 2026-12-10, see [docs/verification-log.md](docs/verification-log.md)). The web app runs the scanner, curve simulator, AI-assisted launch form and Adena signing against these realms. Submission drafts: [docs/submission.md](docs/submission.md). See [What works today](#what-works-today--tính-năng-và-bằng-chứng).
+> **TESTNET DEMO.** Everything runs on the Onyx testnet (`onyx-1`) with testnet GNOT. Numbers on the demo curve are symbolic. A score is not investment advice.
+
+| HONEYPOT with the exact lines | ✓ Verified, scored on chain | Launch from one sentence |
+|---|---|---|
+| ![mooncat scanned as HONEYPOT](docs/img/scan-honeypot.jpg) | ![$TAPX scanned as Tapster Verified 85/100](docs/img/scan-verified.jpg) | ![The agent fills the launch form](docs/img/create-agent.jpg) |
+
+**Status (2026-12-10):** 11 packages and realms live on Onyx; `gno test` in CI passes for 12/12 packages (55 tests including 4 filetests) against `gnolang/gno` and GnoSwap `chain/mainnet`, plus 28 web tests. $TAPX **graduated to GnoSwap** on Onyx, and $TAPX2 was **launched from the web UI** with one Adena signature. Evidence with transaction hashes: [docs/verification-log.md](docs/verification-log.md). Submission drafts: [docs/submission.md](docs/submission.md).
 
 ---
 
 ## Live on Onyx (`onyx-1`)
 
-Deployed 2026-12-10 00:37–00:47 UTC+7 by `g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj` through the web app's Deploy page (Adena `/vm.m_addpkg`, one signature per package).
+11 packages deployed 2026-12-10 (UTC+7) by `g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj` through the web app's Deploy page (Adena `/vm.m_addpkg`, one signature per package).
 
 | Package | gnoweb |
 |---|---|
+| launchpad **v3** (= v2 + strict on-chain symbol, name and link checks) | `…/tapster/launchpad/v3`: tested in CI, **deploy pending** (one signature) |
 | launchpad **v2** (factory + bonding + `Graduate`) | [r/g1dcvhx3…/tapster/launchpad/v2](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2) · graduated token [$TAPX](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2:token/TAPX) |
 | launchpad v1 (first deploy, no graduation) | [r/g1dcvhx3…/tapster/launchpad/v1](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v1) |
 | registry (`IsVerified` / `Score`) | [r/g1dcvhx3…/tapster/registry/v1](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/registry/v1) |
@@ -26,38 +32,59 @@ Deployed 2026-12-10 00:37–00:47 UTC+7 by `g1dcvhx38d80v5zjhhtlx55exnevm4x7ltyc
 | consumer example | [r/g1dcvhx3…/tapster/consumer](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/consumer) |
 | curve, fees, taxpolicy, antisnipe, score | `gno.land/p/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/{curve,fees,taxpolicy,antisnipe,score}/v0` |
 
-## Demo data on Onyx (A1) — real, labelled
+## Demo data on Onyx (real, labelled)
 
 | Token | How it was made | Scanner result | Registry (`IsVerified`) | Shown by `consumer` |
 |---|---|---|---|---|
 | **$TAPX** (launchpad v2) | launched + curve filled in one signature, then **graduated to GnoSwap** | ✓ 85/100 (on-chain score; −15 because the creator holds everything) | ✅ true | ✅ ✓ Tapster Verified (85/100) |
-| **$CAT** (launchpad v1) | first launch, 2% tax, 1 GNOT dev buy | ✓ 96/100 | ✅ true | ✅ ✓ Tapster Verified (96/100) |
-| **mooncat** (sample realm) | deliberately dangerous: owner mint, unbounded 99% sell tax to owner, blacklist | ⛔ HONEYPOT 0 — points at `SetSellTax()` l.46, `BlacklistWallet()` l.52, `Mint()` l.40, `sellTax = 99` | false (HONEYPOT) | ⛔ HONEYPOT — do not buy |
+| **$TAPX2** (launchpad v2) | launched **from the web UI**: the agent saw `TAPX` was taken and proposed `TAPX2`; 1% tax, 1 GNOT first buy | ✓ 96/100 | not recorded yet | — |
+| **$CAT** (launchpad v1) | first launch, 2% tax, 1 GNOT first buy | ✓ 96/100 | ✅ true | ✅ ✓ Tapster Verified (96/100) |
+| **mooncat** (sample realm) | deliberately dangerous: owner mint, unbounded 99% sell tax to owner, blacklist | ⛔ HONEYPOT 0, pointing at `SetSellTax()` l.46, `BlacklistWallet()` l.52, `Mint()` l.40, `sellTax = 99` | false (HONEYPOT) | ⛔ HONEYPOT, do not buy |
 | **cleancoin** (sample realm) | fixed supply, no owner powers, no pool | no critical issue; 40 points "not checked" (liquidity/holders unknown from source) | not recorded | ⚪ Not scanned by Tapster |
 
-The 70–79 "Đạt cơ bản / Basic" label (shown in the Rules legend) has **no live example**: Tapster tokens score ≥ 80 by construction and a source-only scan of an external token cannot exceed ~60 without pool/holder data. The label is covered by unit tests and the registry filetest.
+All of these tokens were made and traded by the project's own wallet. No other users yet (see [Retention](#retention-and-honest-numbers)).
+
+The 70–79 **Basic pass** label (shown in the Rules legend) has **no live example**: Tapster tokens score ≥ 80 by construction, and a source-only scan of an external token cannot exceed about 60 without pool and holder data. The label is covered by unit tests and the registry filetest.
 
 ## Quick start for judges (60 s)
 
 1. Open https://tapster-three.vercel.app/#/scan/gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/samples/mooncat → **HONEYPOT 0/100** read from the live chain, with the exact lines.
-2. On the Check page click **$TAPX (on GnoSwap)** (or open https://tapster-three.vercel.app/#/scan/gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2.TAPX ), switch to **Pro** → ✓ 85/100 computed on-chain, every rule and its points.
+2. On the Check page click **$TAPX (on GnoSwap)** and switch to **Pro** → ✓ 85/100 computed on chain, every rule and its points.
 3. Open [$TAPX on gnoweb](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2:token/TAPX) → graduated to GnoSwap, LP locked, pool-fee split on chain.
-4. **Bonding curve** → toggle `demo-v1` / `mainnet-v1` → see who pays the 100 GNS pool fee.
-5. Read the realm code: [`gno/r/tapster/launchpad/v1`](gno/r/tapster/launchpad/v1), and the end-to-end filetest [`z1_flow_filetest.gno`](gno/r/tapster/launchpad/v1/filetests/z1_flow_filetest.gno).
+4. **Create a token** → type "a cat token called Moon Cat, symbol MCAT, 2% tax" → the form fills itself; type "add a blacklist" → refused.
+5. **Bonding curve** → toggle `demo-v1` / `mainnet-v1` → see who pays the 100 GNS pool fee.
+6. Code: [`launchpad/v2`](gno/r/tapster/launchpad/v2) (with [`graduate.gno`](gno/r/tapster/launchpad/v2/graduate.gno)) and the end-to-end filetest [`z1_flow_filetest.gno`](gno/r/tapster/launchpad/v2/filetests/z1_flow_filetest.gno).
 
----
+## Newbie flow, timed
 
-## Why / Vì sao
+Measured on the live site on 2026-12-10, desktop Chrome, Onyx RPC from the browser:
 
-Gno has launchpads (Samcrew, Gnomi, and hackathon entries such as Moonshine and MintQuest) and many realm *code* scanners for developers. In the 232 hackathon builds listed on 2026-12-06 and the ecosystem projects we looked at, we did not find a **buyer-side** token score with a HONEYPOT label and a verified badge. Tapster is that, joined to a launchpad that can only produce tokens that pass it.
+| Step | Time |
+|---|---|
+| Paste a realm path → verdict (mooncat, HONEYPOT with lines) | **1.5 s** |
+| One sentence → form filled by the agent, symbol checked on chain | **3.1 s** |
+| Open Create → token live on chain ($TAPX2, first time, including connecting Adena) | **about 2 min** |
 
-Gno đã có launchpad và nhiều công cụ soi lỗi code realm cho dev. Theo danh sách 232 bài ngày 6/12/2026 và các dự án hệ sinh thái đã xem, chưa thấy công cụ chấm điểm **phía người mua** có nhãn HONEYPOT và dấu ✓. Tapster làm việc đó, kèm launchpad chỉ tạo ra token đạt chuẩn.
+## How Tapster compares
+
+| | Tapster | Bonding-curve launchpads (pump.fun style) | EVM token scanners (Token Sniffer, Honeypot.is, GoPlus) | Gno realm code scanners for developers |
+|---|---|---|---|---|
+| Chain | Gno.land | Solana / EVM | EVM | Gno.land |
+| Creates tokens | ✅ | ✅ | ❌ | ❌ |
+| Honeypot impossible by construction | ✅ one audited template, no owner powers | depends on the platform | — | — |
+| Buyer-side 0–100 score with a HONEYPOT label | ✅ | ❌ | ✅ | ❌ (developer findings) |
+| Evidence as exact source lines | ✅ (Gno source is on chain) | — | partly (bytecode or verified source) | ✅ |
+| Badge other contracts can read on chain | ✅ `IsVerified` / `Score` | ❌ | ❌ (off-chain API) | ❌ |
+| Graduation to a DEX with locked LP | ✅ GnoSwap, LP owned by the realm, no withdraw | ✅ | — | — |
+| Tax rules enforced in code (max 5%, rises wait 24h, lockable) | ✅ | usually no tax | — | — |
+
+In the 232 hackathon builds listed on 2026-12-06 and the Gno ecosystem projects we looked at, we did not find a buyer-side token score with a HONEYPOT label and an on-chain badge.
 
 ## How it works
 
 ```
-Newbie / Pro web ──(user signs in Adena: wrap + approve + call)──► r/tapster/launchpad/v1
-      │                                                              factory + bonding curve (WUGNOT)
+Newbie / Pro web ──(user signs in Adena: wrap + approve + call)──► r/tapster/launchpad/v2 (v3)
+      │                                                              factory + bonding curve (WUGNOT) + Graduate → GnoSwap
       │ read-only RPC (vm/qfile, vm/qeval)                            fees · tax policy · anti-snipe · Render
       ▼                                                                       │ uses
  scanner (rules in /p/tapster/score)  ──scanner address writes──► r/tapster/registry/v1 ◄── any realm: IsVerified / Score
@@ -68,35 +95,40 @@ Newbie / Pro web ──(user signs in Adena: wrap + approve + call)──► r/t
 
 | Path | What |
 |---|---|
-| `gno/p/tapster/curve/v0` | Constant-product curve with virtual reserves (uint256), `mainnet-v1` / `demo-v1`, D27 graduation split |
+| `gno/p/tapster/curve/v0` | Constant-product curve with virtual reserves (uint256), `mainnet-v1` / `demo-v1`, graduation funding split |
 | `gno/p/tapster/fees/v0` | 1% platform + 0–5% creator (≤6%), 99% anti-snipe that never pays the creator |
 | `gno/p/tapster/taxpolicy/v0` | Decrease now, increase after 24h, one change per day, public history, lock forever |
 | `gno/p/tapster/antisnipe/v0` | Anti-snipe window in **blocks** (2 ≈ 7.6 s on Onyx) |
 | `gno/p/tapster/score/v0` | Deterministic 100-point rules, HONEYPOT / BASIC / VERIFIED |
 | `gno/r/tapster/launchpad/v1` | Factory + bonding Buy/Sell + tax + on-chain `Score(symbol)` + gnoweb `Render` with `<gno-form>` |
+| `gno/r/tapster/launchpad/v2` | v1 + `Graduate` to GnoSwap + `CollectLPFees` |
+| `gno/r/tapster/launchpad/v3` | v2 + strict on-chain symbol, name and link validation |
 | `gno/r/tapster/registry/v1` | Attestations pinned to a code hash; `IsVerified`, `IsVerifiedHash`, `Score`, `Revoke` |
 | `gno/r/tapster/consumer` | 40-line example of another realm using the badge |
-| `web/` | Vite + React app (VI/EN, Newbie/Pro, mobile) |
+| `gno/r/tapster/samples/*` | `cleancoin` (clean) and `mooncat` (**deliberately dangerous**) for the scanner |
+| `web/` | Vite + React app (VI/EN, Newbie/Pro, mobile, three.js score glass) and `/api/agent` |
+| `agent/` | gnomcp skill for Claude Code, Cursor and other MCP clients |
 | `scripts/curve.py` | Reproduces every curve number |
 | `scripts/deploy.sh` | Deploys everything under your `g1…` namespace in dependency order |
 
-## Token rules / Luật token
+## Token rules
 
 | | |
 |---|---|
 | Platform fee | 1% of every bonding buy/sell → per-token **fee pot** |
 | Creator tax | 0–5% (bps 0–500, decimals allowed); total ≤ 6% |
 | Tax changes | Decrease immediate; increase after 24h; max one change per 24h; public history |
-| Tax lock | Creator button; automatic at graduation (Q1 default) |
+| Tax lock | Creator button; automatic at graduation |
 | Anti-snipe | 2 blocks: non-creator buys pay 99%; the excess is **locked forever**, never paid to the creator. The creator's first buy is inside the launch transaction |
 | Transfers | **No fee.** Tokens are plain GRC20 (`p/nt/grc20/v0`) so GnoSwap can trade them. Fees and anti-snipe exist **only** in `Buy`/`Sell` |
+| Symbol | `^[A-Z][A-Z0-9]{1,9}$`, unique, checked on chain (v3); name is plain text, links are plain http(s) |
 | Never | Honeypot, sell block, blacklist, pause, clawback, set-balance, transfer tax, admin withdraw |
 
-## The 100-point score / Thang 100 điểm
+## The 100-point score
 
 Any critical issue ⇒ **HONEYPOT, 0, never ✓**: buy/sell tax ≥ 50%, cannot sell or whitelist-only selling, owner raises tax without limit, blacklist/freeze, owner edits balances or takes tokens, unlimited owner mint, LP withdraw function.
 
-Otherwise: owner 25 · liquidity 25 · tax 20 · holders 15 · code 15. **≥ 80 ✓ Tapster Verified**, **70–79 Đạt cơ bản / Basic**, < 70 no positive label. Full table: [`score.gno`](gno/p/tapster/score/v0/score.gno).
+Otherwise: owner 25 · liquidity 25 · tax 20 · holders 15 · code 15. **≥ 80 ✓ Tapster Verified**, **70–79 Basic pass**, < 70 no positive label. Full table: [`score.gno`](gno/p/tapster/score/v0/score.gno).
 
 - Tapster tokens are scored **on-chain** from realm state (`launchpad.Score(symbol)`).
 - The web scanner reads any package's source from Onyx and applies the same rules. It is a static heuristic: liquidity and holder rules are marked **not checked** and earn no points, so source alone cannot reach ✓. Only the registry grants ✓.
@@ -105,7 +137,7 @@ Otherwise: owner 25 · liquidity 25 · tax 20 · holders 15 · code 15. **≥ 80
 
 Constant product with virtual reserves (pump.fun shape, q = 0.35292), priced in **WUGNOT** because a realm cannot wrap GNOT (`wugnot.Deposit` asserts an origin call); the wallet bundles `Deposit + Approve + call` in one signature.
 
-| | `mainnet-v1` (D25) | `demo-v1` (testnet, **symbolic**) |
+| | `mainnet-v1` | `demo-v1` (testnet, **symbolic**) |
 |---|---|---|
 | Sold on curve / for LP | 79.313% / 20.687% | same |
 | FDV start → full | 72,069 → 1,059,112 GNOT (≈ 2,722 → **40,000 USD** at 0.03776748 USD/GNOT, CoinGecko 2026-12-09 16:12 UTC+7) | 65.78 → 966.68 GNOT |
@@ -114,34 +146,54 @@ Constant product with virtual reserves (pump.fun shape, q = 0.35292), priced in 
 
 > **TESTNET DEMO – số tượng trưng, không phản ánh vốn hoá thật.** The demo curve is full when the bonding fund holds 200 testnet GNOT. Two faucet requests (2 × 300 GNOT) are enough to fill it.
 
-### Ai trả phí tạo pool và chi phí thêm thanh khoản? / Who pays the pool fee and LP costs? (D27)
+### Who pays the pool fee and LP costs?
 
-Khi một token tốt nghiệp lên GnoSwap, GnoSwap thu phí tạo pool 100 GNS (cả trên testnet lẫn mainnet; đọc on-chain trên Onyx), và việc thêm thanh khoản còn tốn phí swap, gas và cọc lưu trữ. Tapster trả các khoản này **trước tiên bằng phí giao dịch 1% mà đường cong đã thu được** trong lúc giao dịch. Nếu khoản phí tích luỹ này không đủ, **phần thiếu được lấy từ quỹ bonding**, nên việc tốt nghiệp không bao giờ bị kẹt. Trên bản thật (`mainnet-v1`), phí 1% tích luỹ khoảng 2.213 GNOT, lớn hơn nhiều so với chi phí khoảng 25–26 GNOT, nên quỹ bonding ≈219.124 GNOT đi vào thanh khoản **toàn bộ**. Trên bản demo testnet (`demo-v1`, **số tượng trưng**), quỹ chỉ 200 GNOT nên phí 1% chỉ tích luỹ khoảng 2 GNOT; phần thiếu khoảng 23–24 GNOT lấy từ quỹ bonding, còn khoảng 176–177 GNOT vào thanh khoản. Trang token hiển thị rõ bao nhiêu đến từ hũ phí và bao nhiêu từ quỹ bonding.
+When a token graduates, GnoSwap charges a 100 GNS pool-creation fee (on testnet and mainnet alike; read on-chain on Onyx), and adding liquidity also costs a swap fee, gas and storage deposit. Tapster pays these **first from the 1% trading fee the curve collected**; any **shortfall comes from the bonding fund**, so graduation can never get stuck. On `mainnet-v1` the 1% fee pot reaches about 2,213 GNOT against about 25–26 GNOT of cost, so the whole ≈219,124 GNOT bonding fund goes into liquidity. On the testnet `demo-v1` curve (**symbolic numbers**) the fund is only 200 GNOT, the fee pot about 2 GNOT, so about 23–24 GNOT comes from the bonding fund and about 176–177 GNOT goes into liquidity. The token page shows how much came from each.
 
 | (cost 24.66 GNOT measured 2026-12-09) | `mainnet-v1` | `demo-v1` |
 |---|---|---|
 | Fee pot when full | ≈ 2,213.38 | ≈ 2.02 |
 | From fee pot / from bonding fund | 24.66 / 0 | 2.02 / 22.64 |
 | WUGNOT into LP | 219,124.32 (all) | 177.36 |
-| LP tokens paired / burned (option (a)) | 206,869,886 / 0 (pool ≤ 0.02% above final price) | 183,475,326 / 23,394,559 |
+| LP tokens paired / burned | 206,869,886 / 0 (pool ≤ 0.02% above final price) | 183,475,326 / 23,394,559 |
 
-Pool opens at the final curve price (option (a)): only the tokens needed are paired, the rest of the LP allocation is burned, never sent to the creator. The 100 GNS cost changes with the GNS price, so graduation must read `router.DrySwapRoute` at execution time.
+Pool opens at the final curve price: only the tokens needed are paired, the rest of the LP allocation is burned, never sent to the creator. The 100 GNS cost changes with the GNS price, so graduation must read `router.DrySwapRoute` at execution time.
 
-## What works today / Tính năng và bằng chứng
+## What works today
 
 | Feature | Evidence | State |
 |---|---|---|
-| Curve math, fees, tax policy, anti-snipe, score rules | `gno test` in CI (`.github/workflows/gno.yml`): 8/8 packages ok, 35 unit tests + 2 filetests pass on `gnolang/gno` `chain/mainnet` (2026-12-09) | ✅ code + tests |
-| Launch, dev buy in same tx, anti-snipe, buy, sell, tax rules, fill curve, D27 preview, on-chain score, fund accounting | [`z1_flow_filetest.gno`](gno/r/tapster/launchpad/v1/filetests/z1_flow_filetest.gno) | ✅ code + filetest |
+| Curve math, fees, tax policy, anti-snipe, score rules | `gno test` in CI (`.github/workflows/gno.yml`): 12/12 packages ok, 55 tests including 4 filetests, on `gnolang/gno` + GnoSwap `chain/mainnet` (run 48495674055, 2026-12-10) | ✅ code + tests |
+| Launch, first buy in the same tx, anti-snipe, buy, sell, tax rules, fill curve, graduation preview, on-chain score, fund accounting | [`z1_flow_filetest.gno`](gno/r/tapster/launchpad/v2/filetests/z1_flow_filetest.gno) (v1, v2, v3) | ✅ code + filetest |
+| Symbol `^[A-Z][A-Z0-9]{1,9}$`, plain-text names, plain links enforced on chain | `launchpad/v3` unit tests + filetest | ✅ code + tests; deploy pending |
 | Registry: scanner-only writes, HONEYPOT forced to 0, hash pin, revoke | [`z1_registry_filetest.gno`](gno/r/tapster/registry/v1/filetests/z1_registry_filetest.gno) | ✅ code + filetest |
 | gnoweb pages (`Render`): list, token page, stats, registry | links above | ✅ live on Onyx |
-| Web scanner (samples + any Onyx package + live $TAPX/$CAT), share link, VI/EN, Newbie/Pro, mobile, 3D score glass (three.js, SVG fallback) | https://tapster-three.vercel.app, `web/`, 28 vitest tests | ✅ live, reads Onyx packages from the browser |
-| Create token flow (3 steps), AI "describe it" filler that refuses unsafe requests and checks the symbol on chain, one Adena signature, gnokey commands | `web/src/components/Create.tsx`, `intent.ts` tests | ✅ live: $TAPX2 launched from the web UI on 10/12 (agent swapped the taken TAPX → TAPX2), 96/100 verified |
-| Deployment on Onyx | web Deploy page (`#/deploy`) or `scripts/deploy.sh` | ✅ 8/8 live |
-| Graduation to GnoSwap (swap 100 GNS, CreatePool at final price, full-range LP owned by the realm, tax lock, pool-fee split) | [$TAPX on gnoweb](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2:token/TAPX), tx `8b1f1db2…`, `graduate.gno` + `graduate_test.gno` (CI compiles against GnoSwap `chain/mainnet`) | ✅ live on Onyx |
-| Agent (web): an LLM turns the request into JSON, fixed rules have the final word, on-chain symbol check, rule-only fallback | `web/api/agent.ts`, `web/src/lib/agent.ts` + tests | ✅ live (OpenAI-compatible provider; Claude API supported by env var) |
-| Agent (MCP clients): gnomcp skill to scan realms and prepare launches; simulates only, the user signs | `agent/`, `.mcp.json` | ✅ written; needs gnomcp installed locally |
-| Presale + KYC | — | ❌ stretch |
+| Web scanner (samples + any Onyx package + live tokens), share link, VI/EN, Newbie/Pro, mobile, 3D score glass (three.js, SVG fallback) | https://tapster-three.vercel.app, `web/`, 28 vitest tests | ✅ live |
+| Create token flow, AI "describe it" filler that refuses unsafe requests and checks the symbol on chain, one Adena signature, gnokey commands | `web/src/components/Create.tsx`, `intent.ts` tests | ✅ live: $TAPX2 launched from the web UI on 2026-12-10, 96/100 |
+| Deployment on Onyx | web Deploy page (`#/deploy`) or `scripts/deploy.sh` | ✅ 11 live (+ v3 pending) |
+| Graduation to GnoSwap (swap 100 GNS, CreatePool at final price, full-range LP owned by the realm, tax lock, pool-fee split) | [$TAPX on gnoweb](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2:token/TAPX), tx `8b1f1db2…`, `graduate.gno` + `graduate_test.gno` | ✅ live on Onyx |
+| Agent (web): LLM turns the request into JSON, fixed rules have the final word, on-chain symbol check, rate limit, rule-only fallback | `web/api/agent.ts`, `web/src/lib/agent.ts` + tests | ✅ live |
+| Agent (MCP clients): gnomcp skill to scan realms and prepare launches; simulates only, the user signs | `agent/`, `.mcp.json` | ✅ written; not yet run end to end against gnomcp |
+| Presale + KYC | — | ❌ not built |
+
+## Known limitations
+
+- **Testnet only.** No independent audit yet; do not hold real funds with it ([SECURITY.md](SECURITY.md)).
+- **No outside users yet.** Every token above was made by the project wallet.
+- **Source-only scans cap at about 60.** For tokens not made by Tapster, liquidity and holder rules (40 points) are marked "not checked", so only Tapster tokens or registry attestations reach ✓.
+- **Heuristic scanner.** Pattern rules can be evaded by unusual code; reasons are public and versioned (`score-v0.1`).
+- **Holder data** counts addresses that bought on the curve; plain transfers are not tracked, and at most 1,000 holders are scanned.
+- **LP fees and the leftover fee pot** after graduation stay in the realm until the recipient is decided.
+- **Older launchpads (v1, v2)** check symbols less strictly than v3; the web app and the agent always send valid symbols.
+- **gnomcp skill** is written from gnomcp's documented tools and has not been run end to end yet.
+- **Agent rate limit** is per server instance (memory), so it is a brake; the provider spending limit is the hard cap.
+
+## Retention and honest numbers
+
+- Today the only wallet that launched and traded is the project's own (`g1dcvhx…ycgwzj`). We report that as is.
+- We do **not** create wallets, scripts or paid traffic to inflate holders, volume or launches. Every number in this README is read from chain or measured, with a date.
+- How we count users: unique addresses in `LaunchToken`, `Buy` and `Sell` events on the Tapster realms, read from Onyx. Scans are anonymous and not counted as users.
+- Testers are invited openly (Gno community channels), and their activity will be reported with the same method.
 
 ## Run it
 
@@ -168,8 +220,9 @@ The "describe it" box on **Create a token** is an agent with a strict split of d
 
 1. Tapster's fixed rules screen the user's words first (blacklist, sell block, pause, clawback, transfer tax, tax > 5% …).
 2. An LLM (`/api/agent`, Vercel Function) translates the sentence into JSON parameters only: name, symbol, tax, links. It writes no code, signs nothing and holds no keys. The UI shows the model name the provider returned.
-3. The fixed rules validate that JSON again and can refuse it (`web/src/lib/agent.ts`, unit-tested: an unsafe request is refused even if the LLM says "create").
-4. The user reviews the form and signs in Adena.
+3. Tapster checks on Onyx whether the symbol is already taken (`Exists`) and proposes the first free variant (`TAPX` → `TAPX2`).
+4. The fixed rules validate that JSON again and can refuse it (`web/src/lib/agent.ts`, unit-tested: an unsafe request is refused even if the LLM says "create").
+5. The user reviews the form and signs in Adena. Replies follow the interface language.
 
 No `ANTHROPIC_API_KEY`, or any LLM error ⇒ the agent falls back to the rule-based parser, so the demo never breaks. The UI says which path was used.
 
@@ -177,7 +230,7 @@ Configuration (Vercel → Project → Environment Variables, secrets never in th
 - official Claude API: `ANTHROPIC_API_KEY`, optional `AGENT_MODEL` (default a small Claude model);
 - any OpenAI-compatible endpoint: `LLM_BASE_URL` (…/v1), `LLM_API_KEY`, `LLM_MODEL`. A third-party relay cannot be verified to serve the model it names; the UI then says "via an OpenAI-compatible provider".
 
-Set a monthly spending limit on the account. Requests are capped at 400 characters and 300 output tokens.
+Abuse guard: 6 requests a minute and 40 a day per IP, 400 an hour per server instance; over the limit the browser falls back to the fixed rules. Requests are capped at 400 characters and 300 output tokens. The hard cap is a spending limit set at the LLM provider.
 
 For coding agents (Claude Code, Cursor, …) the same flows run through gnomcp: see [agent/README.md](agent/README.md).
 
@@ -185,13 +238,28 @@ For coding agents (Claude Code, Cursor, …) the same flows run through gnomcp: 
 
 See [SECURITY.md](SECURITY.md) (self-audit, threat model, known limits). A score is not investment advice.
 
+## Credits and third-party code
+
+- [Gno.land](https://github.com/gnolang/gno): GnoVM, `p/nt/grc20`, `r/nt/grc20reg`, `r/gnoland/wugnot` (under their own licences).
+- [GnoSwap](https://github.com/gnoswap-labs/gnoswap): pool, position and router realms used at graduation.
+- `gno.land/p/onbloc/uint256` (Onbloc): 256-bit math for the curve.
+- [Adena wallet](https://adena.app): signing in the browser.
+- [gnomcp](https://github.com/gnoverse/gno-mcp) (Apache-2.0): MCP tools used by the `agent/` skill.
+- [three.js](https://threejs.org) (MIT), [React](https://react.dev) (MIT), [Vite](https://vite.dev) (MIT), [Vitest](https://vitest.dev) (MIT).
+- Fonts: Bricolage Grotesque and IBM Plex (SIL Open Font License) via Google Fonts.
+- The curve shape follows the constant-product, virtual-reserve design popularised by pump.fun; no code was copied.
+- The 3D glass and all illustrations are original (procedural, no external models).
+
 ## Roadmap
 
-Day-1 spike → deploy on Onyx → `Graduate` on GnoSwap → off-chain scanner writing attestations → LLM agent on gnomcp (ghost-writes only from verified blocks; the user always signs) → NFT (GRC721) template → mainnet after an independent audit. Versioned paths (`/v1`, `/v0`): old tokens keep living on their version.
+Deploy `launchpad/v3` → invite testers → scanner writes attestations for popular Onyx tokens → gnomcp agent run end to end → NFT (GRC721) template → mainnet after an independent audit. Versioned paths (`/v1`, `/v2`, `/v3`): old tokens keep living on their version.
 
 ## Decisions still open
 
-Q1 tax lock (default: button + auto at graduation) · Q2 direct-create fee (default: free during the hackathon) · Q3 ✓ threshold (default 80) · Q4 name (Tapster, provisional) · 2% price tolerance when the pool already exists · owner of the leftover 1% fee pot after graduation.
+- Who receives LP trading fees after graduation (creator, platform or split).
+- What happens to the 1% fee pot left after graduation.
+- Whether direct token creation stays free after the hackathon (free today).
+- Price tolerance when the GnoSwap pool already exists (2% today).
 
 ## License
 

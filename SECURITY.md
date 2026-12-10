@@ -25,10 +25,12 @@ Tapster is hackathon software on a testnet. **This is a self-review, not an inde
 
 ## Known limitations
 
-- LP fees collected by `CollectLPFees` stay in the realm until the fee recipient (D13) is decided.
+- LP fees collected by `CollectLPFees` stay in the realm until the fee recipient is decided.
 - Holder concentration on-chain only counts addresses that bought on the curve (transfers are not tracked) and scans at most 1,000 holders.
+- Symbols on launchpad v1/v2 are only checked for uniqueness; v3 enforces `^[A-Z][A-Z0-9]{1,9}$`, plain-text names and plain links.
+- The web agent's rate limit lives in server memory per instance; the LLM provider's spending limit is the hard cap.
 - Rounding dust (≤ 1 ugnot per buy) goes to the fee pot.
-- The fee pot left after graduation has no withdraw path (spec gap: owner of the 1% platform revenue is not decided).
+- The fee pot left after graduation has no withdraw path (who receives the leftover 1% platform revenue is not decided yet).
 
 ## Reporting
 

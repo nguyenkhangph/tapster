@@ -67,3 +67,13 @@ Vietnamese voice-over (if wanted): same scenes, read section 2 translated line b
 **X:** Tapster for the Gnome Tavern hackathon: a Gno.land launchpad that can only make clean tokens, plus a checker that flags honeypots with the exact lines. $TAPX already graduated to GnoSwap on Onyx. Try it: https://tapster-three.vercel.app
 
 **Discord:** Hi all, Tapster is our Gnome Tavern entry. Paste any realm path to get a 0–100 safety score (HONEYPOT / ✓ Verified), or launch a token from one sentence. Live on Onyx, feedback welcome: https://tapster-three.vercel.app
+
+---
+
+## 6. Tester invite (draft, do not post without approval)
+
+**EN (Gno Discord / X):**
+Looking for a few testers for Tapster, our Gnome Tavern entry on the Onyx testnet. Two minutes: paste any realm path to get a 0–100 safety score, or launch a test token from one sentence (testnet GNOT only, faucet link on the page). Tell us what confused you. We only count real wallets, nothing is scripted. https://tapster-three.vercel.app
+
+**VI (nhóm Gno Việt Nam / Telegram):**
+Mình cần vài bạn thử Tapster, bài thi Gnome Tavern chạy trên testnet Onyx. Mất 2 phút: dán đường dẫn một realm để xem điểm an toàn 0–100, hoặc ra mắt một token thử bằng một câu mô tả (chỉ dùng GNOT testnet, có link faucet trên trang). Chỗ nào khó hiểu thì báo mình nhé. Số liệu chỉ tính ví thật, không chạy script. https://tapster-three.vercel.app

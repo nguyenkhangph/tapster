@@ -21,12 +21,12 @@ Every technical claim used by the code, with how it was checked. Times are UTC+7
 |---|---|---|
 | APIs used match `gnolang/gno` branch `chain/mainnet` (commit `a3eb40f`, 2026-12-03) | Read source: `grc20.NewToken(name, symbol, decimals, seqid.ID, rlm realm)`, `PrivateLedger.Mint/Burn`, `grc20reg.Register(cur, token, slug)` keyed by `realmPath.symbol`, `wugnot.Deposit` with `runtime.AssertOriginCall()`, `wugnot.Transfer/Approve/TransferFrom(cur realm, …)`, `p/onbloc/uint256/v0`, `testing.SetRealm/NewUserRealm/SkipHeights` (5 s per test block) | ✅ |
 | Realm address = bech32(`g`, sha256(`"pkgPath:" + path`)[:20]) | `gnovm/pkg/gnolang/misc.go`; reproduced `gno.land/r/gnoland/wugnot` → `g15vj5q08amlvyd0nx6zjgcvwq2d0gt9fcchrvum` (matches the wugnot filetest); unit test in `web/src/lib/lib.test.ts` | ✅ |
-| Curve parameters for D25/D26 | `scripts/curve.py`; same integers checked in `curve_test.gno` and `lib.test.ts` | ✅ (see note) |
+| Curve parameters (mainnet-v1, demo-v1) | `scripts/curve.py`; same integers checked in `curve_test.gno` and `lib.test.ts` | ✅ (see note) |
 | `gno test` of every package | GitHub Actions run 48348084947 (2026-12-09 23:22): 8/8 packages ok, 35 unit tests + `z1_flow_filetest` (25 checks) + `z1_registry_filetest` (7 checks) pass | ✅ |
 | Filetest lessons | `testing.SetRealm` only affects the calling frame; `wugnot.Deposit` must be called directly from `main` (test origin-call rule); `avl.Tree.Get` returns one value on `chain/mainnet` | ✅ |
 | Web deployed | Vercel production `https://tapster-three.vercel.app` (public, fetched 2026-12-09) | ✅ |
 
-**Note on α.** Recomputing spec 8.1b gives α = 79.3130114 % (793,130,114 tokens sold, 206,869,886 for LP). The spec table shows 793,130,484 / 206,869,516 — a 370-token (0.00005 %) difference, most likely rounding of `q` in the original script. All displayed values (FDV 72,069 → 1,059,112 GNOT, R ≈ 219,124 GNOT, demo R = 200 GNOT, D27 split 2.02 / 22.64 / 177.36 GNOT, ≈183.48 M paired / ≈23.39 M burned) match the spec to the shown precision.
+**Note on α.** Recomputing spec 8.1b gives α = 79.3130114 % (793,130,114 tokens sold, 206,869,886 for LP). The spec table shows 793,130,484 / 206,869,516 — a 370-token (0.00005 %) difference, most likely rounding of `q` in the original script. All displayed values (FDV 72,069 → 1,059,112 GNOT, R ≈ 219,124 GNOT, demo R = 200 GNOT, graduation split 2.02 / 22.64 / 177.36 GNOT, ≈183.48 M paired / ≈23.39 M burned) match the spec to the shown precision.
 
 ## Deployment on Onyx (2026-12-10, UTC+7)
 
@@ -41,7 +41,7 @@ All 8 packages deployed with the web Deploy page (Adena `/vm.m_addpkg`, one sign
    - router exact-out → 100 GNS for **25.037105 WUGNOT**;
    - `pool.CreatePool` at the final curve price — pool sqrtPriceX96 on chain = **77896919736967632921538912**, exactly `FinalSqrtPriceX96(demo-v1)` (unit test value);
    - `position.Mint` full range, position **#19**, owner (`gnft.OwnerOf`) = the v2 realm `g1upf29tpf2c6fvtmah3m4m6y7jj052crxama049`; pool liquidity 180,007,703,744;
-   - D27 split recorded on chain: from fee pot **2.020203**, from bonding fund **23.016902**, WUGNOT into LP **176.983098**, LP tokens paired **183,083,999.40**, burned (never minted) **23,785,886.19**;
+   - Pool-fee split recorded on chain: from fee pot **2.020203**, from bonding fund **23.016902**, WUGNOT into LP **176.983098**, LP tokens paired **183,083,999.40**, burned (never minted) **23,785,886.19**;
    - tax locked automatically; status `graduated`.
    These match spec 8.1d (≈177 GNOT into LP, ≈183 M paired, ≈23–24 M burned); the small difference comes from the live GNS price (25.04 vs 24.66 GNOT).
 
@@ -53,22 +53,11 @@ All 8 packages deployed with the web Deploy page (Adena `/vm.m_addpkg`, one sign
 - `consumer` realm (imports the registry) renders: $TAPX ✅ 85, $CAT ✅ 96, mooncat ⛔ HONEYPOT, cleancoin ⚪ not scanned.
 - Bug found and fixed while doing this: the source analyzer flagged `launchpad.Graduate` (LP mint) as "unlimited mint"; Tapster tokens now use on-chain inputs only.
 
-## Not verified from this environment
+## How things were checked
 
-- The build sandbox could not reach the Onyx RPC (proxy policy) or the Go module proxy, so: no transaction was sent, no package was deployed, and `gno test` did not run locally. `gno test` runs in CI instead.
-- Browser access (CORS) of the Onyx RPC from the web app has not been tested yet.
-
-## Day-1 spike still to do (spec 13.3, in order)
-
-1. Deploy a minimal realm (change 1 byte if dropped).
-2. One Adena signature: `wugnot.Deposit + wugnot.Approve + launchpad.Buy`.
-3. Realm `wugnot.Approve(router)` + `router.ExactOutSingleSwapRoute` → exactly 100 GNS.
-4. Realm `gns.Approve(pool)` + `pool.CreatePool` + `position.Mint` for a token registered in `grc20reg`.
-5. Realm `position.CollectFee`.
-6. Whole graduation in one transaction.
-7. `CreatePool` when the pool already exists.
-8. Time from `addpkg` to `live`.
-
+- The build sandbox cannot reach the Onyx RPC, so on-chain checks were done from the browser (the Onyx RPC allows CORS) and every transaction was signed by the project wallet in Adena.
+- `gno test` runs in GitHub Actions against `gnolang/gno` and GnoSwap `chain/mainnet`: run 48495674055 (2026-12-10), 12/12 packages ok, 55 tests including 4 filetests.
+- Earlier counts in this log ("8/8 packages", "35 unit tests") are from the 2026-12-09 run, before launchpad v2/v3 and the sample realms were added.
 
 ## Web launch end to end (10/12/2026)
 

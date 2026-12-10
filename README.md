@@ -14,17 +14,17 @@ Built for the Gnome Tavern hackathon (Gno.land, DoraHacks). 🇻🇳 Bản tiế
 |---|---|---|
 | ![mooncat scanned as HONEYPOT](docs/img/scan-honeypot.jpg) | ![$TAPX scanned as Tapster Verified 85/100](docs/img/scan-verified.jpg) | ![The agent fills the launch form](docs/img/create-agent.jpg) |
 
-**Status (2026-12-10):** 11 packages and realms live on Onyx; `gno test` in CI passes for 12/12 packages (55 tests including 4 filetests) against `gnolang/gno` and GnoSwap `chain/mainnet`, plus 28 web tests. $TAPX **graduated to GnoSwap** on Onyx, and $TAPX2 was **launched from the web UI** with one Adena signature. Evidence with transaction hashes: [docs/verification-log.md](docs/verification-log.md). Submission drafts: [docs/submission.md](docs/submission.md).
+**Status (2026-12-10):** 12 packages and realms live on Onyx; `gno test` in CI passes for 12/12 packages (55 tests including 4 filetests) against `gnolang/gno` and GnoSwap `chain/mainnet`, plus 28 web tests. $TAPX **graduated to GnoSwap** on Onyx, and $TAPX2 was **launched from the web UI** with one Adena signature. Evidence with transaction hashes: [docs/verification-log.md](docs/verification-log.md). Submission drafts: [docs/submission.md](docs/submission.md).
 
 ---
 
 ## Live on Onyx (`onyx-1`)
 
-11 packages deployed 2026-12-10 (UTC+7) by `g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj` through the web app's Deploy page (Adena `/vm.m_addpkg`, one signature per package).
+12 packages deployed 2026-12-10 (UTC+7) by `g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj` through the web app's Deploy page (Adena `/vm.m_addpkg`, one signature per package).
 
 | Package | gnoweb |
 |---|---|
-| launchpad **v3** (= v2 + strict on-chain symbol, name and link checks) | `…/tapster/launchpad/v3`: tested in CI, **deploy pending** (one signature) |
+| launchpad **v3** (= v2 + strict on-chain symbol, name and link checks; used by the web app) | [r/g1dcvhx3…/tapster/launchpad/v3](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v3) |
 | launchpad **v2** (factory + bonding + `Graduate`) | [r/g1dcvhx3…/tapster/launchpad/v2](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2) · graduated token [$TAPX](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2:token/TAPX) |
 | launchpad v1 (first deploy, no graduation) | [r/g1dcvhx3…/tapster/launchpad/v1](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v1) |
 | registry (`IsVerified` / `Score`) | [r/g1dcvhx3…/tapster/registry/v1](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/registry/v1) |
@@ -83,7 +83,7 @@ In the 232 hackathon builds listed on 2026-12-06 and the Gno ecosystem projects 
 ## How it works
 
 ```
-Newbie / Pro web ──(user signs in Adena: wrap + approve + call)──► r/tapster/launchpad/v2 (v3)
+Newbie / Pro web ──(user signs in Adena: wrap + approve + call)──► r/tapster/launchpad/v3 (v2 for $TAPX)
       │                                                              factory + bonding curve (WUGNOT) + Graduate → GnoSwap
       │ read-only RPC (vm/qfile, vm/qeval)                            fees · tax policy · anti-snipe · Render
       ▼                                                                       │ uses
@@ -165,12 +165,12 @@ Pool opens at the final curve price: only the tokens needed are paired, the rest
 |---|---|---|
 | Curve math, fees, tax policy, anti-snipe, score rules | `gno test` in CI (`.github/workflows/gno.yml`): 12/12 packages ok, 55 tests including 4 filetests, on `gnolang/gno` + GnoSwap `chain/mainnet` (run 48495674055, 2026-12-10) | ✅ code + tests |
 | Launch, first buy in the same tx, anti-snipe, buy, sell, tax rules, fill curve, graduation preview, on-chain score, fund accounting | [`z1_flow_filetest.gno`](gno/r/tapster/launchpad/v2/filetests/z1_flow_filetest.gno) (v1, v2, v3) | ✅ code + filetest |
-| Symbol `^[A-Z][A-Z0-9]{1,9}$`, plain-text names, plain links enforced on chain | `launchpad/v3` unit tests + filetest | ✅ code + tests; deploy pending |
+| Symbol `^[A-Z][A-Z0-9]{1,9}$`, plain-text names, plain links enforced on chain | `launchpad/v3` unit tests + filetest | ✅ live on Onyx (tx `e674a5a5…`) |
 | Registry: scanner-only writes, HONEYPOT forced to 0, hash pin, revoke | [`z1_registry_filetest.gno`](gno/r/tapster/registry/v1/filetests/z1_registry_filetest.gno) | ✅ code + filetest |
 | gnoweb pages (`Render`): list, token page, stats, registry | links above | ✅ live on Onyx |
 | Web scanner (samples + any Onyx package + live tokens), share link, VI/EN, Newbie/Pro, mobile, 3D score glass (three.js, SVG fallback) | https://tapster-three.vercel.app, `web/`, 28 vitest tests | ✅ live |
 | Create token flow, AI "describe it" filler that refuses unsafe requests and checks the symbol on chain, one Adena signature, gnokey commands | `web/src/components/Create.tsx`, `intent.ts` tests | ✅ live: $TAPX2 launched from the web UI on 2026-12-10, 96/100 |
-| Deployment on Onyx | web Deploy page (`#/deploy`) or `scripts/deploy.sh` | ✅ 11 live (+ v3 pending) |
+| Deployment on Onyx | web Deploy page (`#/deploy`) or `scripts/deploy.sh` | ✅ 12 live |
 | Graduation to GnoSwap (swap 100 GNS, CreatePool at final price, full-range LP owned by the realm, tax lock, pool-fee split) | [$TAPX on gnoweb](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2:token/TAPX), tx `8b1f1db2…`, `graduate.gno` + `graduate_test.gno` | ✅ live on Onyx |
 | Agent (web): LLM turns the request into JSON, fixed rules have the final word, on-chain symbol check, rate limit, rule-only fallback | `web/api/agent.ts`, `web/src/lib/agent.ts` + tests | ✅ live |
 | Agent (MCP clients): gnomcp skill to scan realms and prepare launches; simulates only, the user signs | `agent/`, `.mcp.json` | ✅ written; not yet run end to end against gnomcp |
@@ -252,7 +252,7 @@ See [SECURITY.md](SECURITY.md) (self-audit, threat model, known limits). A score
 
 ## Roadmap
 
-Deploy `launchpad/v3` → invite testers → scanner writes attestations for popular Onyx tokens → gnomcp agent run end to end → NFT (GRC721) template → mainnet after an independent audit. Versioned paths (`/v1`, `/v2`, `/v3`): old tokens keep living on their version.
+Invite testers → scanner writes attestations for popular Onyx tokens → gnomcp agent run end to end → NFT (GRC721) template → mainnet after an independent audit. Versioned paths (`/v1`, `/v2`, `/v3`): old tokens keep living on their version.
 
 ## Decisions still open
 

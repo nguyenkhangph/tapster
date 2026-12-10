@@ -65,3 +65,8 @@ All 8 packages deployed with the web Deploy page (Adena `/vm.m_addpkg`, one sign
 - One Adena signature: `wugnot.Deposit` 1 GNOT → `wugnot.Approve(launchpad v2)` → `LaunchToken("Tap Extra", "TAPX2", …, 100, 1000000, true)`.
 - On chain after the transaction (`GetInfo("TAPX2")`): creator `g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj`, curve `demo-v1`, creator tax 100 bps, dev buy 14,694,270.338562 tokens (matches the UI quote of ≈ 14,694,270), 980,000 uwugnot in the bonding fund (1 GNOT minus 1% platform fee and 1% creator tax), 1 holder.
 - `Score("TAPX2")`: 96/100 VERIFIED; the web scanner shows the same.
+
+## launchpad v3 live (10/12/2026)
+
+- Deployed from the web Deploy page with one Adena signature, tx `e674a5a5e9e602269316868c3296bd589f62bef6fec116a660231ddb064a9985`; live about 2 minutes later (`Count()` → 0).
+- The web app now launches on v3 (`VITE_TAPSTER_LAUNCHPAD`); $TAPX, $TAPX2 (v2) and $CAT (v1) stay on their versions and are still shown as live tokens.

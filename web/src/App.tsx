@@ -76,9 +76,13 @@ export default function App() {
             <button role="radio" aria-checked={!pro} className={!pro ? 'on' : ''} onClick={() => setPro(false)}>{t(lang, 'newbie')}</button>
             <button role="radio" aria-checked={pro} className={pro ? 'on' : ''} onClick={() => setPro(true)}>{t(lang, 'pro')}</button>
           </div>
-          <button className="lang" onClick={() => setLang(lang === 'vi' ? 'en' : 'vi')} aria-label="language">
-            {lang === 'vi' ? 'EN' : 'VI'}
-          </button>
+          <div className="seg small" role="radiogroup" aria-label="language">
+            {(['vi', 'en'] as const).map((l) => (
+              <button key={l} role="radio" aria-checked={lang === l} className={lang === l ? 'on' : ''} onClick={() => setLang(l)}>
+                {l.toUpperCase()}
+              </button>
+            ))}
+          </div>
           <button
             className="btn small"
             onClick={async () => {

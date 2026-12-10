@@ -165,3 +165,20 @@ footer { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wr
   .scan-form, .row { flex-direction: column; }
   .controls { margin-left: 0; width: 100%; justify-content: space-between; }
 }
+
+/* review fixes */
+.chip.live { background: var(--amber); font-weight: 600; }
+.chip.live:hover { filter: brightness(1.05); background: var(--amber); }
+.linkish { background: none; border: 0; padding: 0; font: inherit; color: var(--stout); text-decoration: underline; cursor: pointer; }
+.status.error p { margin: 0.2rem 0; }
+.status.error .samples { margin-top: 0.4rem; }
+.chart-wrap { margin: 1rem 0; }
+.chart-wrap .chart { padding: 0.5rem; }
+.intro p { max-width: 62ch; margin: 0 0 0.6rem; }
+.legend { list-style: none; padding: 0; margin: 0.6rem 0 1rem; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.legend li { border: 1.5px solid var(--stout); border-radius: 8px; padding: 0.3rem 0.7rem; box-shadow: inset 5px 0 0 var(--line); }
+.legend li strong { margin-right: 0.4rem; }
+.legend .v-VERIFIED { box-shadow: inset 5px 0 0 var(--amber); }
+.legend .v-BASIC { box-shadow: inset 5px 0 0 var(--brass); }
+.legend .v-HONEYPOT { box-shadow: inset 5px 0 0 var(--bad); }
+.legend .v-HONEYPOT strong { color: var(--bad); }

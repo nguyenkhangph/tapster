@@ -10,7 +10,7 @@ import { Glass } from './Glass'
 type State =
   | { kind: 'idle' }
   | { kind: 'loading' }
-  | { kind: 'error' }
+  | { kind: 'error'; why: 'badPath' | 'notFound' | 'netError' }
   | { kind: 'done'; a: Analysis; sample: boolean; hash?: string; registry?: string; onChain?: boolean }
 
 export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; initial?: string }) {
@@ -52,6 +52,10 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
       window.location.hash = `#/scan/${sample.id}`
       return
     }
+    if (!/^gno\.land\/[pr]\/[a-z0-9_]+(\/[a-zA-Z0-9_.-]+)*$/.test(p)) {
+      setSt({ kind: 'error', why: 'badPath' })
+      return
+    }
     setSt({ kind: 'loading' })
     try {
       const tk = parseTapsterKey(p)
@@ -91,10 +95,20 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
       }
       setSt({ kind: 'done', a, sample: false, hash, registry, onChain })
       window.location.hash = `#/scan/${p}`
-    } catch {
-      setSt({ kind: 'error' })
+    } catch (e) {
+      setSt({ kind: 'error', why: e instanceof TypeError || /RPC HTTP/.test((e as Error).message) ? 'netError' : 'notFound' })
     }
   }
+
+  // Real tokens launched through Tapster on Onyx: scored on-chain, so they can reach ✓.
+  const live = TAPSTER.launchpad
+    ? [
+        { key: `${TAPSTER.launchpad}.TAPX`, label: lang === 'vi' ? '$TAPX (đã lên GnoSwap)' : '$TAPX (on GnoSwap)' },
+        { key: `${TAPSTER.launchpad.replace(/\/v2$/, '/v1')}.CAT`, label: '$CAT' },
+      ]
+    : []
+  const suggestions = ['gno.land/r/gnoland/wugnot', 'gno.land/r/gnoswap/gns', ...live.map((l) => l.key)]
+  const go = (k: string) => { setQ(k); run(k) }
 
   useEffect(() => {
     if (initial && initial !== last.current) {
@@ -135,6 +149,14 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
           />
           <button type="submit" className="btn primary">{t(lang, 'scanBtn')}</button>
         </form>
+        {live.length > 0 && (
+          <div className="samples">
+            <span>{t(lang, 'liveTokens')}</span>
+            {live.map((l) => (
+              <button key={l.key} className="chip live" onClick={() => go(l.key)}>{l.label}</button>
+            ))}
+          </div>
+        )}
         <div className="samples">
           <span>{t(lang, 'trySamples')}</span>
           {SAMPLES.map((s) => (
@@ -144,7 +166,19 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
           ))}
         </div>
         {st.kind === 'loading' && <p className="status" role="status">{t(lang, 'scanning')}</p>}
-        {st.kind === 'error' && <p className="status error" role="alert">{t(lang, 'rpcError')}</p>}
+        {st.kind === 'error' && (
+          <div className="status error" role="alert">
+            <p>{t(lang, st.why)}</p>
+            {st.why !== 'netError' && (
+              <p className="samples">
+                {st.why === 'badPath' && <span>{lang === 'vi' ? 'Ví dụ:' : 'For example:'}</span>}
+                {suggestions.map((s) => (
+                  <button key={s} className="chip" onClick={() => go(s)}>{s.replace(/^gno\.land\/r\/g1\w+\//, '…/')}</button>
+                ))}
+              </p>
+            )}
+          </div>
+        )}
 
         {done && (
           <div className={`verdict v-${done.a.result.label}`} role="status">
@@ -164,6 +198,10 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
             {done.a.result.label !== 'HONEYPOT' && uncheckedPoints(done.a) > 0 && (
               <p className="note">
                 {uncheckedPoints(done.a)} {lang === 'vi' ? 'điểm chưa kiểm được.' : 'points not checked.'} {t(lang, 'unknownData')}
+                {done.sample && live.length > 0 && (
+                  <> {lang === 'vi' ? 'Xem một token thật đủ dữ liệu: ' : 'See a live token with full data: '}
+                    <button className="linkish" onClick={() => go(live[0].key)}>{live[0].label}</button></>
+                )}
               </p>
             )}
             {done.registry && <p className="note">Registry: <code>{done.registry}</code></p>}

@@ -24,10 +24,20 @@ const dict = {
     vi: 'Đây là mã mẫu để demo, không phải token đang chạy trên chain.',
     en: 'This is sample code for the demo, not a live token.',
   },
-  rpcError: {
-    vi: 'Không đọc được gói này từ Onyx. Kiểm tra lại đường dẫn, hoặc thử một mẫu bên dưới.',
-    en: 'Could not read this package from Onyx. Check the path, or try a sample below.',
+  badPath: {
+    vi: 'Đường dẫn chưa đúng dạng. Gói trên Gno.land có dạng gno.land/r/... hoặc gno.land/p/...',
+    en: 'That is not a package path. Gno.land packages look like gno.land/r/... or gno.land/p/...',
   },
+  notFound: {
+    vi: 'Không có gói nào ở đường dẫn này trên Onyx. Thử một realm có thật:',
+    en: 'No package lives at this path on Onyx. Try a real one:',
+  },
+  netError: {
+    vi: 'Không kết nối được node Onyx. Kiểm tra mạng rồi thử lại.',
+    en: 'Could not reach the Onyx node. Check your connection and try again.',
+  },
+  liveTokens: { vi: 'Token thật trên Onyx:', en: 'Live tokens on Onyx:' },
+  supplyFixed: { vi: 'Tổng cung cố định 1 tỷ token, không ai đổi được.', en: 'Fixed total supply of 1 billion tokens. Nobody can change it.' },
   labelVERIFIED: { vi: '✓ Tapster Verified', en: '✓ Tapster Verified' },
   labelBASIC: { vi: 'Đạt cơ bản', en: 'Basic pass' },
   labelHONEYPOT: { vi: 'HONEYPOT', en: 'HONEYPOT' },
@@ -55,8 +65,8 @@ const dict = {
   symbol: { vi: 'Ký hiệu', en: 'Symbol' },
   image: { vi: 'Link ảnh (tuỳ chọn)', en: 'Image URL (optional)' },
   taxHelp: {
-    vi: 'Bạn nhận phần thuế này mỗi lệnh mua/bán trên đường cong. Tối đa 5%. Phí nền tảng 1% luôn tính thêm.',
-    en: 'You earn this on every buy/sell on the curve. Max 5%. The 1% platform fee is always added.',
+    vi: 'Bạn nhận phần thuế này mỗi lệnh mua/bán trên đường cong. Thuế người tạo tối đa 5%, cộng phí nền tảng 1%, tổng tối đa 6%.',
+    en: 'You earn this on every buy/sell on the curve. Creator tax up to 5%, plus the 1% platform fee: 6% total at most.',
   },
   devBuy: { vi: 'Mua trước (GNOT)', en: 'Your first buy (GNOT)' },
   devBuyHelp: {

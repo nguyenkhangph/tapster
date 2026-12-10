@@ -1,7 +1,7 @@
 // Agent = LLM translation + Tapster's fixed rules, which always decide.
 //
 //   1. The fixed rules screen the raw text first (blacklist, sell block, …).
-//   2. If allowed, /api/agent asks a small Claude model for JSON parameters.
+//   2. If allowed, /api/agent asks an LLM for JSON parameters.
 //   3. The fixed rules validate that JSON (ranges, formats, unsafe intent).
 //   4. No API key / error / bad JSON ⇒ fall back to the rule-based parser.
 

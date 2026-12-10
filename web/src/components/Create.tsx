@@ -54,12 +54,15 @@ export function Create({ lang, pro }: { lang: Lang; pro: boolean }) {
     setThinking(true)
     const r = await runAgent(desc)
     setThinking(false)
-    const who = `${r.model ?? 'LLM'}${r.provider === 'openai-compatible' ? (lang === 'vi' ? ', qua nhà cung cấp tương thích OpenAI' : ', via an OpenAI-compatible provider') : ''}`
+    // Reply in the language the user typed in, not the UI language.
+    const ml: Lang = /[ăâđêôơưàáạảãèéẹẻẽìíịỉĩòóọỏõùúụủũỳýỵỷỹ]/i.test(desc) ? 'vi' : /[a-z]/i.test(desc) ? 'en' : lang
     const via = r.source === 'llm'
-      ? (lang === 'vi' ? ` (AI: ${who} → luật Tapster kiểm tra cuối)` : ` (AI: ${who} → checked by Tapster rules)`)
-      : (lang === 'vi' ? ' (bộ luật cố định)' : ' (fixed rules)')
+      ? (ml === 'vi' ? ' (AI đề xuất, luật Tapster kiểm tra cuối)' : ' (suggested by AI, checked by Tapster rules)')
+      : (ml === 'vi' ? ' (bộ luật cố định)' : ' (fixed rules)')
+    const supplyNote = /tổng cung|nguồn cung|supply|tỷ token|billion/i.test(desc) ? ' ' + t(ml, 'supplyFixed') : ''
     if (!r.ok) {
-      setAgentMsg({ ok: false, text: r.reason[lang] + via })
+      // Rules carry both languages; an LLM refusal is already in the user's language.
+      setAgentMsg({ ok: false, text: r.reason[ml] + via })
       return
     }
     const s = r.spec
@@ -69,7 +72,7 @@ export function Create({ lang, pro }: { lang: Lang; pro: boolean }) {
     if (s.x) setX(s.x)
     if (s.telegram) setTg(s.telegram)
     if (s.website) setWeb(s.website)
-    setAgentMsg({ ok: true, text: (lang === 'vi' ? 'Đã điền. Kiểm tra lại rồi ký.' : 'Filled in. Review, then sign.') + via })
+    setAgentMsg({ ok: true, text: (ml === 'vi' ? 'Đã điền. Kiểm tra lại rồi ký.' : 'Filled in. Review, then sign.') + supplyNote + via })
   }
 
   async function launch() {
@@ -120,6 +123,7 @@ export function Create({ lang, pro }: { lang: Lang; pro: boolean }) {
               {symbol && !SYMBOL_RE.test(symbol) && (
                 <p className="status error">{lang === 'vi' ? '2–10 chữ/số, bắt đầu bằng chữ.' : '2–10 letters/digits, starting with a letter.'}</p>
               )}
+              <p className="hint">{t(lang, 'supplyFixed')}</p>
               <label>{t(lang, 'image')}<input value={image} onChange={(e) => setImage(e.target.value)} placeholder="https://" /></label>
               {showAll && (
                 <>

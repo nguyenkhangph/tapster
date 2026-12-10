@@ -4,11 +4,15 @@
 // token parameters (JSON). It never writes code, never signs, holds no keys.
 // The browser then runs Tapster's fixed rules on the result (src/lib/agent.ts),
 // which have the final word: unsafe requests are refused even if the LLM got
-// them wrong. Without ANTHROPIC_API_KEY, or on any error, this endpoint returns
+// them wrong. With no key configured, or on any error, this endpoint returns
 // 503 and the browser falls back to the rule-based parser.
 //
-// Env: ANTHROPIC_API_KEY (required for LLM mode), AGENT_MODEL (optional,
-// default a small Claude model). Set a spending limit on the API account.
+// Provider is chosen by environment variables (no code change to switch):
+//   Anthropic (official Claude API):
+//     ANTHROPIC_API_KEY, optional AGENT_MODEL
+//   Any OpenAI-compatible endpoint (e.g. a relay):
+//     LLM_BASE_URL (e.g. https://host/v1), LLM_API_KEY, LLM_MODEL
+// Set a spending limit on whichever account you use.
 
 const SYSTEM = `You turn a user's request to create a token on Tapster (a clean-token launchpad on Gno.land) into JSON.
 Reply with ONE JSON object and nothing else:
@@ -23,11 +27,50 @@ Rules:
 - Never output code.`
 
 type Body = { text?: string }
+type Out = { text: string; model: string | null; provider: 'anthropic' | 'openai-compatible' }
+
+async function callAnthropic(key: string, text: string): Promise<Out> {
+  const r = await fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({
+      model: process.env.AGENT_MODEL || 'claude-haiku-5-5',
+      max_tokens: 300,
+      system: SYSTEM,
+      messages: [{ role: 'user', content: text }],
+    }),
+  })
+  if (!r.ok) throw new Error(`LLM HTTP ${r.status}`)
+  const d = (await r.json()) as { content?: { type: string; text?: string }[]; model?: string }
+  return { text: d.content?.find((c) => c.type === 'text')?.text ?? '', model: d.model ?? null, provider: 'anthropic' }
+}
+
+async function callOpenAICompatible(base: string, key: string, model: string, text: string): Promise<Out> {
+  const r = await fetch(`${base.replace(/\/+$/, '')}/chat/completions`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${key}` },
+    body: JSON.stringify({
+      model,
+      max_tokens: 300,
+      temperature: 0,
+      messages: [
+        { role: 'system', content: SYSTEM },
+        { role: 'user', content: text },
+      ],
+    }),
+  })
+  if (!r.ok) throw new Error(`LLM HTTP ${r.status}`)
+  const d = (await r.json()) as { choices?: { message?: { content?: string } }[]; model?: string }
+  return { text: d.choices?.[0]?.message?.content ?? '', model: d.model ?? model, provider: 'openai-compatible' }
+}
 
 export default async function handler(req: Request): Promise<Response> {
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
-  const key = process.env.ANTHROPIC_API_KEY
-  if (!key) return json({ error: 'agent LLM not configured' }, 503)
+  const anthropicKey = process.env.ANTHROPIC_API_KEY
+  const base = process.env.LLM_BASE_URL
+  const llmKey = process.env.LLM_API_KEY
+  const llmModel = process.env.LLM_MODEL
+  if (!anthropicKey && !(base && llmKey && llmModel)) return json({ error: 'agent LLM not configured' }, 503)
 
   let body: Body
   try {
@@ -39,26 +82,10 @@ export default async function handler(req: Request): Promise<Response> {
   if (!text) return json({ error: 'empty request' }, 400)
 
   try {
-    const r = await fetch('https://api.anthropic.com/v1/messages', {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'x-api-key': key,
-        'anthropic-version': '2023-06-01',
-      },
-      body: JSON.stringify({
-        model: process.env.AGENT_MODEL || 'claude-haiku-5-5',
-        max_tokens: 300,
-        system: SYSTEM,
-        messages: [{ role: 'user', content: text }],
-      }),
-    })
-    if (!r.ok) return json({ error: `LLM HTTP ${r.status}` }, 503)
-    const data = (await r.json()) as { content?: { type: string; text?: string }[]; model?: string }
-    const out = data.content?.find((c) => c.type === 'text')?.text ?? ''
-    const m = out.match(/\{[\s\S]*\}/)
+    const out = anthropicKey ? await callAnthropic(anthropicKey, text) : await callOpenAICompatible(base!, llmKey!, llmModel!, text)
+    const m = out.text.match(/\{[\s\S]*\}/)
     if (!m) return json({ error: 'no JSON from LLM' }, 503)
-    return json({ spec: JSON.parse(m[0]), model: data.model ?? null })
+    return json({ spec: JSON.parse(m[0]), model: out.model, provider: out.provider })
   } catch (e) {
     return json({ error: (e as Error).message }, 503)
   }

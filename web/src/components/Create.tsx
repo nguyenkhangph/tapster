@@ -54,8 +54,9 @@ export function Create({ lang, pro }: { lang: Lang; pro: boolean }) {
     setThinking(true)
     const r = await runAgent(desc)
     setThinking(false)
+    const who = `${r.model ?? 'LLM'}${r.provider === 'openai-compatible' ? (lang === 'vi' ? ', qua nhà cung cấp tương thích OpenAI' : ', via an OpenAI-compatible provider') : ''}`
     const via = r.source === 'llm'
-      ? (lang === 'vi' ? ` (AI: ${r.model ?? 'Claude'} → luật Tapster kiểm tra cuối)` : ` (AI: ${r.model ?? 'Claude'} → checked by Tapster rules)`)
+      ? (lang === 'vi' ? ` (AI: ${who} → luật Tapster kiểm tra cuối)` : ` (AI: ${who} → checked by Tapster rules)`)
       : (lang === 'vi' ? ' (bộ luật cố định)' : ' (fixed rules)')
     if (!r.ok) {
       setAgentMsg({ ok: false, text: r.reason[lang] + via })

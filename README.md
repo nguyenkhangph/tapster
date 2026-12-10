@@ -166,13 +166,17 @@ python3 scripts/curve.py
 The "describe it" box on **Create a token** is an agent with a strict split of duties:
 
 1. Tapster's fixed rules screen the user's words first (blacklist, sell block, pause, clawback, transfer tax, tax > 5% …).
-2. A small Claude model (`/api/agent`, Vercel Function) translates the sentence into JSON parameters only: name, symbol, tax, links. It writes no code, signs nothing and holds no keys.
+2. An LLM (`/api/agent`, Vercel Function) translates the sentence into JSON parameters only: name, symbol, tax, links. It writes no code, signs nothing and holds no keys. The UI shows the model name the provider returned.
 3. The fixed rules validate that JSON again and can refuse it (`web/src/lib/agent.ts`, unit-tested: an unsafe request is refused even if the LLM says "create").
 4. The user reviews the form and signs in Adena.
 
 No `ANTHROPIC_API_KEY`, or any LLM error ⇒ the agent falls back to the rule-based parser, so the demo never breaks. The UI says which path was used.
 
-Configuration (Vercel → Project → Environment Variables): `ANTHROPIC_API_KEY` (secret, never in the repo), optional `AGENT_MODEL` (default a small Claude model). Set a monthly spending limit on the API account. Requests are capped at 400 characters and 300 output tokens.
+Configuration (Vercel → Project → Environment Variables, secrets never in the repo), one of:
+- official Claude API: `ANTHROPIC_API_KEY`, optional `AGENT_MODEL` (default a small Claude model);
+- any OpenAI-compatible endpoint: `LLM_BASE_URL` (…/v1), `LLM_API_KEY`, `LLM_MODEL`. A third-party relay cannot be verified to serve the model it names; the UI then says "via an OpenAI-compatible provider".
+
+Set a monthly spending limit on the account. Requests are capped at 400 characters and 300 output tokens.
 
 Not yet: the agent does not use gnomcp tools; scanning goes through the web scanner.
 

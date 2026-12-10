@@ -7,7 +7,7 @@
 
 import { parseRequest, type Parsed, type Spec } from './intent'
 
-export type AgentResult = Parsed & { source: 'llm' | 'rules'; model?: string | null }
+export type AgentResult = Parsed & { source: 'llm' | 'rules'; model?: string | null; provider?: string | null }
 
 type LlmSpec = {
   action?: string
@@ -65,8 +65,8 @@ export async function runAgent(text: string): Promise<AgentResult> {
       body: JSON.stringify({ text }),
     })
     if (!r.ok) throw new Error(String(r.status))
-    const { spec, model } = (await r.json()) as { spec: LlmSpec; model?: string | null }
-    return { ...validateLlmSpec(text, spec), source: 'llm', model }
+    const { spec, model, provider } = (await r.json()) as { spec: LlmSpec; model?: string | null; provider?: string | null }
+    return { ...validateLlmSpec(text, spec), source: 'llm', model, provider }
   } catch {
     return { ...screened, source: 'rules' }
   }

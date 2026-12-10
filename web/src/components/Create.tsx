@@ -3,7 +3,7 @@ import { t, type Lang } from '../i18n'
 import { connect, gnokeyCommands, hasAdena, launchCalls, signAndSend } from '../lib/adena'
 import { realmAddress } from '../lib/address'
 import { DEMO_V1, GNOT, buyQuote, feeSplit, fmt } from '../lib/curve'
-import { ONYX, TAPSTER, gnowebLink } from '../lib/gno'
+import { ONYX, TAPSTER, freeSymbol, gnowebLink, symbolTaken } from '../lib/gno'
 import { runAgent } from '../lib/agent'
 
 const SYMBOL_RE = /^[A-Za-z][A-Za-z0-9]{1,9}$/
@@ -66,13 +66,27 @@ export function Create({ lang, pro }: { lang: Lang; pro: boolean }) {
       return
     }
     const s = r.spec
+    // On-chain check: is the symbol already launched? Suggest the first free variant.
+    let symNote = ''
+    if (s.symbol && deployed) {
+      const taken = await symbolTaken(s.symbol)
+      if (taken) {
+        const alt = await freeSymbol(s.symbol)
+        symNote = ' ' + (ml === 'vi'
+          ? `Ký hiệu ${s.symbol} đã có trên Onyx${alt ? `, đổi sang ${alt}` : ', hãy chọn ký hiệu khác'}.`
+          : `${s.symbol} is already taken on Onyx${alt ? `; switched to ${alt}` : '; pick another symbol'}.`)
+        if (alt) s.symbol = alt
+      } else if (taken === false) {
+        symNote = ' ' + (ml === 'vi' ? `Ký hiệu ${s.symbol} còn trống trên Onyx.` : `${s.symbol} is free on Onyx.`)
+      }
+    }
     if (s.name) setName(s.name)
     if (s.symbol) setSymbol(s.symbol)
     if (s.taxBps != null) setTaxPct(s.taxBps / 100)
     if (s.x) setX(s.x)
     if (s.telegram) setTg(s.telegram)
     if (s.website) setWeb(s.website)
-    setAgentMsg({ ok: true, text: (ml === 'vi' ? 'Đã điền. Kiểm tra lại rồi ký.' : 'Filled in. Review, then sign.') + supplyNote + via })
+    setAgentMsg({ ok: true, text: (ml === 'vi' ? 'Đã điền. Kiểm tra lại rồi ký.' : 'Filled in. Review, then sign.') + symNote + supplyNote + via })
   }
 
   async function launch() {

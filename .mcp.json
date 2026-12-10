@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "gnomcp": { "command": "gnomcp", "args": [] }
+  }
+}

@@ -86,3 +86,23 @@ export function parseTapsterKey(key: string): [string, string] | null {
   const m = key.match(/^(gno\.land\/r\/[^\s]+\/tapster\/launchpad\/v\d+)\.([A-Za-z][A-Za-z0-9]{1,9})$/)
   return m ? [m[1], m[2]] : null
 }
+
+/** Is this symbol already launched on the Tapster launchpad? null when the chain can't be read. */
+export async function symbolTaken(symbol: string, launchpad = TAPSTER.launchpad): Promise<boolean | null> {
+  if (!launchpad) return null
+  try {
+    return qevalValue(await qeval(launchpad, `Exists("${symbol.replace(/[^A-Za-z0-9]/g, '')}")`)) === 'true'
+  } catch {
+    return null
+  }
+}
+
+/** First free variant of a taken symbol: CAT -> CAT2 … CAT9 (stays within 10 characters). */
+export async function freeSymbol(symbol: string): Promise<string | null> {
+  const base = symbol.slice(0, 9)
+  for (let i = 2; i <= 9; i++) {
+    const cand = `${base}${i}`
+    if ((await symbolTaken(cand)) === false) return cand
+  }
+  return null
+}

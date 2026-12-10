@@ -135,11 +135,12 @@ Pool opens at the final curve price (option (a)): only the tokens needed are pai
 | Launch, dev buy in same tx, anti-snipe, buy, sell, tax rules, fill curve, D27 preview, on-chain score, fund accounting | [`z1_flow_filetest.gno`](gno/r/tapster/launchpad/v1/filetests/z1_flow_filetest.gno) | ✅ code + filetest |
 | Registry: scanner-only writes, HONEYPOT forced to 0, hash pin, revoke | [`z1_registry_filetest.gno`](gno/r/tapster/registry/v1/filetests/z1_registry_filetest.gno) | ✅ code + filetest |
 | gnoweb pages (`Render`): list, token page, stats, registry | links above | ✅ live on Onyx |
-| Web scanner (samples + any Onyx package), share link, VI/EN, Newbie/Pro, mobile | https://tapster-three.vercel.app, `web/`, 20 vitest tests | ✅ live (reading live Onyx packages from the browser not yet tested) |
+| Web scanner (samples + any Onyx package + live $TAPX/$CAT), share link, VI/EN, Newbie/Pro, mobile, 3D score glass (three.js, SVG fallback) | https://tapster-three.vercel.app, `web/`, 28 vitest tests | ✅ live, reads Onyx packages from the browser |
 | Create token flow (3 steps), rule-based "describe it" filler that refuses unsafe requests, gnokey commands | `web/src/components/Create.tsx`, `intent.ts` tests | ✅ UI; first live launch not done yet |
 | Deployment on Onyx | web Deploy page (`#/deploy`) or `scripts/deploy.sh` | ✅ 8/8 live |
-| Graduation to GnoSwap (swap 100 GNS, CreatePool at final price, full-range LP owned by the realm, tax lock, D27 split) | [$TAPX on gnoweb](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2:token/TAPX), tx `8b1f1db2…`, `graduate.gno` + `graduate_test.gno` (CI compiles against GnoSwap `chain/mainnet`) | ✅ live on Onyx |
-| Agent: Claude translates the request to JSON, fixed rules have the final word, rule-only fallback | `web/api/agent.ts`, `web/src/lib/agent.ts` + tests | ✅ code; LLM mode needs `ANTHROPIC_API_KEY` on Vercel · gnomcp tools not yet |
+| Graduation to GnoSwap (swap 100 GNS, CreatePool at final price, full-range LP owned by the realm, tax lock, pool-fee split) | [$TAPX on gnoweb](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2:token/TAPX), tx `8b1f1db2…`, `graduate.gno` + `graduate_test.gno` (CI compiles against GnoSwap `chain/mainnet`) | ✅ live on Onyx |
+| Agent (web): an LLM turns the request into JSON, fixed rules have the final word, on-chain symbol check, rule-only fallback | `web/api/agent.ts`, `web/src/lib/agent.ts` + tests | ✅ live (OpenAI-compatible provider; Claude API supported by env var) |
+| Agent (MCP clients): gnomcp skill to scan realms and prepare launches; simulates only, the user signs | `agent/`, `.mcp.json` | ✅ written; needs gnomcp installed locally |
 | Presale + KYC | — | ❌ stretch |
 
 ## Run it
@@ -178,7 +179,7 @@ Configuration (Vercel → Project → Environment Variables, secrets never in th
 
 Set a monthly spending limit on the account. Requests are capped at 400 characters and 300 output tokens.
 
-Not yet: the agent does not use gnomcp tools; scanning goes through the web scanner.
+For coding agents (Claude Code, Cursor, …) the same flows run through gnomcp: see [agent/README.md](agent/README.md).
 
 ## Security
 

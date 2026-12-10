@@ -29,10 +29,11 @@ On new chains, buyers cannot tell a fair token from a trap. Code scanners exist 
 - **AI agent with a safety net.** An LLM turns "a cat token, 2% tax" into form fields as JSON only. Fixed rules screen the text before and validate the result after; unsafe requests are refused; with no key or on error the rules work alone. Users always sign in Adena; the agent holds no keys.
 
 ### Proof on Onyx (`onyx-1`)
-- 11 packages and realms live under `g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj`.
+- 12 packages and realms live under `g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj`; new launches go through `launchpad/v3`, which checks symbols, names and links on chain.
+- $TAPX2 launched from the web UI with one Adena signature (the agent saw `TAPX` was taken and proposed `TAPX2`), 96/100.
 - $TAPX graduated to GnoSwap at block 1,747,176: 176.98 WUGNOT into LP, 23.79M unused tokens burned, position #19 owned by the realm. Score 85/100, verified on the registry.
 - $CAT 96/100 verified. `mooncat`, a deliberately dangerous sample, recorded as HONEYPOT with the exact lines.
-- CI runs `gno test` against `gnolang/gno` and `gnoswap` `chain/mainnet`, plus 28 web unit tests.
+- CI runs `gno test` against `gnolang/gno` and `gnoswap` `chain/mainnet`, 12/12 packages, 55 tests, plus 30 web unit tests.
 
 ### Links
 - App: https://tapster-three.vercel.app

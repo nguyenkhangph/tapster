@@ -7,32 +7,59 @@ import { cssColor, loop, reducedMotion, studioEnv } from './util'
 // foam and rising bubbles on a pass, an empty red-tinted cracked glass on HONEYPOT.
 // Drag to turn it. The SVG <Glass> stays as the no-WebGL / reduced-motion fallback.
 
-const H0 = 0.18 // glass base thickness
-const H1 = 2.4 // glass height
-const RB = 0.52
-const RT = 0.67
-const WALL = 0.035
-const inner = (y: number) => RB - WALL + ((RT - RB) * (y - H0)) / (H1 - H0)
-const LIQ_MAX = H1 - 0.32
+const H0 = 0.2 // heavy glass base
+const H1 = 2.4 // rim height
+const WALL = 0.03
+// Nonic pint: tapered body, a bulge ~2/3 up (the grip ring), then in again to the rim.
+const RB = 0.5
+const RT = 0.64
+const BULGE_Y = 1.92
+const BULGE = 0.055
+const outer = (y: number) => {
+  const taper = RB + (RT - RB) * Math.min(1, Math.max(0, y / H1))
+  const d = (y - BULGE_Y) / 0.22
+  return taper + BULGE * Math.exp(-d * d) - (y > H1 - 0.06 ? (y - (H1 - 0.06)) * 0.2 : 0)
+}
+const inner = (y: number) => outer(y) - WALL
+const LIQ_MAX = H1 - 0.34
+
+// Beer is darker at the bottom and catches light near the top: brightness per height.
+function shade(geo: THREE.BufferGeometry, y0: number, y1: number, lo: number, hi: number) {
+  const pos = geo.getAttribute('position')
+  const col = new Float32Array(pos.count * 3)
+  for (let i = 0; i < pos.count; i++) {
+    const t = Math.min(1, Math.max(0, (pos.getY(i) - y0) / Math.max(0.001, y1 - y0)))
+    const k = lo + (hi - lo) * t * t
+    col.set([k, k, k], i * 3)
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3))
+}
 
 function liquidGeo(level: number) {
-  const top = H0 + 0.002 + (LIQ_MAX - H0) * level
-  const pts = [new THREE.Vector2(0, H0 + 0.002), new THREE.Vector2(inner(H0) - 0.004, H0 + 0.002)]
-  for (let i = 1; i <= 8; i++) {
-    const y = H0 + ((top - H0) * i) / 8
-    pts.push(new THREE.Vector2(inner(y) - 0.004, y))
+  const top = H0 + 0.004 + (LIQ_MAX - H0) * level
+  const pts = [new THREE.Vector2(0, H0 + 0.004)]
+  for (let i = 0; i <= 16; i++) {
+    const y = H0 + 0.004 + ((top - H0 - 0.004) * i) / 16
+    pts.push(new THREE.Vector2(inner(y) - 0.003, y))
   }
   pts.push(new THREE.Vector2(0, top))
-  return { geo: new THREE.LatheGeometry(pts, 64), top }
+  const geo = new THREE.LatheGeometry(pts, 72)
+  shade(geo, H0, top, 0.5, 1.0)
+  return { geo, top }
 }
 
 function foamGeo(top: number) {
-  const r = inner(top) - 0.004
-  const pts = [
-    new THREE.Vector2(0, top - 0.01), new THREE.Vector2(r, top - 0.01), new THREE.Vector2(inner(top + 0.12) - 0.004, top + 0.12),
-    new THREE.Vector2(r * 0.92, top + 0.2), new THREE.Vector2(r * 0.6, top + 0.25), new THREE.Vector2(0, top + 0.27),
-  ]
-  return new THREE.LatheGeometry(pts, 64)
+  const pts: THREE.Vector2[] = [new THREE.Vector2(0, top - 0.02)]
+  const h = 0.24
+  for (let i = 0; i <= 12; i++) {
+    const t = i / 12
+    const y = top - 0.02 + h * Math.sin((t * Math.PI) / 2) ** 0.7
+    // Straight wall against the glass, then a soft rounded crown.
+    const r = t < 0.55 ? inner(y) - 0.003 : (inner(y) - 0.003) * Math.cos(((t - 0.55) / 0.45) * (Math.PI / 2)) ** 0.6
+    pts.push(new THREE.Vector2(Math.max(0, r), y))
+  }
+  pts.push(new THREE.Vector2(0, top - 0.02 + h + 0.01))
+  return new THREE.LatheGeometry(pts, 72)
 }
 
 export default function Glass3D({ score, label }: { score: number | null; label: Label | null }) {
@@ -45,8 +72,9 @@ export default function Glass3D({ score, label }: { score: number | null; label:
     const still = reducedMotion()
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
-    renderer.toneMapping = THREE.ACESFilmicToneMapping
-    renderer.toneMappingExposure = 0.8
+    // Neutral keeps beer hues (ACES pushes saturated amber toward pink).
+    renderer.toneMapping = THREE.NeutralToneMapping
+    renderer.toneMappingExposure = 0.9
     host.appendChild(renderer.domElement)
 
     const scene = new THREE.Scene()
@@ -62,50 +90,113 @@ export default function Glass3D({ score, label }: { score: number | null; label:
     rim.position.set(-4, 2, -3)
     scene.add(rim)
 
+    const m = new THREE.Matrix4()
+    const q = new THREE.Quaternion()
+    const qd = new THREE.Quaternion()
+    const Z = new THREE.Vector3(0, 0, 1)
+    const v = new THREE.Vector3()
+    const sc = new THREE.Vector3()
     const rig = new THREE.Group()
     scene.add(rig)
 
     // Glass: lathe with real wall thickness and a heavy base.
-    const prof = [
-      new THREE.Vector2(0, 0), new THREE.Vector2(RB - 0.02, 0), new THREE.Vector2(RB, 0.03), new THREE.Vector2(RT, H1),
-      new THREE.Vector2(RT - WALL, H1), new THREE.Vector2(inner(H0), H0), new THREE.Vector2(0, H0),
-    ]
-    // Plain transparent glass (not transmission): the canvas is see-through to the page,
-    // and transmission would render the page behind it as white.
-    const glassMat = new THREE.MeshPhysicalMaterial({
-      color: 0xffffff, roughness: 0.03, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03,
-      envMapIntensity: 2.4, transparent: true, opacity: 0.1, side: THREE.FrontSide, depthWrite: false,
+    const prof: THREE.Vector2[] = [new THREE.Vector2(0, 0), new THREE.Vector2(outer(0) - 0.03, 0), new THREE.Vector2(outer(0.03), 0.03)]
+    for (let i = 1; i <= 40; i++) prof.push(new THREE.Vector2(outer((H1 * i) / 40), (H1 * i) / 40))
+    prof.push(new THREE.Vector2(inner(H1) + 0.004, H1 + 0.004))
+    for (let i = 40; i >= 0; i--) {
+      const y = H0 + ((H1 - H0) * i) / 40
+      prof.push(new THREE.Vector2(inner(y), y))
+    }
+    prof.push(new THREE.Vector2(0, H0))
+    // Glass as a small custom shader: clear in the middle, reflective toward the edges
+    // (Fresnel), one soft vertical highlight, and an ink rim on the silhouette so the pint
+    // keeps the app's drawn look. Built-in glass materials laid a milky film over the beer.
+    const glassMat = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false,
+      uniforms: {
+        ink: { value: cssColor('--stout', '#23160f') },
+        tint: { value: new THREE.Color(0xffffff) },
+        tintAmt: { value: 0 },
+      },
+      vertexShader: `varying vec3 vN; varying vec3 vV; varying float vUp;
+        void main() {
+          vUp = abs(normal.y);
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz);
+          gl_Position = projectionMatrix * mv;
+        }`,
+      fragmentShader: `uniform vec3 ink; uniform vec3 tint; uniform float tintAmt;
+        varying vec3 vN; varying vec3 vV; varying float vUp;
+        void main() {
+          vec3 n = normalize(vN);
+          float f = 1.0 - abs(dot(n, normalize(vV)));
+          float side = 1.0 - smoothstep(0.45, 0.8, vUp);
+          float edge = smoothstep(0.6, 0.97, f) * side;              // ink silhouette
+          float fres = pow(f, 3.0) * 0.35;                           // reflections near the edges
+          float streak = smoothstep(0.82, 0.97, n.x) * 0.45 * side;  // window highlight
+          float streak2 = smoothstep(0.9, 0.99, -n.x) * 0.15 * side;
+          vec3 col = mix(vec3(1.0), ink, edge);
+          float a = max(edge * 0.9, fres + streak + streak2);
+          col = mix(col, tint, tintAmt * (1.0 - edge));
+          a = max(a, tintAmt * 0.2);
+          gl_FragColor = vec4(col, a);
+        }`,
     })
     const glass = new THREE.Mesh(new THREE.LatheGeometry(prof, 96), glassMat)
     rig.add(glass)
-    // Ink rim: darkens the glass where it turns away from the camera, so the 3D pint
-    // keeps the app's drawn, outlined look without hiding what is inside.
-    const rimInk = new THREE.Mesh(
-      glass.geometry,
-      new THREE.ShaderMaterial({
-        transparent: true, depthWrite: false,
-        uniforms: { ink: { value: cssColor('--stout', '#23160f') } },
-        vertexShader: `varying vec3 vN; varying vec3 vV;
-          void main() { vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
-        fragmentShader: `uniform vec3 ink; varying vec3 vN; varying vec3 vV;
-          void main() { float f = 1.0 - abs(dot(normalize(vN), normalize(vV))); float a = smoothstep(0.55, 0.95, f); gl_FragColor = vec4(ink, a * 0.9); }`,
-      }),
-    )
-    rig.add(rimInk)
     const stout = cssColor('--stout', '#23160f')
-    const lip = new THREE.Mesh(new THREE.TorusGeometry(RT - WALL / 2, 0.018, 12, 96), new THREE.MeshStandardMaterial({ color: stout, roughness: 0.4 }))
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(outer(H1) - WALL / 2, 0.016, 12, 96), new THREE.MeshStandardMaterial({ color: stout, roughness: 0.4 }))
     lip.rotation.x = Math.PI / 2
-    lip.position.y = H1
+    lip.position.y = H1 + 0.002
     rig.add(lip)
 
     // Opaque liquid draws before the transparent glass, so it reads clearly through it.
-    const liquidMat = new THREE.MeshPhysicalMaterial({ roughness: 0.35, clearcoat: 0.5, clearcoatRoughness: 0.15, envMapIntensity: 0.55 })
+    const liquidMat = new THREE.MeshPhysicalMaterial({ roughness: 0.25, envMapIntensity: 0.06, specularIntensity: 0.25, vertexColors: true })
     let liq = liquidGeo(0.001)
     const liquid = new THREE.Mesh(liq.geo, liquidMat)
     rig.add(liquid)
-    const foamMat = new THREE.MeshStandardMaterial({ color: cssColor('--foam', '#fffdf7'), roughness: 1 })
+    const foamMat = new THREE.MeshStandardMaterial({ color: new THREE.Color('#fbf3e2'), roughness: 0.9 })
     const foam = new THREE.Mesh(foamGeo(liq.top), foamMat)
     rig.add(foam)
+
+    // Foam grain: tiny bubbles on the crown so the head reads as foam, not plastic.
+    const NG = 90
+    const grain = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 6), foamMat, NG)
+    const gs = Array.from({ length: NG }, () => ({ a: Math.random() * 6.283, r: Math.sqrt(Math.random()), s: 0.012 + Math.random() * 0.022 }))
+    rig.add(grain)
+
+    // Condensation: droplets on the outside, only where the cold beer is behind the glass.
+    const ND = 110
+    const drops = new THREE.InstancedMesh(
+      new THREE.SphereGeometry(1, 10, 6),
+      new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.02, clearcoat: 1, envMapIntensity: 2, transparent: true, opacity: 0.3 }),
+      ND,
+    )
+    const ds = Array.from({ length: ND }, () => ({ a: Math.random() * 6.283, y: Math.random(), s: 0.005 + Math.random() ** 4 * 0.02 }))
+    rig.add(drops)
+    const placeStatic = (top: number, wet: boolean) => {
+      const n = new THREE.Vector3()
+      gs.forEach((g, i) => {
+        const rr = (inner(top) - 0.03) * g.r
+        const y = top + 0.22 * Math.cos((g.r * Math.PI) / 2) ** 0.8
+        v.set(Math.sin(g.a) * rr, y, Math.cos(g.a) * rr)
+        sc.setScalar(g.s)
+        grain.setMatrixAt(i, m.compose(v, q, sc))
+      })
+      grain.instanceMatrix.needsUpdate = true
+      ds.forEach((d, i) => {
+        const y = H0 + 0.08 + (top - H0 - 0.1) * d.y
+        const r = outer(y) + d.s * 0.3
+        n.set(Math.sin(d.a), 0, Math.cos(d.a))
+        v.set(n.x * r, y, n.z * r)
+        // Flattened against the glass, slightly elongated by gravity.
+        qd.setFromUnitVectors(Z, n)
+        sc.set(d.s, d.s * 1.35, d.s * 0.35)
+        drops.setMatrixAt(i, m.compose(v, qd, sc))
+      })
+      drops.instanceMatrix.needsUpdate = true
+      drops.visible = wet
+    }
 
     const NB = 26
     const bubbles = new THREE.InstancedMesh(
@@ -152,20 +243,17 @@ export default function Glass3D({ score, label }: { score: number | null; label:
     resize()
 
     const colors = {
-      VERIFIED: cssColor('--amber', '#d8892b'),
-      BASIC: cssColor('--brass', '#c9a227'),
-      UNRATED: new THREE.Color('#d6b874'), // flat, pale pour: no critical issue, low score
+      // Beer colours (deeper than the UI accents so they survive lighting and tone mapping).
+      VERIFIED: new THREE.Color('#a9580a'),
+      BASIC: new THREE.Color('#b8891a'),
+      UNRATED: new THREE.Color('#c4a463'), // flat, pale pour: no critical issue, low score
     }
-    const clear = new THREE.Color(0xffffff)
     const red = cssColor('--bad', '#b3261e')
     let level = 0
     let builtLevel = -1
+    let placed = ''
     let lastKey = ''
     let shake = 0
-    const m = new THREE.Matrix4()
-    const q = new THREE.Quaternion()
-    const v = new THREE.Vector3()
-    const sc = new THREE.Vector3()
 
     const stop = loop(host, (t, dt) => {
       const { score: sNow, label: lNow } = state.current
@@ -186,12 +274,20 @@ export default function Glass3D({ score, label }: { score: number | null; label:
         foam.geometry = foamGeo(liq.top)
         builtLevel = level
       }
+      const pk = `${builtLevel.toFixed(3)}-${lNow}`
+      if (pk !== placed) {
+        placed = pk
+        placeStatic(liq.top, level > 0.05 && lNow !== 'HONEYPOT')
+      }
       const c = lNow && lNow !== 'HONEYPOT' ? colors[lNow] : colors.UNRATED
-      liquidMat.color.lerp(c, 0.12)
+      liquidMat.color.lerp(c, still ? 1 : 0.15)
+      // Backlit glow: light through beer makes it luminous, not milky.
+      liquidMat.emissive.copy(liquidMat.color).multiplyScalar(0.45)
       liquid.visible = level > 0.01
       foam.visible = liquid.visible && (lNow === 'VERIFIED' || lNow === 'BASIC')
-      glassMat.color.lerp(honey ? red : clear, 0.1)
-      glassMat.opacity += ((honey ? 0.3 : 0.1) - glassMat.opacity) * 0.1
+      grain.visible = foam.visible
+      glassMat.uniforms.tint.value.copy(red)
+      glassMat.uniforms.tintAmt.value += ((honey ? 1 : 0) - glassMat.uniforms.tintAmt.value) * (still ? 1 : 0.1)
       crack.visible = honey
 
       // Bubbles rise inside the liquid only.

@@ -18,7 +18,8 @@ var (
 	Website    = "https://tapster-three.vercel.app"
 )
 
-const deployerFallback = address("g1tapsterdeployerplaceholder")
+// deployerFallback is only used when init has no origin caller (tests).
+const deployerFallback = address("g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5")
 
 func init(cur realm) {
 	var ledger *grc20.PrivateLedger

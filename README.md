@@ -22,15 +22,28 @@ Deployed 2026-12-10 00:37–00:47 UTC+7 by `g1dcvhx38d80v5zjhhtlx55exnevm4x7ltyc
 | launchpad **v2** (factory + bonding + `Graduate`) | [r/g1dcvhx3…/tapster/launchpad/v2](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2) · graduated token [$TAPX](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2:token/TAPX) |
 | launchpad v1 (first deploy, no graduation) | [r/g1dcvhx3…/tapster/launchpad/v1](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v1) |
 | registry (`IsVerified` / `Score`) | [r/g1dcvhx3…/tapster/registry/v1](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/registry/v1) |
+| sample tokens | [cleancoin](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/samples/cleancoin) (clean, fixed supply) · [mooncat](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/samples/mooncat) (**deliberately dangerous sample**) |
 | consumer example | [r/g1dcvhx3…/tapster/consumer](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/consumer) |
 | curve, fees, taxpolicy, antisnipe, score | `gno.land/p/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/{curve,fees,taxpolicy,antisnipe,score}/v0` |
 
+## Demo data on Onyx (A1) — real, labelled
+
+| Token | How it was made | Scanner result | Registry (`IsVerified`) | Shown by `consumer` |
+|---|---|---|---|---|
+| **$TAPX** (launchpad v2) | launched + curve filled in one signature, then **graduated to GnoSwap** | ✓ 85/100 (on-chain score; −15 because the creator holds everything) | ✅ true | ✅ ✓ Tapster Verified (85/100) |
+| **$CAT** (launchpad v1) | first launch, 2% tax, 1 GNOT dev buy | ✓ 96/100 | ✅ true | ✅ ✓ Tapster Verified (96/100) |
+| **mooncat** (sample realm) | deliberately dangerous: owner mint, unbounded 99% sell tax to owner, blacklist | ⛔ HONEYPOT 0 — points at `SetSellTax()` l.46, `BlacklistWallet()` l.52, `Mint()` l.40, `sellTax = 99` | false (HONEYPOT) | ⛔ HONEYPOT — do not buy |
+| **cleancoin** (sample realm) | fixed supply, no owner powers, no pool | no critical issue; 40 points "not checked" (liquidity/holders unknown from source) | not recorded | ⚪ Not scanned by Tapster |
+
+The 70–79 "Đạt cơ bản / Basic" label has **no live example**: Tapster tokens score ≥ 80 by construction and a source-only scan of an external token cannot exceed ~60 without pool/holder data. The label is covered by unit tests and the registry filetest.
+
 ## Quick start for judges (60 s)
 
-1. Open https://tapster-three.vercel.app → **Check a token** → click **Honeypot token (sample)** → HONEYPOT 0/100 with the exact reasons.
-2. Click **Clean token (sample)**, switch to **Pro** → every rule, its points, and what could not be checked.
-3. **Bonding curve** → toggle `demo-v1` / `mainnet-v1` → see the D27 table: who pays the 100 GNS pool fee.
-4. Read the realm code: [`gno/r/tapster/launchpad/v1`](gno/r/tapster/launchpad/v1), and the end-to-end filetest [`z1_flow_filetest.gno`](gno/r/tapster/launchpad/v1/filetests/z1_flow_filetest.gno).
+1. Open https://tapster-three.vercel.app/#/scan/gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/samples/mooncat → **HONEYPOT 0/100** read from the live chain, with the exact lines.
+2. Open https://tapster-three.vercel.app/#/scan/gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2.TAPX , switch to **Pro** → ✓ 85/100 computed on-chain, every rule and its points.
+3. Open [$TAPX on gnoweb](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2:token/TAPX) → graduated to GnoSwap, LP locked, D27 split on chain.
+4. **Bonding curve** → toggle `demo-v1` / `mainnet-v1` → see the D27 table: who pays the 100 GNS pool fee.
+5. Read the realm code: [`gno/r/tapster/launchpad/v1`](gno/r/tapster/launchpad/v1), and the end-to-end filetest [`z1_flow_filetest.gno`](gno/r/tapster/launchpad/v1/filetests/z1_flow_filetest.gno).
 
 ---
 

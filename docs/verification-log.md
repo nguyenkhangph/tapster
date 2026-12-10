@@ -45,6 +45,14 @@ All 8 packages deployed with the web Deploy page (Adena `/vm.m_addpkg`, one sign
    - tax locked automatically; status `graduated`.
    These match spec 8.1d (≈177 GNOT into LP, ≈183 M paired, ≈23–24 M burned); the small difference comes from the live GNS price (25.04 vs 24.66 GNOT).
 
+## Scanner + registry + consumer (2026-12-10 09:08–09:13 UTC+7)
+
+- Deployed sample realms `samples/cleancoin` and `samples/mooncat` (live).
+- Web scanner on live chain: mooncat → HONEYPOT 0 with evidence `SetSellTax()` l.46, `BlacklistWallet()` l.52, `Mint()` l.40, `sellTax = 99`; $TAPX → ✓ 85 and $CAT → ✓ 96, rebuilt from each realm's `ScoreInput()` and cross-checked against its on-chain `Score()`.
+- `RecordAttestation` signed by the scanner wallet for $TAPX (tx `e99e358d…`), $CAT and mooncat (tx `82a32813…`).
+- `consumer` realm (imports the registry) renders: $TAPX ✅ 85, $CAT ✅ 96, mooncat ⛔ HONEYPOT, cleancoin ⚪ not scanned.
+- Bug found and fixed while doing this: the source analyzer flagged `launchpad.Graduate` (LP mint) as "unlimited mint"; Tapster tokens now use on-chain inputs only.
+
 ## Not verified from this environment
 
 - The build sandbox could not reach the Onyx RPC (proxy policy) or the Go module proxy, so: no transaction was sent, no package was deployed, and `gno test` did not run locally. `gno test` runs in CI instead.

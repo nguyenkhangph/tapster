@@ -68,3 +68,11 @@ All 8 packages deployed with the web Deploy page (Adena `/vm.m_addpkg`, one sign
 6. Whole graduation in one transaction.
 7. `CreatePool` when the pool already exists.
 8. Time from `addpkg` to `live`.
+
+
+## Web launch end to end (10/12/2026)
+
+- Agent request: "tạo token Tap Extra, ký hiệu TAPX, thuế 1%". The agent found `Exists("TAPX") == true` on Onyx and switched the symbol to `TAPX2`.
+- One Adena signature: `wugnot.Deposit` 1 GNOT → `wugnot.Approve(launchpad v2)` → `LaunchToken("Tap Extra", "TAPX2", …, 100, 1000000, true)`.
+- On chain after the transaction (`GetInfo("TAPX2")`): creator `g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj`, curve `demo-v1`, creator tax 100 bps, dev buy 14,694,270.338562 tokens (matches the UI quote of ≈ 14,694,270), 980,000 uwugnot in the bonding fund (1 GNOT minus 1% platform fee and 1% creator tax), 1 holder.
+- `Score("TAPX2")`: 96/100 VERIFIED; the web scanner shows the same.

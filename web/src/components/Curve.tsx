@@ -84,8 +84,8 @@ export function Curve({ lang, pro }: { lang: Lang; pro: boolean }) {
       </table>
       <p className="fine">
         {lang === 'vi'
-          ? 'Phương án (a): chỉ ghép đủ token để giá pool bằng giá cuối đường cong, phần dư bị đốt. Tốt nghiệp lên GnoSwap chưa chạy thật trên testnet (đang chờ thử nghiệm).'
-          : 'Option (a): pair just enough tokens for the pool to open at the final curve price, burn the rest. GnoSwap graduation has not run on testnet yet (pending spike).'}
+          ? 'Phương án (a): chỉ ghép đủ token để giá pool bằng giá cuối đường cong, phần dư bị đốt. Đã tốt nghiệp thật trên Onyx: token $TAPX (launchpad/v2), 176,98 WUGNOT vào LP, đốt 23,79 triệu token LP dư.'
+          : 'Option (a): pair just enough tokens for the pool to open at the final curve price, burn the rest. Graduation ran on Onyx: token $TAPX (launchpad/v2), 176.98 WUGNOT into LP, 23.79 M unused LP tokens burned.'}
       </p>
     </section>
   )

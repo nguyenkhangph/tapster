@@ -11,8 +11,8 @@ Every technical claim used by the code, with how it was checked. Times are UTC+7
 | V6 | chain id `onyx-1`, RPC `https://rpc.onyx.testnets.gno.land:443`, `gno = "0.9"`, `cur realm` / `cross(cur)` syntax | ✅ |
 | V7 | `gno.land/p/nt/grc20/v0`, `gno.land/r/nt/grc20reg/v0`, `gno.land/r/gnoland/wugnot` | ✅ |
 | V10 | Onyx `code_submission_policy = "inert"` | ✅ |
-| V2 | Realm can call `CreatePool` / `position.Mint`; realm cannot wrap GNOT | 🟡 read from source, **no transaction yet** |
-| V14 | Realm can call GnoSwap router exact-out for 100 GNS (≈24.66 GNOT) | 🟡 read from source, **no transaction yet** |
+| V2 | Realm can call `CreatePool` / `position.Mint`; realm cannot wrap GNOT | ✅ **GO — proven on Onyx 2026-12-10 08:53 UTC+7** (see Graduation below) |
+| V14 | Realm can call GnoSwap router exact-out for 100 GNS | ✅ proven in the same graduation tx: 100 GNS cost 25.037105 WUGNOT (live quote) |
 | V11 | Adena `DoContract` bundles several `MsgCall` and each passes `AssertOriginCall` | ✅ **proven on Onyx 2026-12-10 00:51 UTC+7**: one signature `wugnot.Deposit(1 GNOT) + wugnot.Approve + launchpad.LaunchToken(CAT, 200 bps, dev buy 1 GNOT)`, tx `ed11c36aeb08fe5add05b23478ca7a014be967546b3c7f2722d3cdf7a0631d2b`, gas used 39,215,685; creator received 14,546,361.44 CAT exactly as computed by `curve.ts`; on-chain score VERIFIED 96/100 |
 
 ## Checked while building this repo (2026-12-09, ~22:30–23:00)
@@ -31,6 +31,19 @@ Every technical claim used by the code, with how it was checked. Times are UTC+7
 ## Deployment on Onyx (2026-12-10, UTC+7)
 
 All 8 packages deployed with the web Deploy page (Adena `/vm.m_addpkg`, one signature each) by `g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj`. First package tx `8102c33fa7a5911a1998101dbd548d9e5c479cc643bd2bb66f6f6e82689ef8a1` (block 1,739,372, gas used 14,360,149). Each package went `inert` → `live` within ~1–3 minutes. Total cost of the 8 deployments ≈ 11 GNOT (mostly storage deposit). Browser → Onyx RPC works (CORS allowed); the web scanner reads live packages.
+
+## Graduation to GnoSwap — GO (2026-12-10, UTC+7)
+
+`launchpad/v2` (= v1 + `Graduate`, `CollectLPFees`) live at block 1,739,755.
+
+1. **Launch + fill in one signature** (08:52): `wugnot.Deposit(205 GNOT) + wugnot.Approve + v2.LaunchToken("Tapster X", "TAPX", 0 bps, dev buy 205 GNOT, demo-v1)`, tx `f0203f8f…`. The buy was capped at the end of the curve: sold = 793,130,114,416,843 (α·S), bonding fund R = **200.000000 GNOT**, fee pot = **2.020203 GNOT**, status `full`.
+2. **`Graduate("TAPX", 0)`** (08:53), tx `8b1f1db2…`, block **1,747,176**, gas used 292,969,552, one atomic transaction:
+   - router exact-out → 100 GNS for **25.037105 WUGNOT**;
+   - `pool.CreatePool` at the final curve price — pool sqrtPriceX96 on chain = **77896919736967632921538912**, exactly `FinalSqrtPriceX96(demo-v1)` (unit test value);
+   - `position.Mint` full range, position **#19**, owner (`gnft.OwnerOf`) = the v2 realm `g1upf29tpf2c6fvtmah3m4m6y7jj052crxama049`; pool liquidity 180,007,703,744;
+   - D27 split recorded on chain: from fee pot **2.020203**, from bonding fund **23.016902**, WUGNOT into LP **176.983098**, LP tokens paired **183,083,999.40**, burned (never minted) **23,785,886.19**;
+   - tax locked automatically; status `graduated`.
+   These match spec 8.1d (≈177 GNOT into LP, ≈183 M paired, ≈23–24 M burned); the small difference comes from the live GNS price (25.04 vs 24.66 GNOT).
 
 ## Not verified from this environment
 

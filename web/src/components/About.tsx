@@ -64,6 +64,9 @@ export function About({ lang }: { lang: Lang }) {
         ) : (
           <li>{lang === 'vi' ? 'Realm chưa deploy lên Onyx.' : 'Realms are not deployed on Onyx yet.'}</li>
         )}
+        {TAPSTER.launchpad && (
+          <li><a href={gnowebLink(TAPSTER.launchpad, 'token/TAPX')} target="_blank" rel="noreferrer">{lang === 'vi' ? 'Token đã tốt nghiệp GnoSwap: $TAPX' : 'Token graduated to GnoSwap: $TAPX'}</a></li>
+        )}
         {TAPSTER.registry && (
           <li><a href={gnowebLink(TAPSTER.registry)} target="_blank" rel="noreferrer">gnoweb: registry</a></li>
         )}

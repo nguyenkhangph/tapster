@@ -9,7 +9,7 @@ Built for the Gnome Tavern hackathon (Gno.land, DoraHacks).
 
 **Web app:** https://tapster-three.vercel.app · **CI:** [![gno](https://github.com/nguyenkhangph/tapster/actions/workflows/gno.yml/badge.svg)](https://github.com/nguyenkhangph/tapster/actions/workflows/gno.yml)
 
-> **Status (2026-12-10):** all 8 packages/realms are **live on Onyx** (`onyx-1`, see the table below) and tested in CI (`gno test` against `gnolang/gno` `chain/mainnet`). **Graduation to GnoSwap is not implemented yet** (day-1 spike, see [docs/graduation-spike.md](docs/graduation-spike.md)). The web app runs the scanner, curve simulator and transaction builder today; signing stays off until the realm is deployed. See [What works today](#what-works-today--tính-năng-và-bằng-chứng).
+> **Status (2026-12-10):** all 8 packages/realms are **live on Onyx** (`onyx-1`, see the table below) and tested in CI (`gno test` against `gnolang/gno` `chain/mainnet`). **Graduation to GnoSwap works on Onyx** (`launchpad/v2`, token $TAPX graduated 2026-12-10, see [docs/verification-log.md](docs/verification-log.md)). The web app runs the scanner, curve simulator and transaction builder today; signing stays off until the realm is deployed. See [What works today](#what-works-today--tính-năng-và-bằng-chứng).
 
 ---
 
@@ -19,7 +19,8 @@ Deployed 2026-12-10 00:37–00:47 UTC+7 by `g1dcvhx38d80v5zjhhtlx55exnevm4x7ltyc
 
 | Package | gnoweb |
 |---|---|
-| launchpad (factory + bonding) | [r/g1dcvhx3…/tapster/launchpad/v1](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v1) |
+| launchpad **v2** (factory + bonding + `Graduate`) | [r/g1dcvhx3…/tapster/launchpad/v2](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2) · graduated token [$TAPX](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2:token/TAPX) |
+| launchpad v1 (first deploy, no graduation) | [r/g1dcvhx3…/tapster/launchpad/v1](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v1) |
 | registry (`IsVerified` / `Score`) | [r/g1dcvhx3…/tapster/registry/v1](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/registry/v1) |
 | consumer example | [r/g1dcvhx3…/tapster/consumer](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/consumer) |
 | curve, fees, taxpolicy, antisnipe, score | `gno.land/p/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/{curve,fees,taxpolicy,antisnipe,score}/v0` |
@@ -124,7 +125,7 @@ Pool opens at the final curve price (option (a)): only the tokens needed are pai
 | Web scanner (samples + any Onyx package), share link, VI/EN, Newbie/Pro, mobile | https://tapster-three.vercel.app, `web/`, 20 vitest tests | ✅ live (reading live Onyx packages from the browser not yet tested) |
 | Create token flow (3 steps), rule-based "describe it" filler that refuses unsafe requests, gnokey commands | `web/src/components/Create.tsx`, `intent.ts` tests | ✅ UI; first live launch not done yet |
 | Deployment on Onyx | web Deploy page (`#/deploy`) or `scripts/deploy.sh` | ✅ 8/8 live |
-| Graduation to GnoSwap (swap 100 GNS, CreatePool, Mint LP, lock) | [`docs/graduation-spike.md`](docs/graduation-spike.md) | ❌ not implemented yet |
+| Graduation to GnoSwap (swap 100 GNS, CreatePool at final price, full-range LP owned by the realm, tax lock, D27 split) | [$TAPX on gnoweb](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2:token/TAPX), tx `8b1f1db2…`, `graduate.gno` + `graduate_test.gno` (CI compiles against GnoSwap `chain/mainnet`) | ✅ live on Onyx |
 | LLM agent over gnomcp | — | ❌ not started (the "describe it" box is a deterministic parser) |
 | Presale + KYC | — | ❌ stretch |
 

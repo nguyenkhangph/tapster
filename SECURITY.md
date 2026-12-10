@@ -25,7 +25,7 @@ Tapster is hackathon software on a testnet. **This is a self-review, not an inde
 
 ## Known limitations
 
-- `Graduate` (GnoSwap) is not implemented in the deployed code yet (`docs/graduation-spike.md`).
+- LP fees collected by `CollectLPFees` stay in the realm until the fee recipient (D13) is decided.
 - Holder concentration on-chain only counts addresses that bought on the curve (transfers are not tracked) and scans at most 1,000 holders.
 - Rounding dust (≤ 1 ugnot per buy) goes to the fee pot.
 - The fee pot left after graduation has no withdraw path (spec gap: owner of the 1% platform revenue is not decided).

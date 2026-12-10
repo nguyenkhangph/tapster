@@ -1,7 +1,8 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { t, type Lang } from '../i18n'
-import { analyze, uncheckedPoints, type Analysis } from '../lib/analyzer'
+import { analyze, uncheckedPoints, withMarket, type Analysis } from '../lib/analyzer'
 import { SAMPLES } from '../lib/fixtures'
+import { fixFor } from '../lib/fixes'
 import { TAPSTER, codeHash, gnowebLink, latestHeight, parseTapsterKey, qeval, qevalValue, readPackage } from '../lib/gno'
 import { connect, signAndSend } from '../lib/adena'
 import { evaluate, RULE_VERSION } from '../lib/score'
@@ -52,7 +53,8 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
     const sample = SAMPLES.find((s) => s.id === p || s.pkgPath === p)
     if (sample) {
       last.current = sample.id
-      setSt({ kind: 'done', a: analyze(sample.pkgPath, sample.files), sample: true })
+      const a0 = analyze(sample.pkgPath, sample.files)
+      setSt({ kind: 'done', a: sample.market ? withMarket(a0, sample.market) : a0, sample: true })
       window.location.hash = `#/scan/${sample.id}`
       return
     }
@@ -131,7 +133,7 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
   const score = done?.a.result.score ?? null
   const shareUrl = typeof window !== 'undefined' ? window.location.href : ''
   const shareText = done
-    ? `${done.a.pkgPath}: ${t(lang, `label${done.a.result.label}`)} ${done.a.result.score}/100 — Tapster`
+    ? `${done.a.pkgPath}: ${t(lang, `label${done.a.result.label}`)} ${done.a.result.score}/100 — Tapster (testnet demo, Onyx)`
     : ''
 
   return (
@@ -198,7 +200,10 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
             {done.a.result.label === 'HONEYPOT' && (
               <ul className="reasons">
                 {done.a.result.findings.map((f) => (
-                  <li key={f.code}>{f.message[lang]}{pro && f.evidence ? <code> · {f.evidence}</code> : null}</li>
+                  <li key={f.code}>
+                    {f.message[lang]}{pro && f.evidence ? <code> · {f.evidence}</code> : null}
+                    {pro && fixFor(f.code, lang) && <div className="fix">{lang === 'vi' ? 'Cách sửa: ' : 'How to fix: '}{fixFor(f.code, lang)}</div>}
+                  </li>
                 ))}
               </ul>
             )}
@@ -262,6 +267,9 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
                         {f.message[lang]}
                         {f.unknown && <div className="ev">{lang === 'vi' ? 'Chưa kiểm: cần dữ liệu on-chain' : 'Not checked: needs on-chain data'}</div>}
                         {f.evidence && <div className="ev">{t(lang, 'evidence')}: <code>{f.evidence}</code></div>}
+                        {pro && !f.unknown && f.points < f.max && fixFor(f.code, lang) && (
+                          <div className="fix">{lang === 'vi' ? 'Cách sửa: ' : 'How to fix: '}{fixFor(f.code, lang)}</div>
+                        )}
                       </td>
                       <td className="pts">{f.points}/{f.max}</td>
                     </tr>

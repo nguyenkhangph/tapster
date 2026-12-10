@@ -205,3 +205,15 @@ export function analyze(pkgPath: string, files: SourceFile[], tapsterPrefixes: s
 export function uncheckedPoints(a: Analysis): number {
   return a.result.findings.filter((f) => f.unknown).reduce((s, f) => s + f.max, 0)
 }
+
+/** Market facts that source code cannot show (pool, holders). Only used for clearly labelled samples. */
+export type MarketData = { lpLocked: boolean; hasLiquidity: boolean; graduatedOrCurve: boolean; top10Bps: number; creatorBps: number }
+
+/** Re-scores an analysis with sample market data; those rules are marked as sample data, not unknown. */
+export function withMarket(a: Analysis, m: MarketData): Analysis {
+  const input = { ...a.input, ...m }
+  const result = evaluate(input, a.evidence)
+  const codes = ['LP_LOCKED', 'HAS_LIQUIDITY', 'GRADUATED_OR_CURVE', 'TOP10_LE_50', 'CREATOR_LE_10']
+  for (const f of result.findings) if (codes.includes(f.code)) f.evidence = 'sample data / dữ liệu mẫu'
+  return { ...a, input, unknown: [], result }
+}

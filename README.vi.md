@@ -14,7 +14,7 @@ Làm cho hackathon Gnome Tavern (Gno.land, DoraHacks). 🇬🇧 English: [README
 |---|---|---|
 | ![mooncat bị gắn HONEYPOT](docs/img/scan-honeypot.jpg) | ![$TAPX đạt Tapster Verified 85/100](docs/img/scan-verified.jpg) | ![Agent tự điền form ra mắt](docs/img/create-agent.jpg) |
 
-**Tình trạng (10/12/2026):** 12 package và realm đang chạy trên Onyx. CI chạy `gno test` với `gnolang/gno` và GnoSwap nhánh `chain/mainnet`: 12/12 package qua, 55 test (gồm 4 filetest), cộng 28 test web. $TAPX đã **tốt nghiệp sang GnoSwap** trên Onyx, và $TAPX2 đã được **ra mắt từ giao diện web** bằng một chữ ký Adena. Bằng chứng kèm mã giao dịch: [docs/verification-log.md](docs/verification-log.md).
+**Tình trạng (10/12/2026):** 12 package và realm đang chạy trên Onyx. CI chạy `gno test` với `gnolang/gno` và GnoSwap nhánh `chain/mainnet`: 12/12 package qua, 55 test (gồm 4 filetest), cộng 30 test web. $TAPX đã **tốt nghiệp sang GnoSwap** trên Onyx, và $TAPX2 đã được **ra mắt từ giao diện web** bằng một chữ ký Adena. Bằng chứng kèm mã giao dịch: [docs/verification-log.md](docs/verification-log.md).
 
 ---
 
@@ -44,7 +44,7 @@ Làm cho hackathon Gnome Tavern (Gno.land, DoraHacks). 🇬🇧 English: [README
 
 Mọi token ở trên đều do ví của dự án tạo và giao dịch. Chưa có người dùng bên ngoài (xem [Giữ chân người dùng](#giữ-chân-người-dùng-và-số-liệu-trung-thực)).
 
-Nhãn **Đạt cơ bản** (70–79, có trong chú giải ở trang Luật chơi) **chưa có ví dụ thật**: token Tapster luôn đạt từ 80 trở lên theo thiết kế, còn quét mã nguồn token ngoài thì không vượt quá khoảng 60 khi thiếu dữ liệu pool và holder. Nhãn này được kiểm bằng unit test và filetest của registry.
+Nhãn **Đạt cơ bản** (70–79) **không có token thật**, và điều đó là do thiết kế: token Tapster không thể dưới 81 điểm (các luật nó có thể trượt chỉ là link, tỉ lệ người tạo giữ và tỉ lệ top 10, cộng lại 19 điểm), còn quét mã nguồn token ngoài thì không vượt quá khoảng 60 khi thiếu dữ liệu pool và holder. Để giám khảo thấy nhãn này, trang Kiểm tra có **Token đạt cơ bản (mẫu)**: code sạch, LP đã khoá, nhưng top 10 ví giữ 68% và người tạo giữ 14%. Số liệu pool và holder của mẫu này là **dữ liệu mẫu** và được ghi rõ; mẫu đạt 72/100.
 
 ## Hướng dẫn nhanh cho giám khảo (60 giây)
 
@@ -166,7 +166,7 @@ Pool mở đúng giá cuối của đường cong: chỉ ghép số token cần 
 | Ký hiệu `^[A-Z][A-Z0-9]{1,9}$`, tên chữ thường, link thường, kiểm tra trên chain | unit test + filetest của `launchpad/v3` | ✅ chạy trên Onyx (tx `e674a5a5…`) |
 | Registry: chỉ scanner được ghi, HONEYPOT ép về 0, gắn mã băm, thu hồi | [`z1_registry_filetest.gno`](gno/r/tapster/registry/v1/filetests/z1_registry_filetest.gno) | ✅ code + filetest |
 | Trang gnoweb (`Render`): danh sách, trang token, thống kê, registry | các link ở trên | ✅ chạy trên Onyx |
-| Trình quét web (mẫu + mọi package Onyx + token thật), link chia sẻ, VI/EN, Newbie/Pro, điện thoại, ly bia 3D (three.js, có bản SVG dự phòng) | https://tapster-three.vercel.app, `web/`, 28 test vitest | ✅ chạy thật |
+| Trình quét web (mẫu, có mẫu Đạt cơ bản + mọi package Onyx + token thật), link chia sẻ, VI/EN, Newbie/Pro có gợi ý "Cách sửa" cho từng luật bị trượt, điện thoại, ly bia 3D (three.js, có bản SVG dự phòng) | https://tapster-three.vercel.app, `web/`, 30 test vitest | ✅ chạy thật |
 | Tạo token, agent "mô tả" từ chối yêu cầu nguy hiểm và kiểm tra ký hiệu trên chain, một chữ ký Adena, lệnh gnokey | `web/src/components/Create.tsx`, test `intent.ts` | ✅ chạy thật: $TAPX2 ra mắt từ web ngày 10/12/2026, 96/100 |
 | Deploy lên Onyx | trang Deploy (`#/deploy`) hoặc `scripts/deploy.sh` | ✅ 12 đang chạy |
 | Tốt nghiệp sang GnoSwap (swap 100 GNS, tạo pool đúng giá cuối, LP full-range do realm giữ, khoá thuế, chia phí tạo pool) | [$TAPX trên gnoweb](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2:token/TAPX), tx `8b1f1db2…`, `graduate.gno` + `graduate_test.gno` | ✅ chạy trên Onyx |

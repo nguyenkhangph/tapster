@@ -14,7 +14,7 @@ Built for the Gnome Tavern hackathon (Gno.land, DoraHacks). 🇻🇳 Bản tiế
 |---|---|---|
 | ![mooncat scanned as HONEYPOT](docs/img/scan-honeypot.jpg) | ![$TAPX scanned as Tapster Verified 85/100](docs/img/scan-verified.jpg) | ![The agent fills the launch form](docs/img/create-agent.jpg) |
 
-**Status (2026-12-10):** 12 packages and realms live on Onyx; `gno test` in CI passes for 12/12 packages (55 tests including 4 filetests) against `gnolang/gno` and GnoSwap `chain/mainnet`, plus 28 web tests. $TAPX **graduated to GnoSwap** on Onyx, and $TAPX2 was **launched from the web UI** with one Adena signature. Evidence with transaction hashes: [docs/verification-log.md](docs/verification-log.md). Submission drafts: [docs/submission.md](docs/submission.md).
+**Status (2026-12-10):** 12 packages and realms live on Onyx; `gno test` in CI passes for 12/12 packages (55 tests including 4 filetests) against `gnolang/gno` and GnoSwap `chain/mainnet`, plus 30 web tests. $TAPX **graduated to GnoSwap** on Onyx, and $TAPX2 was **launched from the web UI** with one Adena signature. Evidence with transaction hashes: [docs/verification-log.md](docs/verification-log.md). Submission drafts: [docs/submission.md](docs/submission.md).
 
 ---
 
@@ -44,7 +44,7 @@ Built for the Gnome Tavern hackathon (Gno.land, DoraHacks). 🇻🇳 Bản tiế
 
 All of these tokens were made and traded by the project's own wallet. No other users yet (see [Retention](#retention-and-honest-numbers)).
 
-The 70–79 **Basic pass** label (shown in the Rules legend) has **no live example**: Tapster tokens score ≥ 80 by construction, and a source-only scan of an external token cannot exceed about 60 without pool and holder data. The label is covered by unit tests and the registry filetest.
+The 70–79 **Basic pass** label has **no live token**, and that is by design: a Tapster token cannot score below 81 (the only rules it can miss are links, creator share and top-10 share, worth 19 points together), and a source-only scan of an outside token cannot exceed about 60 without pool and holder data. To show the label, the Check page has a **Basic-pass token (sample)**: clean code, LP locked, but the top 10 wallets hold 68% and the creator 14%. Its pool and holder figures are **sample data** and are marked as such; it scores 72/100.
 
 ## Quick start for judges (60 s)
 
@@ -168,7 +168,7 @@ Pool opens at the final curve price: only the tokens needed are paired, the rest
 | Symbol `^[A-Z][A-Z0-9]{1,9}$`, plain-text names, plain links enforced on chain | `launchpad/v3` unit tests + filetest | ✅ live on Onyx (tx `e674a5a5…`) |
 | Registry: scanner-only writes, HONEYPOT forced to 0, hash pin, revoke | [`z1_registry_filetest.gno`](gno/r/tapster/registry/v1/filetests/z1_registry_filetest.gno) | ✅ code + filetest |
 | gnoweb pages (`Render`): list, token page, stats, registry | links above | ✅ live on Onyx |
-| Web scanner (samples + any Onyx package + live tokens), share link, VI/EN, Newbie/Pro, mobile, 3D score glass (three.js, SVG fallback) | https://tapster-three.vercel.app, `web/`, 28 vitest tests | ✅ live |
+| Web scanner (samples incl. a Basic-pass sample + any Onyx package + live tokens), share link, VI/EN, Newbie/Pro with "how to fix" hints per failed rule, mobile, 3D score glass (three.js, SVG fallback) | https://tapster-three.vercel.app, `web/`, 30 vitest tests | ✅ live |
 | Create token flow, AI "describe it" filler that refuses unsafe requests and checks the symbol on chain, one Adena signature, gnokey commands | `web/src/components/Create.tsx`, `intent.ts` tests | ✅ live: $TAPX2 launched from the web UI on 2026-12-10, 96/100 |
 | Deployment on Onyx | web Deploy page (`#/deploy`) or `scripts/deploy.sh` | ✅ 12 live |
 | Graduation to GnoSwap (swap 100 GNS, CreatePool at final price, full-range LP owned by the realm, tax lock, pool-fee split) | [$TAPX on gnoweb](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2:token/TAPX), tx `8b1f1db2…`, `graduate.gno` + `graduate_test.gno` | ✅ live on Onyx |

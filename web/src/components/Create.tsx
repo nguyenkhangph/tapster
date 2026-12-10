@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { t, type Lang } from '../i18n'
 import { connect, gnokeyCommands, hasAdena, launchCalls, signAndSend } from '../lib/adena'
 import { realmAddress } from '../lib/address'
@@ -50,19 +50,28 @@ export function Create({ lang, pro }: { lang: Lang; pro: boolean }) {
 
   const [thinking, setThinking] = useState(false)
 
+  // Each request gets an id; a reply that arrives after the text changed or after a newer
+  // request is dropped, so an answer never shows under the wrong sentence.
+  const reqId = useRef(0)
+
   async function fill() {
+    const id = ++reqId.current
+    const asked = desc.trim()
+    const stale = () => id !== reqId.current
+    setAgentMsg(null)
     setThinking(true)
     // Reply in the interface language; Vietnamese with diacritics always gets Vietnamese.
     const ml: Lang = /[ăâđêôơưàáạảãèéẹẻẽìíịỉĩòóọỏõùúụủũỳýỵỷỹ]/i.test(desc) ? 'vi' : lang
-    const r = await runAgent(desc, ml)
-    setThinking(false)
+    const r = await runAgent(asked, ml)
+    if (stale()) return
     const via = r.source === 'llm'
       ? (ml === 'vi' ? ' (AI đề xuất, luật Tapster kiểm tra cuối · testnet Onyx)' : ' (suggested by AI, checked by Tapster rules · Onyx testnet)')
       : (ml === 'vi' ? ' (bộ luật cố định · testnet Onyx)' : ' (fixed rules · Onyx testnet)')
-    const supplyNote = /tổng cung|nguồn cung|supply|tỷ token|billion/i.test(desc) ? ' ' + t(ml, 'supplyFixed') : ''
+    const supplyNote = /tổng cung|nguồn cung|supply|tỷ token|billion/i.test(asked) ? ' ' + t(ml, 'supplyFixed') : ''
     if (!r.ok) {
       // Rules carry both languages; an LLM refusal is already in the user's language.
-      setAgentMsg({ ok: false, text: r.reason[ml] + via })
+      setThinking(false)
+      setAgentMsg({ ok: false, text: `“${asked}” → ${r.reason[ml]}${via}` })
       return
     }
     const s = r.spec
@@ -70,8 +79,10 @@ export function Create({ lang, pro }: { lang: Lang; pro: boolean }) {
     let symNote = ''
     if (s.symbol && deployed) {
       const taken = await symbolTaken(s.symbol)
+      if (stale()) return
       if (taken) {
         const alt = await freeSymbol(s.symbol)
+        if (stale()) return
         symNote = ' ' + (ml === 'vi'
           ? `Ký hiệu ${s.symbol} đã có trên Onyx${alt ? `, đổi sang ${alt}` : ', hãy chọn ký hiệu khác'}.`
           : `${s.symbol} is already taken on Onyx${alt ? `; switched to ${alt}` : '; pick another symbol'}.`)
@@ -86,7 +97,8 @@ export function Create({ lang, pro }: { lang: Lang; pro: boolean }) {
     if (s.x) setX(s.x)
     if (s.telegram) setTg(s.telegram)
     if (s.website) setWeb(s.website)
-    setAgentMsg({ ok: true, text: (ml === 'vi' ? 'Đã điền. Kiểm tra lại rồi ký.' : 'Filled in. Review, then sign.') + symNote + supplyNote + via })
+    setThinking(false)
+    setAgentMsg({ ok: true, text: `“${asked}” → ` + (ml === 'vi' ? 'Đã điền. Kiểm tra lại rồi ký.' : 'Filled in. Review, then sign.') + symNote + supplyNote + via })
   }
 
   async function launch() {
@@ -113,7 +125,14 @@ export function Create({ lang, pro }: { lang: Lang; pro: boolean }) {
       <div className="describe">
         <label htmlFor="desc">{t(lang, 'describe')}</label>
         <div className="row">
-          <input id="desc" value={desc} onChange={(e) => setDesc(e.target.value)} placeholder={t(lang, 'describePh')} />
+          <input id="desc" value={desc} onChange={(e) => {
+            setDesc(e.target.value)
+            if (thinking || agentMsg) {
+              reqId.current++ // cancel the pending reply
+              setThinking(false)
+              setAgentMsg(null)
+            }
+          }} placeholder={t(lang, 'describePh')} />
           <button className="btn" onClick={fill} disabled={!desc.trim() || thinking}>{thinking ? '…' : t(lang, 'fill')}</button>
         </div>
         {agentMsg && <p className={agentMsg.ok ? 'status' : 'status error'} role="status">{agentMsg.text}</p>}

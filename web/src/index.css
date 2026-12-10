@@ -196,3 +196,4 @@ footer { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wr
 @media (max-width: 760px) {
   .glass3d { width: 170px; height: 230px; }
 }
+.fix { font-size: 0.88em; margin-top: 0.2rem; padding-left: 0.6rem; border-left: 3px solid var(--amber); }

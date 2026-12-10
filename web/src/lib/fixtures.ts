@@ -1,9 +1,9 @@
 // Sample token sources so the scanner can be tried without a deployed token.
 // They are labelled as samples everywhere in the UI ("mẫu để demo").
 
-import type { SourceFile } from './analyzer'
+import type { MarketData, SourceFile } from './analyzer'
 
-export type Sample = { id: string; pkgPath: string; title: { vi: string; en: string }; files: SourceFile[] }
+export type Sample = { id: string; pkgPath: string; title: { vi: string; en: string }; files: SourceFile[]; market?: MarketData }
 
 const cleanToken = `package cleancoin
 
@@ -109,6 +109,41 @@ func Transfer(cur realm, to address, amount int64) {
 }
 `
 
+// An external-style token: clean code and locked LP, but holders concentrated in a few
+// wallets and code that is not a verified template. Market facts are SAMPLE DATA.
+const hopToken = `package hopcoin
+
+import (
+	"gno.land/p/nt/grc20/v0"
+	"gno.land/r/nt/grc20reg/v0"
+)
+
+var (
+	Token   *grc20.Token
+	ledger  *grc20.PrivateLedger
+	Website = "https://hopcoin.example"
+)
+
+// Fixed supply minted once; LP was added on GnoSwap and the position locked.
+func init(cur realm) {
+	Token, ledger = grc20.NewToken("Hop Coin", "HOP", 6, 0, cur)
+	ledger.Mint(cur.Previous().Address(), 1_000_000_000_000_000)
+	grc20reg.Register(cross(cur), Token, "")
+}
+
+func Transfer(cur realm, to address, amount int64) {
+	checkErr(ledger.CallerTeller().Transfer(0, cur, to, amount))
+}
+
+func BalanceOf(owner address) int64 { return Token.BalanceOf(owner) }
+
+func checkErr(err error) {
+	if err != nil {
+		panic(err)
+	}
+}
+`
+
 export const SAMPLES: Sample[] = [
   {
     id: 'clean',
@@ -127,5 +162,13 @@ export const SAMPLES: Sample[] = [
     pkgPath: 'sample/halfway',
     title: { vi: 'Token có owner (mẫu)', en: 'Owner-controlled token (sample)' },
     files: [{ name: 'halfway.gno', body: basicToken }],
+  },
+  {
+    id: 'hop',
+    pkgPath: 'sample/hopcoin',
+    title: { vi: 'Token đạt cơ bản (mẫu)', en: 'Basic-pass token (sample)' },
+    files: [{ name: 'hopcoin.gno', body: hopToken }],
+    // Sample data: LP locked on GnoSwap, but top 10 wallets hold 68% and the creator 14%.
+    market: { lpLocked: true, hasLiquidity: true, graduatedOrCurve: false, top10Bps: 6800, creatorBps: 1400 },
   },
 ]

@@ -181,3 +181,25 @@ describe('agent: fixed rules have the final word over the LLM', () => {
     expect(r).toEqual({ ok: true, spec: { name: 'Y' } })
   })
 })
+
+import { withMarket as _withMarket, analyze as _analyze } from './analyzer'
+import { SAMPLES as _SAMPLES } from './fixtures'
+describe('basic-pass sample', () => {
+  it('lands in 70–79 with labelled sample market data', () => {
+    const s = _SAMPLES.find((x) => x.id === 'hop')!
+    const a = _withMarket(_analyze(s.pkgPath, s.files), s.market!)
+    expect(a.result.score).toBeGreaterThanOrEqual(70)
+    expect(a.result.score).toBeLessThan(80)
+    expect(a.result.label).toBe('BASIC')
+    expect(a.result.findings.some((f) => f.evidence?.includes('sample data'))).toBe(true)
+  })
+})
+
+import { FIXES as _FIXES } from './fixes'
+describe('pro fix hints', () => {
+  it('cover every critical rule', () => {
+    for (const c of ['TAX_GE_50', 'UNBOUNDED_TAX', 'CANNOT_SELL', 'BLACKLIST', 'EDIT_BALANCES', 'UNLIMITED_MINT', 'LP_WITHDRAW']) {
+      expect(_FIXES[c]?.vi && _FIXES[c]?.en).toBeTruthy()
+    }
+  })
+})

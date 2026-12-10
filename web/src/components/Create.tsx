@@ -52,13 +52,13 @@ export function Create({ lang, pro }: { lang: Lang; pro: boolean }) {
 
   async function fill() {
     setThinking(true)
-    const r = await runAgent(desc)
+    // Reply in the interface language; Vietnamese with diacritics always gets Vietnamese.
+    const ml: Lang = /[ăâđêôơưàáạảãèéẹẻẽìíịỉĩòóọỏõùúụủũỳýỵỷỹ]/i.test(desc) ? 'vi' : lang
+    const r = await runAgent(desc, ml)
     setThinking(false)
-    // Reply in the language the user typed in, not the UI language.
-    const ml: Lang = /[ăâđêôơưàáạảãèéẹẻẽìíịỉĩòóọỏõùúụủũỳýỵỷỹ]/i.test(desc) ? 'vi' : /[a-z]/i.test(desc) ? 'en' : lang
     const via = r.source === 'llm'
-      ? (ml === 'vi' ? ' (AI đề xuất, luật Tapster kiểm tra cuối)' : ' (suggested by AI, checked by Tapster rules)')
-      : (ml === 'vi' ? ' (bộ luật cố định)' : ' (fixed rules)')
+      ? (ml === 'vi' ? ' (AI đề xuất, luật Tapster kiểm tra cuối · testnet Onyx)' : ' (suggested by AI, checked by Tapster rules · Onyx testnet)')
+      : (ml === 'vi' ? ' (bộ luật cố định · testnet Onyx)' : ' (fixed rules · Onyx testnet)')
     const supplyNote = /tổng cung|nguồn cung|supply|tỷ token|billion/i.test(desc) ? ' ' + t(ml, 'supplyFixed') : ''
     if (!r.ok) {
       // Rules carry both languages; an LLM refusal is already in the user's language.

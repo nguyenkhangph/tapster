@@ -10,6 +10,7 @@ const DEPS: Record<string, string> = {
   'r/tapster/launchpad/v1': 'curve, fees, taxpolicy, antisnipe, score',
   'r/tapster/consumer': 'registry',
   'r/tapster/launchpad/v2': 'curve, fees, taxpolicy, antisnipe, score (+ GnoSwap on-chain)',
+  'r/tapster/launchpad/v3': 'same as v2, plus strict symbol / name / link checks',
   'r/tapster/samples/mooncat': 'none — deliberately dangerous SAMPLE for the scanner demo',
 }
 
@@ -59,7 +60,7 @@ export function Deploy({ lang }: { lang: Lang }) {
     }
   }
 
-  const launchpad = pkgs.find((p) => p.rel.includes('launchpad/v2'))?.path
+  const launchpad = pkgs.find((p) => p.rel.includes('launchpad/v3'))?.path
   const registry = pkgs.find((p) => p.rel.includes('registry'))?.path
 
   return (

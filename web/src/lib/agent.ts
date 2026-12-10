@@ -55,14 +55,14 @@ export function validateLlmSpec(text: string, s: LlmSpec): Parsed {
   return { ok: true, spec }
 }
 
-export async function runAgent(text: string): Promise<AgentResult> {
+export async function runAgent(text: string, lang: 'vi' | 'en' = 'en'): Promise<AgentResult> {
   const screened = parseRequest(text)
   if (!screened.ok) return { ...screened, source: 'rules' }
   try {
     const r = await fetch('/api/agent', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ text }),
+      body: JSON.stringify({ text, lang }),
     })
     if (!r.ok) throw new Error(String(r.status))
     const { spec, model, provider } = (await r.json()) as { spec: LlmSpec; model?: string | null; provider?: string | null }

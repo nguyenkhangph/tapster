@@ -92,7 +92,8 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
         try {
           const raw = await qeval(TAPSTER.registry, `Score("${p}")`)
           const m = raw.match(/\((\d+) int\)\s*\("(\w+)" string\)/)
-          registry = m ? `${m[2]} ${m[1]}/100` : raw
+          // 0 + UNRATED means nobody has recorded this package yet, not a score of zero.
+          registry = m ? (m[1] === '0' && m[2] === 'UNRATED' ? 'none' : `${m[2]} ${m[1]}/100`) : raw
         } catch {
           /* registry optional */
         }
@@ -105,10 +106,12 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
   }
 
   // Real tokens launched through Tapster on Onyx: scored on-chain, so they can reach ✓.
+  const lpBase = TAPSTER.launchpad.replace(/\/v\d+$/, '')
   const live = TAPSTER.launchpad
     ? [
-        { key: `${TAPSTER.launchpad}.TAPX`, label: lang === 'vi' ? '$TAPX (đã lên GnoSwap)' : '$TAPX (on GnoSwap)' },
-        { key: `${TAPSTER.launchpad.replace(/\/v2$/, '/v1')}.CAT`, label: '$CAT' },
+        { key: `${lpBase}/v2.TAPX`, label: lang === 'vi' ? '$TAPX (đã lên GnoSwap)' : '$TAPX (on GnoSwap)' },
+        { key: `${lpBase}/v2.TAPX2`, label: '$TAPX2' },
+        { key: `${lpBase}/v1.CAT`, label: '$CAT' },
       ]
     : []
   const suggestions = ['gno.land/r/gnoland/wugnot', 'gno.land/r/gnoswap/gns', ...live.map((l) => l.key)]
@@ -134,6 +137,7 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
   return (
     <section className="scanner" aria-labelledby="scan-h">
       <div className="scan-main">
+        <p className="badge-demo" role="note">{lang === 'vi' ? 'TESTNET DEMO – chạy trên Onyx (onyx-1), không phải mainnet' : 'TESTNET DEMO – runs on Onyx (onyx-1), not mainnet'}</p>
         <h1 id="scan-h" className="display">{t(lang, 'tagline')}</h1>
         <form
           className="scan-form"
@@ -208,7 +212,18 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
                 )}
               </p>
             )}
-            {done.registry && <p className="note">Registry: <code>{done.registry}</code></p>}
+            {done.registry && (
+              <p className="note">
+                {done.registry === 'none'
+                  ? lang === 'vi'
+                    ? 'Registry on-chain: chưa có bản ghi cho gói này. Điểm ở trên là bản quét vừa chạy trong trình duyệt; registry chỉ có điểm khi scanner ghi kết quả lên chain.'
+                    : 'On-chain registry: no record for this package yet. The score above is the scan that just ran in your browser; the registry only has a score once the scanner records one on chain.'
+                  : <>
+                      {lang === 'vi' ? 'Registry on-chain (điểm đã ghi lên chain): ' : 'On-chain registry (score recorded on chain): '}
+                      <code>{done.registry}</code>
+                    </>}
+              </p>
+            )}
             <div className="actions">
               <a
                 className="btn"

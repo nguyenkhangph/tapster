@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { About } from './components/About'
 import { Create } from './components/Create'
 import { Curve } from './components/Curve'
@@ -6,6 +6,10 @@ import { Deploy } from './components/Deploy'
 import { Scanner } from './components/Scanner'
 import { t, type Lang } from './i18n'
 import { connect } from './lib/adena'
+import { reducedMotion, webglOK } from './three/support'
+
+const Bubbles = lazy(() => import('./three/Bubbles'))
+const bg3D = typeof window !== 'undefined' && webglOK() && !reducedMotion()
 
 type Route = { page: 'scan' | 'create' | 'curve' | 'about' | 'deploy'; arg?: string }
 
@@ -58,6 +62,11 @@ export default function App() {
 
   return (
     <div className="app">
+      {bg3D && (
+        <Suspense fallback={null}>
+          <Bubbles />
+        </Suspense>
+      )}
       <header className="top">
         <a className="brand" href="#/scan" aria-label="Tapster home">
           <svg width="26" height="30" viewBox="0 0 26 30" aria-hidden="true">

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { t, type Lang } from '../i18n'
 import { analyze, uncheckedPoints, type Analysis } from '../lib/analyzer'
 import { SAMPLES } from '../lib/fixtures'
@@ -6,6 +6,10 @@ import { TAPSTER, codeHash, gnowebLink, latestHeight, parseTapsterKey, qeval, qe
 import { connect, signAndSend } from '../lib/adena'
 import { evaluate, RULE_VERSION } from '../lib/score'
 import { Glass } from './Glass'
+import { reducedMotion, webglOK } from '../three/support'
+
+const Glass3D = lazy(() => import('../three/Glass3D'))
+const use3D = typeof window !== 'undefined' && webglOK() && !reducedMotion()
 
 type State =
   | { kind: 'idle' }
@@ -272,7 +276,13 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
         )}
       </div>
       <div className="scan-glass">
-        <Glass score={score} label={label} />
+        {use3D ? (
+          <Suspense fallback={<Glass score={score} label={label} />}>
+            <Glass3D score={score} label={label} />
+          </Suspense>
+        ) : (
+          <Glass score={score} label={label} />
+        )}
       </div>
     </section>
   )

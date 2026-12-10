@@ -182,3 +182,17 @@ footer { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wr
 .legend .v-BASIC { box-shadow: inset 5px 0 0 var(--brass); }
 .legend .v-HONEYPOT { box-shadow: inset 5px 0 0 var(--bad); }
 .legend .v-HONEYPOT strong { color: var(--bad); }
+
+/* 3D layer */
+:root { background: radial-gradient(1200px 700px at 78% -10%, #f6e2c2 0%, transparent 60%), radial-gradient(900px 600px at 0% 110%, #d3e3de 0%, transparent 55%), var(--glass); background-attachment: fixed; }
+.bg3d { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0.75; }
+.bg3d canvas { width: 100% !important; height: 100% !important; display: block; }
+.app > header, .app > main, .app > footer, .app > .banner { position: relative; z-index: 1; }
+.top { background: color-mix(in srgb, var(--glass-in) 78%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); position: sticky !important; top: 0; z-index: 5 !important; }
+.glass3d { width: 240px; height: 340px; cursor: grab; touch-action: pan-y; }
+.glass3d:active { cursor: grabbing; }
+.glass3d canvas { width: 100% !important; height: 100% !important; display: block; }
+.verdict, .funding, .rules, .safety, .chart, .txreview, .legend li { background-color: color-mix(in srgb, var(--glass-in) 88%, transparent); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+@media (max-width: 760px) {
+  .glass3d { width: 170px; height: 230px; }
+}

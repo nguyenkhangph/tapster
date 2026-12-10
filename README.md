@@ -139,7 +139,7 @@ Pool opens at the final curve price (option (a)): only the tokens needed are pai
 | Create token flow (3 steps), rule-based "describe it" filler that refuses unsafe requests, gnokey commands | `web/src/components/Create.tsx`, `intent.ts` tests | ✅ UI; first live launch not done yet |
 | Deployment on Onyx | web Deploy page (`#/deploy`) or `scripts/deploy.sh` | ✅ 8/8 live |
 | Graduation to GnoSwap (swap 100 GNS, CreatePool at final price, full-range LP owned by the realm, tax lock, D27 split) | [$TAPX on gnoweb](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2:token/TAPX), tx `8b1f1db2…`, `graduate.gno` + `graduate_test.gno` (CI compiles against GnoSwap `chain/mainnet`) | ✅ live on Onyx |
-| LLM agent over gnomcp | — | ❌ not started (the "describe it" box is a deterministic parser) |
+| Agent: Claude translates the request to JSON, fixed rules have the final word, rule-only fallback | `web/api/agent.ts`, `web/src/lib/agent.ts` + tests | ✅ code; LLM mode needs `ANTHROPIC_API_KEY` on Vercel · gnomcp tools not yet |
 | Presale + KYC | — | ❌ stretch |
 
 ## Run it
@@ -160,6 +160,21 @@ python3 scripts/curve.py
 # Deploy to Onyx under your address (you sign with your own key)
 ./scripts/deploy.sh mykey g1youraddress
 ```
+
+## Agent: LLM translates, fixed rules decide
+
+The "describe it" box on **Create a token** is an agent with a strict split of duties:
+
+1. Tapster's fixed rules screen the user's words first (blacklist, sell block, pause, clawback, transfer tax, tax > 5% …).
+2. A small Claude model (`/api/agent`, Vercel Function) translates the sentence into JSON parameters only: name, symbol, tax, links. It writes no code, signs nothing and holds no keys.
+3. The fixed rules validate that JSON again and can refuse it (`web/src/lib/agent.ts`, unit-tested: an unsafe request is refused even if the LLM says "create").
+4. The user reviews the form and signs in Adena.
+
+No `ANTHROPIC_API_KEY`, or any LLM error ⇒ the agent falls back to the rule-based parser, so the demo never breaks. The UI says which path was used.
+
+Configuration (Vercel → Project → Environment Variables): `ANTHROPIC_API_KEY` (secret, never in the repo), optional `AGENT_MODEL` (default a small Claude model). Set a monthly spending limit on the API account. Requests are capped at 400 characters and 300 output tokens.
+
+Not yet: the agent does not use gnomcp tools; scanning goes through the web scanner.
 
 ## Security
 

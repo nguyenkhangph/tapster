@@ -160,3 +160,24 @@ describe('gno helpers', () => {
     expect(parseTapsterKey('gno.land/r/gnoland/wugnot')).toBeNull()
   })
 })
+
+import { validateLlmSpec } from './agent'
+describe('agent: fixed rules have the final word over the LLM', () => {
+  it('accepts a sane LLM proposal', () => {
+    const r = validateLlmSpec('a cat token, 2% tax', { action: 'create', name: 'Cat Coin', symbol: 'cat', taxPercent: 2 })
+    expect(r).toEqual({ ok: true, spec: { name: 'Cat Coin', symbol: 'CAT', taxBps: 200 } })
+  })
+  it('refuses when the user text is unsafe even if the LLM says create', () => {
+    expect(validateLlmSpec('token with a blacklist', { action: 'create', name: 'X', symbol: 'XX' }).ok).toBe(false)
+  })
+  it('refuses an out-of-range tax the LLM passed through', () => {
+    expect(validateLlmSpec('make it pricey', { action: 'create', name: 'X', symbol: 'XX', taxPercent: 50 }).ok).toBe(false)
+  })
+  it('honours an LLM refusal', () => {
+    expect(validateLlmSpec('something odd', { action: 'refuse', reason: 'no' }).ok).toBe(false)
+  })
+  it('drops bad symbols and non-URLs', () => {
+    const r = validateLlmSpec('a token', { action: 'create', name: 'Y', symbol: '1bad', website: 'javascript:alert(1)' })
+    expect(r).toEqual({ ok: true, spec: { name: 'Y' } })
+  })
+})

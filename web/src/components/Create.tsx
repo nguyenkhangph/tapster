@@ -4,7 +4,7 @@ import { connect, gnokeyCommands, hasAdena, launchCalls, signAndSend } from '../
 import { realmAddress } from '../lib/address'
 import { DEMO_V1, GNOT, buyQuote, feeSplit, fmt } from '../lib/curve'
 import { ONYX, TAPSTER, gnowebLink } from '../lib/gno'
-import { parseRequest } from '../lib/intent'
+import { runAgent } from '../lib/agent'
 
 const SYMBOL_RE = /^[A-Za-z][A-Za-z0-9]{1,9}$/
 
@@ -48,10 +48,17 @@ export function Create({ lang, pro }: { lang: Lang; pro: boolean }) {
   })
   const valid = name.trim().length > 0 && name.length <= 40 && SYMBOL_RE.test(symbol) && taxBps >= 0 && taxBps <= 500
 
-  function fill() {
-    const r = parseRequest(desc)
+  const [thinking, setThinking] = useState(false)
+
+  async function fill() {
+    setThinking(true)
+    const r = await runAgent(desc)
+    setThinking(false)
+    const via = r.source === 'llm'
+      ? (lang === 'vi' ? ` (AI: ${r.model ?? 'Claude'} → luật Tapster kiểm tra cuối)` : ` (AI: ${r.model ?? 'Claude'} → checked by Tapster rules)`)
+      : (lang === 'vi' ? ' (bộ luật cố định)' : ' (fixed rules)')
     if (!r.ok) {
-      setAgentMsg({ ok: false, text: r.reason[lang] })
+      setAgentMsg({ ok: false, text: r.reason[lang] + via })
       return
     }
     const s = r.spec
@@ -61,7 +68,7 @@ export function Create({ lang, pro }: { lang: Lang; pro: boolean }) {
     if (s.x) setX(s.x)
     if (s.telegram) setTg(s.telegram)
     if (s.website) setWeb(s.website)
-    setAgentMsg({ ok: true, text: lang === 'vi' ? 'Đã điền. Kiểm tra lại rồi ký.' : 'Filled in. Review, then sign.' })
+    setAgentMsg({ ok: true, text: (lang === 'vi' ? 'Đã điền. Kiểm tra lại rồi ký.' : 'Filled in. Review, then sign.') + via })
   }
 
   async function launch() {
@@ -89,7 +96,7 @@ export function Create({ lang, pro }: { lang: Lang; pro: boolean }) {
         <label htmlFor="desc">{t(lang, 'describe')}</label>
         <div className="row">
           <input id="desc" value={desc} onChange={(e) => setDesc(e.target.value)} placeholder={t(lang, 'describePh')} />
-          <button className="btn" onClick={fill} disabled={!desc.trim()}>{t(lang, 'fill')}</button>
+          <button className="btn" onClick={fill} disabled={!desc.trim() || thinking}>{thinking ? '…' : t(lang, 'fill')}</button>
         </div>
         {agentMsg && <p className={agentMsg.ok ? 'status' : 'status error'} role="status">{agentMsg.text}</p>}
       </div>

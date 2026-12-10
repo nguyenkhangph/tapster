@@ -35,6 +35,9 @@ PKGS=(
   r/tapster/registry/v1
   r/tapster/launchpad/v1
   r/tapster/consumer
+  r/tapster/launchpad/v2
+  r/tapster/samples/cleancoin
+  r/tapster/samples/mooncat
 )
 
 rewrite() {

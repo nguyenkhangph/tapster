@@ -2,20 +2,43 @@ import { useEffect, useRef, useState } from 'react'
 import { t, type Lang } from '../i18n'
 import { analyze, uncheckedPoints, type Analysis } from '../lib/analyzer'
 import { SAMPLES } from '../lib/fixtures'
-import { TAPSTER, codeHash, gnowebLink, qeval, readPackage } from '../lib/gno'
+import { TAPSTER, codeHash, gnowebLink, latestHeight, parseTapsterKey, qeval, qevalValue, readPackage } from '../lib/gno'
+import { connect, signAndSend } from '../lib/adena'
+import { labelFor, RULE_VERSION } from '../lib/score'
 import { Glass } from './Glass'
 
 type State =
   | { kind: 'idle' }
   | { kind: 'loading' }
   | { kind: 'error' }
-  | { kind: 'done'; a: Analysis; sample: boolean; hash?: string; registry?: string }
+  | { kind: 'done'; a: Analysis; sample: boolean; hash?: string; registry?: string; onChain?: boolean }
 
 export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; initial?: string }) {
   const [q, setQ] = useState(initial ?? '')
   const [st, setSt] = useState<State>({ kind: 'idle' })
   const [open, setOpen] = useState(false)
   const [copied, setCopied] = useState(false)
+  const [attest, setAttest] = useState('')
+
+  async function recordAttestation(d: Extract<State, { kind: 'done' }>) {
+    setAttest('…')
+    try {
+      const me = (await connect()).address
+      const scanner = qevalValue(await qeval(TAPSTER.registry, 'Scanner()'))
+      if (scanner !== me) throw new Error(lang === 'vi' ? `Chỉ ví scanner (${scanner}) mới ghi được.` : `Only the scanner wallet (${scanner}) can write.`)
+      const r = d.a.result
+      const codes = r.findings.filter((f) => f.critical || f.points < f.max).map((f) => f.code).join(',')
+      const h = await latestHeight()
+      const hash = await signAndSend(me, [{
+        pkg: TAPSTER.registry,
+        func: 'RecordAttestation',
+        args: [d.a.pkgPath, d.hash ?? '', String(r.score), String(r.label === 'HONEYPOT'), RULE_VERSION, codes, String(h)],
+      }])
+      setAttest((lang === 'vi' ? 'Đã ghi lên registry: ' : 'Recorded on the registry: ') + hash)
+    } catch (e) {
+      setAttest((e as Error).message === 'ADENA_MISSING' ? t(lang, 'noAdena') : (e as Error).message)
+    }
+  }
   const last = useRef('')
 
   async function run(path: string) {
@@ -31,9 +54,19 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
     }
     setSt({ kind: 'loading' })
     try {
-      const files = await readPackage(p)
-      const a = analyze(p, files, [TAPSTER.launchpad])
+      const tk = parseTapsterKey(p)
+      const files = await readPackage(tk ? tk[0] : p)
+      const a = analyze(p, files, tk ? [tk[0]] : [TAPSTER.launchpad])
       const hash = await codeHash(files)
+      let onChain = false
+      if (tk) {
+        // Tapster tokens are scored on-chain by the launchpad realm itself.
+        const sc = Number(qevalValue(await qeval(tk[0], `Score("${tk[1]}").Score`)))
+        const lb = qevalValue(await qeval(tk[0], `Score("${tk[1]}").Label`))
+        a.result = { ...a.result, score: sc, label: labelFor(sc, lb === 'HONEYPOT') }
+        a.result.findings = a.result.findings.map((f) => ({ ...f, unknown: false }))
+        onChain = true
+      }
       let registry: string | undefined
       if (TAPSTER.registry) {
         try {
@@ -42,7 +75,7 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
           /* registry optional */
         }
       }
-      setSt({ kind: 'done', a, sample: false, hash, registry })
+      setSt({ kind: 'done', a, sample: false, hash, registry, onChain })
       window.location.hash = `#/scan/${p}`
     } catch {
       setSt({ kind: 'error' })
@@ -164,6 +197,17 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
                   ))}
                 </tbody>
               </table>
+            )}
+            {done.onChain && (
+              <p className="note">{lang === 'vi' ? 'Điểm này do chính realm Tapster tính on-chain.' : 'This score is computed on-chain by the Tapster realm.'}</p>
+            )}
+            {pro && !done.sample && TAPSTER.registry && (
+              <div className="actions">
+                <button className="btn" onClick={() => recordAttestation(done)}>
+                  {lang === 'vi' ? 'Ghi kết quả lên registry (ví scanner)' : 'Record on the registry (scanner wallet)'}
+                </button>
+                {attest && <span className="note" role="status">{attest}</span>}
+              </div>
             )}
             {pro && (
               <p className="meta">

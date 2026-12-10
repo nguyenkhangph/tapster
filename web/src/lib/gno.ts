@@ -69,3 +69,20 @@ export function gnowebLink(pkgPath: string, path = '') {
   const p = pkgPath.replace(/^gno\.land/, '')
   return `${ONYX.gnoweb}${p}${path ? ':' + path : ''}`
 }
+
+/** Parse a qeval scalar like `(85 int)` or `("VERIFIED" string)`. */
+export function qevalValue(out: string): string {
+  const m = out.match(/^\((?:"((?:[^"\\]|\\.)*)"|(\S+))\s/)
+  return m ? (m[1] ?? m[2]) : out
+}
+
+export async function latestHeight(rpc = ONYX.rpc): Promise<number> {
+  const j = await fetch(`${rpc}/status`).then((r) => r.json())
+  return Number(j?.result?.sync_info?.latest_block_height ?? 0)
+}
+
+/** `gno.land/r/.../tapster/launchpad/vN.SYMBOL` → [realm, symbol] */
+export function parseTapsterKey(key: string): [string, string] | null {
+  const m = key.match(/^(gno\.land\/r\/[^\s]+\/tapster\/launchpad\/v\d+)\.([A-Za-z][A-Za-z0-9]{1,9})$/)
+  return m ? [m[1], m[2]] : null
+}

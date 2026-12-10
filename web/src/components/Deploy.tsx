@@ -10,6 +10,7 @@ const DEPS: Record<string, string> = {
   'r/tapster/launchpad/v1': 'curve, fees, taxpolicy, antisnipe, score',
   'r/tapster/consumer': 'registry',
   'r/tapster/launchpad/v2': 'curve, fees, taxpolicy, antisnipe, score (+ GnoSwap on-chain)',
+  'r/tapster/samples/mooncat': 'none — deliberately dangerous SAMPLE for the scanner demo',
 }
 
 type Row = { state: 'todo' | 'sending' | 'sent' | 'live' | 'error'; info?: string }

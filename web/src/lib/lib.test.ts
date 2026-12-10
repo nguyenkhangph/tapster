@@ -148,3 +148,15 @@ describe('deploy packages', () => {
     expect(reg.files.find((f) => f.name === 'registry.gno')!.body).toContain('address("g1abc")')
   })
 })
+
+import { parseTapsterKey, qevalValue } from './gno'
+describe('gno helpers', () => {
+  it('parses qeval scalars', () => {
+    expect(qevalValue('(85 int)')).toBe('85')
+    expect(qevalValue('("VERIFIED" string)')).toBe('VERIFIED')
+  })
+  it('parses Tapster token keys', () => {
+    expect(parseTapsterKey('gno.land/r/g1abc/tapster/launchpad/v2.TAPX')).toEqual(['gno.land/r/g1abc/tapster/launchpad/v2', 'TAPX'])
+    expect(parseTapsterKey('gno.land/r/gnoland/wugnot')).toBeNull()
+  })
+})

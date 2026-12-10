@@ -18,6 +18,8 @@ export const PACKAGE_ORDER = [
   'r/tapster/launchpad/v1',
   'r/tapster/consumer',
   'r/tapster/launchpad/v2',
+  'r/tapster/samples/cleancoin',
+  'r/tapster/samples/mooncat',
 ]
 
 export type DeployPkg = { rel: string; path: string; name: string; files: { name: string; body: string }[] }

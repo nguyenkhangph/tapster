@@ -33,10 +33,12 @@ const hasLoneSurrogate = (s: string) => /[\ud800-\udfff]/.test(s.replace(/[\ud80
 const isControl = (c: number) => c < 0x20 || c === 0x7f
 
 export function normalizeName(raw: string) {
-  return raw.trim().replace(/\s+/g, ' ')
+  return raw.trim().replace(/ {2,}/g, ' ')
 }
 
 export function validateName(raw: string, max = UI_NAME_MAX): R<string> {
+  // Control characters (line breaks, tabs) are refused, not silently turned into spaces.
+  for (const ch of raw) if (isControl(ch.codePointAt(0)!)) return bad('Tên có ký tự điều khiển (xuống dòng, tab).', 'The name has a control character (line break, tab).')
   const s = normalizeName(raw)
   if (!s) return bad('Nhập tên token.', 'Enter a token name.')
   if (hasLoneSurrogate(s)) return bad('Tên có ký tự không hợp lệ.', 'The name has an invalid character.')

@@ -122,3 +122,21 @@ export function fmt(units: bigint, digits = 2): string {
     (digits > 0 && frac > 0 ? frac.toFixed(digits).slice(1).replace(/\.?0+$/, '') : '')
   return (neg ? '-' : '') + s
 }
+
+/** Gross GNOT (incl. 1% platform fee + creator tax) a single buy needs to fill the whole curve. */
+export function grossToFill(p: CurveParams, taxBps: bigint): bigint {
+  const net = realReserve(p, p.soldOnCurve)
+  const bps = 10_000n - PLATFORM_BPS - taxBps
+  return (net * 10_000n + bps - 1n) / bps
+}
+
+/** % of supply a first buy of `gross` ugnot would get (null if it overfills or is 0). */
+export function firstBuyPct(p: CurveParams, gross: bigint, taxBps: number): number | null {
+  if (gross <= 0n) return null
+  try {
+    const { tokensOut } = buyQuote(p, 0n, feeSplit(gross, BigInt(taxBps)).net)
+    return Number((tokensOut * 1_000_000n) / p.supply) / 10_000
+  } catch {
+    return null
+  }
+}

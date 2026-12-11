@@ -19,6 +19,7 @@ export const PACKAGE_ORDER = [
   'r/tapster/consumer',
   'r/tapster/launchpad/v2',
   'r/tapster/launchpad/v3',
+  'r/tapster/tokenmeta/v1',
   'r/tapster/samples/cleancoin',
   'r/tapster/samples/mooncat',
 ]

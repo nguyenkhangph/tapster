@@ -37,6 +37,7 @@ PKGS=(
   r/tapster/consumer
   r/tapster/launchpad/v2
   r/tapster/launchpad/v3
+  r/tapster/tokenmeta/v1
   r/tapster/samples/cleancoin
   r/tapster/samples/mooncat
 )
@@ -46,6 +47,9 @@ rewrite() {
       -e "s#gno.land/r/tapster/#gno.land/r/${ADDR}/tapster/#g" \
       -e "s#g1tapsterdeployerplaceholder#${ADDR}#g" "$1"
 }
+
+# ONLY=r/tapster/tokenmeta/v1 deploys just that package (others are already live).
+if [ -n "${ONLY:-}" ]; then PKGS=("$ONLY"); fi
 
 for rel in "${PKGS[@]}"; do
   kind="${rel%%/*}"            # p or r
@@ -68,6 +72,7 @@ done
 cat <<EOF
 
 Done. Set these for the web app (Vercel → Project → Environment Variables):
-  VITE_TAPSTER_LAUNCHPAD=gno.land/r/${ADDR}/tapster/launchpad/v1
+  VITE_TAPSTER_LAUNCHPAD=gno.land/r/${ADDR}/tapster/launchpad/v3
   VITE_TAPSTER_REGISTRY=gno.land/r/${ADDR}/tapster/registry/v1
+  VITE_TAPSTER_TOKENMETA=gno.land/r/${ADDR}/tapster/tokenmeta/v1
 EOF

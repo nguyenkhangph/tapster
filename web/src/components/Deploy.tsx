@@ -11,6 +11,7 @@ const DEPS: Record<string, string> = {
   'r/tapster/consumer': 'registry',
   'r/tapster/launchpad/v2': 'curve, fees, taxpolicy, antisnipe, score (+ GnoSwap on-chain)',
   'r/tapster/launchpad/v3': 'same as v2, plus strict symbol / name / link checks',
+  'r/tapster/tokenmeta/v1': 'launchpad/v3 (token description + image hash, display only)',
   'r/tapster/samples/mooncat': 'none — deliberately dangerous SAMPLE for the scanner demo',
 }
 
@@ -62,6 +63,7 @@ export function Deploy({ lang }: { lang: Lang }) {
 
   const launchpad = pkgs.find((p) => p.rel.includes('launchpad/v3'))?.path
   const registry = pkgs.find((p) => p.rel.includes('registry'))?.path
+  const tokenmeta = pkgs.find((p) => p.rel.includes('tokenmeta'))?.path
 
   return (
     <section className="create" aria-labelledby="deploy-h">
@@ -126,7 +128,7 @@ export function Deploy({ lang }: { lang: Lang }) {
         <>
           <h3>{vi ? 'Sau khi deploy xong' : 'After deploying'}</h3>
           <p className="hint">{vi ? 'Đặt hai biến này trong Vercel rồi redeploy để bật nút ký:' : 'Set these in Vercel and redeploy to enable signing:'}</p>
-          <pre>{`VITE_TAPSTER_LAUNCHPAD=${launchpad}\nVITE_TAPSTER_REGISTRY=${registry}`}</pre>
+          <pre>{`VITE_TAPSTER_LAUNCHPAD=${launchpad}\nVITE_TAPSTER_REGISTRY=${registry}\nVITE_TAPSTER_TOKENMETA=${tokenmeta}`}</pre>
         </>
       )}
       <p className="hint"><a href={ONYX.faucet} target="_blank" rel="noreferrer">{vi ? 'Xin GNOT test' : 'Get test GNOT'}</a> · <a href="https://gpas.onyx.testnets.gno.land/" target="_blank" rel="noreferrer">{vi ? 'Trạng thái duyệt gói' : 'Package approval status'}</a></p>

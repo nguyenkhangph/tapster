@@ -1,0 +1,348 @@
+{
+ "comment": "Shared validation vectors: web (vitest) and Gno tests read the same cases. chain = what the realm accepts (launchpad/v3 for name/symbol/url, tokenmeta/v1 for description); web = what the form accepts (never looser than chain). Regenerate Gno tests with node scripts/gen-vectors.mjs.",
+ "cases": [
+  {
+   "field": "name",
+   "input": "Cat Coin",
+   "chain": true,
+   "web": true,
+   "why": "plain ASCII"
+  },
+  {
+   "field": "name",
+   "input": "Cat (v2)",
+   "chain": false,
+   "web": false,
+   "why": "parentheses"
+  },
+  {
+   "field": "name",
+   "input": "My_Coin",
+   "chain": false,
+   "web": false,
+   "why": "underscore"
+  },
+  {
+   "field": "name",
+   "input": "**bold**",
+   "chain": false,
+   "web": false,
+   "why": "asterisks"
+  },
+  {
+   "field": "name",
+   "input": "a|b",
+   "chain": false,
+   "web": false,
+   "why": "pipe"
+  },
+  {
+   "field": "name",
+   "input": "[x](y)",
+   "chain": false,
+   "web": false,
+   "why": "markdown link"
+  },
+  {
+   "field": "name",
+   "input": "<b>",
+   "chain": false,
+   "web": false,
+   "why": "angle brackets"
+  },
+  {
+   "field": "name",
+   "input": "a`b",
+   "chain": false,
+   "web": false,
+   "why": "backtick"
+  },
+  {
+   "field": "name",
+   "input": "a\\b",
+   "chain": false,
+   "web": false,
+   "why": "backslash"
+  },
+  {
+   "field": "name",
+   "input": "#tag",
+   "chain": false,
+   "web": false,
+   "why": "hash"
+  },
+  {
+   "field": "name",
+   "input": "Mèo Việt",
+   "chain": true,
+   "web": true,
+   "why": "Vietnamese, 11 bytes"
+  },
+  {
+   "field": "name",
+   "input": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "chain": true,
+   "web": true,
+   "why": "32 bytes: UI max"
+  },
+  {
+   "field": "name",
+   "input": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "chain": true,
+   "web": false,
+   "why": "33 bytes: chain ok, over UI 32"
+  },
+  {
+   "field": "name",
+   "input": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "chain": true,
+   "web": false,
+   "why": "40 bytes: chain max"
+  },
+  {
+   "field": "name",
+   "input": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "chain": false,
+   "web": false,
+   "why": "41 bytes: over chain max"
+  },
+  {
+   "field": "name",
+   "input": "Đồng Mèo Việt Nam Siêu Cấp",
+   "chain": true,
+   "web": false,
+   "why": "Vietnamese 35 bytes: chain ok, over UI 32"
+  },
+  {
+   "field": "name",
+   "input": "Đồng Mèo Việt Nam Siêu Cấp Vũ Trụ",
+   "chain": false,
+   "web": false,
+   "why": "Vietnamese 45 bytes: over chain max"
+  },
+  {
+   "field": "name",
+   "input": "line\nbreak",
+   "chain": false,
+   "web": false,
+   "why": "control char"
+  },
+  {
+   "field": "name",
+   "input": "",
+   "chain": false,
+   "web": false,
+   "why": "empty"
+  },
+  {
+   "field": "symbol",
+   "input": "CAT",
+   "chain": true,
+   "web": true,
+   "why": "ok"
+  },
+  {
+   "field": "symbol",
+   "input": "TAPX2",
+   "chain": true,
+   "web": true,
+   "why": "ok"
+  },
+  {
+   "field": "symbol",
+   "input": "A",
+   "chain": false,
+   "web": false,
+   "why": "too short"
+  },
+  {
+   "field": "symbol",
+   "input": "cat",
+   "chain": false,
+   "web": false,
+   "why": "lower case (web upper-cases before checking, the chain does not)"
+  },
+  {
+   "field": "symbol",
+   "input": "1CAT",
+   "chain": false,
+   "web": false,
+   "why": "starts with digit"
+  },
+  {
+   "field": "symbol",
+   "input": "A/B",
+   "chain": false,
+   "web": false,
+   "why": "slash"
+  },
+  {
+   "field": "symbol",
+   "input": "AB:C",
+   "chain": false,
+   "web": false,
+   "why": "colon"
+  },
+  {
+   "field": "symbol",
+   "input": "ABCDEFGHIJK",
+   "chain": false,
+   "web": false,
+   "why": "11 chars"
+  },
+  {
+   "field": "symbol",
+   "input": "A123456789",
+   "chain": true,
+   "web": true,
+   "why": "10 chars"
+  },
+  {
+   "field": "url",
+   "input": "https://x.com/tapster",
+   "chain": true,
+   "web": true,
+   "why": "https"
+  },
+  {
+   "field": "url",
+   "input": "http://example.com",
+   "chain": true,
+   "web": false,
+   "why": "http: chain ok, web refuses"
+  },
+  {
+   "field": "url",
+   "input": "https://a.com/x(1)",
+   "chain": false,
+   "web": false,
+   "why": "parenthesis"
+  },
+  {
+   "field": "url",
+   "input": "https://a.com/x'y",
+   "chain": false,
+   "web": false,
+   "why": "single quote"
+  },
+  {
+   "field": "url",
+   "input": "https://a.com/x\"y",
+   "chain": false,
+   "web": false,
+   "why": "double quote"
+  },
+  {
+   "field": "url",
+   "input": "https://a.com/x y",
+   "chain": false,
+   "web": false,
+   "why": "space"
+  },
+  {
+   "field": "url",
+   "input": "javascript:alert(1)",
+   "chain": false,
+   "web": false,
+   "why": "javascript scheme"
+  },
+  {
+   "field": "url",
+   "input": "https://a.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "chain": true,
+   "web": true,
+   "why": "200 bytes"
+  },
+  {
+   "field": "url",
+   "input": "https://a.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "chain": false,
+   "web": false,
+   "why": "201 bytes"
+  },
+  {
+   "field": "description",
+   "input": "A cat that likes beer.",
+   "chain": true,
+   "web": true,
+   "why": "plain"
+  },
+  {
+   "field": "description",
+   "input": "🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺🍺",
+   "chain": false,
+   "web": false,
+   "why": "256 emoji = 1024 bytes > 768"
+  },
+  {
+   "field": "description",
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "chain": true,
+   "web": true,
+   "why": "256 code points"
+  },
+  {
+   "field": "description",
+   "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "chain": false,
+   "web": false,
+   "why": "257 code points"
+  },
+  {
+   "field": "description",
+   "input": "éééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééééé",
+   "chain": true,
+   "web": true,
+   "why": "256 code points, 512 bytes"
+  },
+  {
+   "field": "description",
+   "input": "line\nbreak",
+   "chain": false,
+   "web": false,
+   "why": "line break"
+  },
+  {
+   "field": "description",
+   "input": "see https://x",
+   "chain": false,
+   "web": false,
+   "why": "link"
+  },
+  {
+   "field": "description",
+   "input": "visit www.x.com",
+   "chain": false,
+   "web": false,
+   "why": "www."
+  },
+  {
+   "field": "description",
+   "input": "join t.me/x",
+   "chain": false,
+   "web": false,
+   "why": "t.me"
+  },
+  {
+   "field": "description",
+   "input": "[a](b)",
+   "chain": false,
+   "web": false,
+   "why": "markdown link"
+  },
+  {
+   "field": "description",
+   "input": "javascript:alert(1)",
+   "chain": false,
+   "web": false,
+   "why": "javascript:"
+  },
+  {
+   "field": "description",
+   "input": "buy on tapster.app now",
+   "chain": true,
+   "web": false,
+   "why": "bare domain: chain allows, web refuses"
+  }
+ ]
+}

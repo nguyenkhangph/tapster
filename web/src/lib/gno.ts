@@ -1,5 +1,7 @@
 // Minimal read-only client for a Gno.land node (Tendermint JSON-RPC abci_query).
 // Used from the browser; nothing here signs or sends transactions.
+// Every request has a timeout (B04): see lib/net.ts.
+import { RPC_TIMEOUT_MS, fetchWithTimeout } from './net'
 
 export const ONYX = {
   chainId: 'onyx-1',
@@ -12,6 +14,7 @@ export const ONYX = {
 export const TAPSTER = {
   launchpad: import.meta.env.VITE_TAPSTER_LAUNCHPAD ?? '',
   registry: import.meta.env.VITE_TAPSTER_REGISTRY ?? '',
+  tokenmeta: import.meta.env.VITE_TAPSTER_TOKENMETA ?? '',
 }
 
 const enc = (s: string) =>
@@ -25,9 +28,12 @@ function b64decode(s: string): string {
   return new TextDecoder().decode(bytes)
 }
 
-export async function abciQuery(path: string, data: string, rpc = ONYX.rpc): Promise<string> {
+export type QueryOpts = { signal?: AbortSignal; timeoutMs?: number; rpc?: string }
+
+export async function abciQuery(path: string, data: string, o: QueryOpts = {}): Promise<string> {
+  const rpc = o.rpc ?? ONYX.rpc
   const url = `${rpc}/abci_query?path=${encodeURIComponent(`"${path}"`)}&data=0x${enc(data)}`
-  const res = await fetch(url)
+  const res = await fetchWithTimeout(url, { signal: o.signal, timeoutMs: o.timeoutMs ?? RPC_TIMEOUT_MS })
   if (!res.ok) throw new Error(`RPC HTTP ${res.status}`)
   const json = await res.json()
   const r = json?.result?.response?.ResponseBase ?? json?.result?.response
@@ -38,24 +44,24 @@ export async function abciQuery(path: string, data: string, rpc = ONYX.rpc): Pro
 }
 
 /** List files of a package (vm/qfile on the package path). */
-export async function listFiles(pkgPath: string): Promise<string[]> {
-  const out = await abciQuery('vm/qfile', pkgPath)
+export async function listFiles(pkgPath: string, o: QueryOpts = {}): Promise<string[]> {
+  const out = await abciQuery('vm/qfile', pkgPath, o)
   return out.split('\n').map((s) => s.trim()).filter(Boolean)
 }
 
-export async function readFile(pkgPath: string, name: string): Promise<string> {
-  return abciQuery('vm/qfile', `${pkgPath}/${name}`)
+export async function readFile(pkgPath: string, name: string, o: QueryOpts = {}): Promise<string> {
+  return abciQuery('vm/qfile', `${pkgPath}/${name}`, o)
 }
 
-export async function readPackage(pkgPath: string) {
-  const names = (await listFiles(pkgPath)).filter((n) => n.endsWith('.gno'))
+export async function readPackage(pkgPath: string, o: QueryOpts = {}) {
+  const names = (await listFiles(pkgPath, o)).filter((n) => n.endsWith('.gno'))
   if (names.length === 0) throw new Error('package not found or has no .gno files')
-  const files = await Promise.all(names.map(async (name) => ({ name, body: await readFile(pkgPath, name) })))
+  const files = await Promise.all(names.map(async (name) => ({ name, body: await readFile(pkgPath, name, o) })))
   return files
 }
 
-export const qrender = (pkgPath: string, path: string) => abciQuery('vm/qrender', `${pkgPath}:${path}`)
-export const qeval = (pkgPath: string, expr: string) => abciQuery('vm/qeval', `${pkgPath}.${expr}`)
+export const qrender = (pkgPath: string, path: string, o: QueryOpts = {}) => abciQuery('vm/qrender', `${pkgPath}:${path}`, o)
+export const qeval = (pkgPath: string, expr: string, o: QueryOpts = {}) => abciQuery('vm/qeval', `${pkgPath}.${expr}`, o)
 
 /** SHA-256 of the concatenated sorted source files (the code hash pinned by the registry). */
 export async function codeHash(files: { name: string; body: string }[]): Promise<string> {
@@ -77,7 +83,7 @@ export function qevalValue(out: string): string {
 }
 
 export async function latestHeight(rpc = ONYX.rpc): Promise<number> {
-  const j = await fetch(`${rpc}/status`).then((r) => r.json())
+  const j = await fetchWithTimeout(`${rpc}/status`).then((r) => r.json())
   return Number(j?.result?.sync_info?.latest_block_height ?? 0)
 }
 
@@ -105,4 +111,44 @@ export async function freeSymbol(symbol: string): Promise<string | null> {
     if ((await symbolTaken(cand)) === false) return cand
   }
   return null
+}
+
+/** Flat list of the scalar values in a qeval result, in field order (strings unquoted). */
+export function qevalAtoms(out: string): string[] {
+  const re = /\(("(?:[^"\\]|\\.)*"|-?\d+|true|false)\s+[\w./]+\)/g
+  const atoms: string[] = []
+  for (const m of out.matchAll(re)) {
+    const v = m[1]
+    atoms.push(v.startsWith('"') ? (JSON.parse(v) as string) : v)
+  }
+  return atoms
+}
+
+/** launchpad v1–v3 GetInfo, read by field order of views.gno Info. */
+export type TokenInfo = {
+  symbol: string; name: string; imageURI: string; x: string; telegram: string; website: string
+  creator: string; curveVersion: string; isDemo: boolean; sold: bigint; soldOnCurve: bigint; reserve: bigint
+  feePot: bigint; creatorTaxBps: number; taxLocked: boolean; status: string; progressBps: number
+  trades: number; holders: number
+}
+
+export function parseInfo(out: string): TokenInfo | null {
+  const a = qevalAtoms(out)
+  if (a.length < 21) return null
+  const status = a[16]
+  if (status !== 'bonding' && status !== 'graduated') return null
+  return {
+    symbol: a[0], name: a[1], imageURI: a[2], x: a[3], telegram: a[4], website: a[5], creator: a[6],
+    curveVersion: a[7], isDemo: a[8] === 'true', sold: BigInt(a[9]), soldOnCurve: BigInt(a[10]), reserve: BigInt(a[11]),
+    feePot: BigInt(a[12]), creatorTaxBps: Number(a[14]), taxLocked: a[15] === 'true', status,
+    progressBps: Number(a[18]), trades: Number(a[19]), holders: Number(a[20]),
+  }
+}
+
+export async function getInfo(realm: string, symbol: string, o: QueryOpts = {}): Promise<TokenInfo | null> {
+  try {
+    return parseInfo(await qeval(realm, `GetInfo("${symbol.replace(/[^A-Za-z0-9]/g, '')}")`, o))
+  } catch {
+    return null
+  }
 }

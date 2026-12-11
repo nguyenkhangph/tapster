@@ -2,22 +2,30 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { t, type Lang } from '../i18n'
 import { connect, gnokeyCommands, hasAdena, launchCalls, signAndSend } from '../lib/adena'
 import { realmAddress } from '../lib/address'
-import { DEMO_V1, GNOT, buyQuote, feeSplit, fmt } from '../lib/curve'
+import { DEMO_V1, GNOT, buyQuote, feeSplit, firstBuyPct, fmt, grossToFill } from '../lib/curve'
 import { ONYX, TAPSTER, freeSymbol, gnowebLink, symbolTaken } from '../lib/gno'
 import { runAgent } from '../lib/agent'
+import { ACCEPT, ImageError, processImage, uploadImage, type Processed } from '../lib/image'
+import { DESC_MAX_CP, FIELD_LABEL, FIELD_ORDER, UI_NAME_MAX, byteLen, cpLen, fmtGnot, parseCreateForm, type Field, type Msg } from '../lib/tokenmeta'
 
-const SYMBOL_RE = /^[A-Za-z][A-Za-z0-9]{1,9}$/
+type ImgState =
+  | { s: 'none' }
+  | { s: 'busy'; preview?: string }
+  | { s: 'done'; preview: string; url: string; sha256: string; bytes: number; gif: boolean }
+  | { s: 'error'; preview?: string; msg: Msg; processed?: Processed }
 
 export function Create({ lang, pro }: { lang: Lang; pro: boolean }) {
   const [step, setStep] = useState(0)
   const [name, setName] = useState('')
   const [symbol, setSymbol] = useState('')
-  const [image, setImage] = useState('')
+  const [img, setImg] = useState<ImgState>({ s: 'none' })
+  const [tokenDesc, setTokenDesc] = useState('')
+  const [touched, setTouched] = useState<Partial<Record<Field, boolean>>>({})
   const [x, setX] = useState('')
   const [tg, setTg] = useState('')
   const [web, setWeb] = useState('')
   const [taxPct, setTaxPct] = useState(2)
-  const [devBuy, setDevBuy] = useState(1)
+  const [devBuy, setDevBuy] = useState('1')
   const [desc, setDesc] = useState('')
   const [agentMsg, setAgentMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [addr, setAddr] = useState('')
@@ -31,7 +39,17 @@ export function Create({ lang, pro }: { lang: Lang; pro: boolean }) {
   }, [deployed])
 
   const taxBps = Math.round(taxPct * 100)
-  const devUgnot = BigInt(Math.round(devBuy * 1e6))
+  // Cap: one buy may not overfill the demo-v1 curve (≈ 202.02 GNOT at 0% tax, 212.77 at 5%).
+  const maxFirstBuy = useMemo(() => grossToFill(DEMO_V1, BigInt(taxBps)), [taxBps])
+  const parsed = useMemo(() => parseCreateForm(
+    {
+      name, symbol, description: tokenDesc, x, telegram: tg, website: web, taxPct, firstBuy: devBuy,
+      imageUrl: img.s === 'done' ? img.url : '', imageSha256: img.s === 'done' ? img.sha256 : '',
+    },
+    { maxFirstBuyUgnot: maxFirstBuy, firstBuyPct: (g, bps) => firstBuyPct(DEMO_V1, g, bps) },
+  ), [name, symbol, tokenDesc, x, tg, web, taxPct, devBuy, img, maxFirstBuy])
+  const v = parsed.values
+  const devUgnot = v.devBuyUgnot
   const preview = useMemo(() => {
     if (devUgnot <= 0n) return null
     const s = feeSplit(devUgnot, BigInt(taxBps))
@@ -44,9 +62,59 @@ export function Create({ lang, pro }: { lang: Lang; pro: boolean }) {
   }, [devUgnot, taxBps])
 
   const calls = launchCalls(launchpadPath, lpAddr || '<launchpad-realm-address>', {
-    name, symbol: symbol.toUpperCase(), image, x, telegram: tg, website: web, taxBps, devBuyUgnot: devUgnot, demo: true,
+    name: v.name, symbol: v.symbol, image: v.imageUrl, x: v.x, telegram: v.telegram, website: v.website,
+    taxBps: v.taxBps, devBuyUgnot: devUgnot, demo: true,
   })
-  const valid = name.trim().length > 0 && name.length <= 40 && SYMBOL_RE.test(symbol) && taxBps >= 0 && taxBps <= 500
+  // tokenmeta/v1: description + image hash, last message of the same tx (creator-only, once).
+  if (TAPSTER.tokenmeta && (v.description || v.imageSha256)) {
+    calls.push({ pkg: TAPSTER.tokenmeta, func: 'SetMeta', args: [v.symbol, v.description, v.imageSha256] })
+  }
+  const imgBusy = img.s === 'busy'
+  const valid = parsed.ok && !imgBusy && img.s !== 'error'
+  const [submitTried, setSubmitTried] = useState(false)
+  const err = (f: Field) => (touched[f] || submitTried) && parsed.errors[f]
+  const touch = (f: Field) => setTouched((o) => (o[f] ? o : { ...o, [f]: true }))
+  const missing = FIELD_ORDER.filter((f) => parsed.errors[f]).map((f) => FIELD_LABEL[f][lang])
+
+  const imgAbort = useRef<AbortController | null>(null)
+  async function pickImage(file: File | undefined) {
+    if (!file) return
+    imgAbort.current?.abort()
+    const ac = new AbortController()
+    imgAbort.current = ac
+    setImg({ s: 'busy' })
+    let p: Processed | undefined
+    try {
+      p = await processImage(file)
+      if (ac.signal.aborted) return
+      setImg({ s: 'busy', preview: p.previewUrl })
+      const u = await uploadImage(p, ac.signal)
+      if (ac.signal.aborted) return
+      setImg({ s: 'done', preview: p.previewUrl, url: u.url, sha256: u.sha256, bytes: u.bytes, gif: p.gifFirstFrame })
+    } catch (e) {
+      if (ac.signal.aborted) return
+      const msg = e instanceof ImageError ? e.msg : { vi: 'Không xử lý được ảnh.', en: 'Could not process the image.' }
+      setImg({ s: 'error', preview: p?.previewUrl, msg, processed: p })
+    }
+  }
+  async function retryUpload() {
+    if (img.s !== 'error' || !img.processed) return
+    const p = img.processed
+    const ac = new AbortController()
+    imgAbort.current = ac
+    setImg({ s: 'busy', preview: p.previewUrl })
+    try {
+      const u = await uploadImage(p, ac.signal)
+      if (!ac.signal.aborted) setImg({ s: 'done', preview: p.previewUrl, url: u.url, sha256: u.sha256, bytes: u.bytes, gif: p.gifFirstFrame })
+    } catch (e) {
+      if (!ac.signal.aborted) setImg({ s: 'error', preview: p.previewUrl, msg: e instanceof ImageError ? e.msg : { vi: 'Tải ảnh lên không được.', en: 'Upload failed.' }, processed: p })
+    }
+  }
+  function removeImage() {
+    imgAbort.current?.abort()
+    setImg({ s: 'none' })
+  }
+  useEffect(() => () => imgAbort.current?.abort(), [])
 
   const [thinking, setThinking] = useState(false)
 
@@ -102,6 +170,8 @@ export function Create({ lang, pro }: { lang: Lang; pro: boolean }) {
   }
 
   async function launch() {
+    setSubmitTried(true)
+    if (!valid) return
     setTx(null)
     try {
       const a = addr || (await connect()).address
@@ -151,18 +221,57 @@ export function Create({ lang, pro }: { lang: Lang; pro: boolean }) {
           {(showAll || step === 0) && (
             <fieldset>
               <legend className="sr-only">{steps[0]}</legend>
-              <label>{t(lang, 'name')}<input value={name} maxLength={40} onChange={(e) => setName(e.target.value)} /></label>
-              <label>{t(lang, 'symbol')}<input value={symbol} maxLength={10} onChange={(e) => setSymbol(e.target.value.toUpperCase())} /></label>
-              {symbol && !SYMBOL_RE.test(symbol) && (
-                <p className="status error">{lang === 'vi' ? '2–10 chữ/số, bắt đầu bằng chữ.' : '2–10 letters/digits, starting with a letter.'}</p>
-              )}
+              <div className="imgpick">
+                <span className="lbl">{lang === 'vi' ? 'Ảnh token (tuỳ chọn)' : 'Token image (optional)'}</span>
+                <div className="imgrow">
+                  <div className="imgbox" aria-hidden="true">
+                    {'preview' in img && img.preview ? <img src={img.preview} alt="" /> : <span>+</span>}
+                  </div>
+                  <div className="imgctl">
+                    <input id="imgfile" type="file" accept={ACCEPT} disabled={imgBusy}
+                      onChange={(e) => { pickImage(e.target.files?.[0]); e.target.value = '' }} />
+                    <p className="hint">{lang === 'vi'
+                      ? 'PNG, JPG, WebP, GIF ≤ 5 MB. Ảnh được cắt vuông 512×512, xoá EXIF, lưu kèm mã SHA-256.'
+                      : 'PNG, JPG, WebP, GIF ≤ 5 MB. Cropped square to 512×512, EXIF removed, stored with its SHA-256.'}</p>
+                    {imgBusy && <p className="hint" role="status">{lang === 'vi' ? 'Đang xử lý và tải lên…' : 'Processing and uploading…'}</p>}
+                    {img.s === 'done' && (
+                      <p className="hint" role="status">
+                        ✓ {Math.round(img.bytes / 1024)} KB · <code title={img.sha256}>{img.sha256.slice(0, 12)}…</code>
+                        {img.gif && (lang === 'vi' ? ' · GIF chỉ giữ khung đầu.' : ' · GIF keeps its first frame only.')}
+                      </p>
+                    )}
+                    {img.s === 'error' && (
+                      <p className="status error" role="alert">{img.msg[lang]}{' '}
+                        {img.processed && <button type="button" className="btn ghost" onClick={retryUpload}>{lang === 'vi' ? 'Thử lại' : 'Retry'}</button>}
+                      </p>
+                    )}
+                    {img.s !== 'none' && <button type="button" className="btn ghost" onClick={removeImage}>{lang === 'vi' ? 'Bỏ ảnh' : 'Remove image'}</button>}
+                  </div>
+                </div>
+              </div>
+              <label>{t(lang, 'name')} <span className="count">{byteLen(name.trim())}/{UI_NAME_MAX} byte</span>
+                <input value={name} onChange={(e) => setName(e.target.value)} onBlur={() => touch('name')} aria-invalid={!!err('name')} />
+              </label>
+              {err('name') && <p className="status error">{parsed.errors.name![lang]}</p>}
+              <label>{t(lang, 'symbol')}<input value={symbol} maxLength={10} onChange={(e) => setSymbol(e.target.value.toUpperCase())} onBlur={() => touch('symbol')} aria-invalid={!!err('symbol')} /></label>
+              {err('symbol') && <p className="status error">{parsed.errors.symbol![lang]}</p>}
               <p className="hint">{t(lang, 'supplyFixed')}</p>
-              <label>{t(lang, 'image')}<input value={image} onChange={(e) => setImage(e.target.value)} placeholder="https://" /></label>
+              <label>{lang === 'vi' ? 'Mô tả (tuỳ chọn)' : 'Description (optional)'} <span className="count">{cpLen(tokenDesc.trim())}/{DESC_MAX_CP}</span>
+                <textarea rows={2} value={tokenDesc} onChange={(e) => setTokenDesc(e.target.value)} onBlur={() => touch('description')} aria-invalid={!!err('description')}
+                  placeholder={lang === 'vi' ? 'Một dòng, không link' : 'One line, no links'} />
+              </label>
+              {err('description') && <p className="status error">{parsed.errors.description![lang]}</p>}
+              {tokenDesc.trim() && !TAPSTER.tokenmeta && (
+                <p className="hint">{lang === 'vi' ? 'tokenmeta/v1 chưa triển khai: mô tả sẽ chưa được ghi lên chuỗi.' : 'tokenmeta/v1 is not deployed yet: the description will not be stored on chain.'}</p>
+              )}
               {showAll && (
                 <>
-                  <label>X<input value={x} onChange={(e) => setX(e.target.value)} placeholder="https://x.com/…" /></label>
-                  <label>Telegram<input value={tg} onChange={(e) => setTg(e.target.value)} placeholder="https://t.me/…" /></label>
-                  <label>Website<input value={web} onChange={(e) => setWeb(e.target.value)} placeholder="https://" /></label>
+                  <label>X<input value={x} onChange={(e) => setX(e.target.value)} onBlur={() => touch('x')} placeholder="@handle / https://x.com/…" /></label>
+                  {err('x') && <p className="status error">{parsed.errors.x![lang]}</p>}
+                  <label>Telegram<input value={tg} onChange={(e) => setTg(e.target.value)} onBlur={() => touch('telegram')} placeholder="https://t.me/…" /></label>
+                  {err('telegram') && <p className="status error">{parsed.errors.telegram![lang]}</p>}
+                  <label>Website<input value={web} onChange={(e) => setWeb(e.target.value)} onBlur={() => touch('website')} placeholder="https://" /></label>
+                  {err('website') && <p className="status error">{parsed.errors.website![lang]}</p>}
                 </>
               )}
             </fieldset>
@@ -177,18 +286,27 @@ export function Create({ lang, pro }: { lang: Lang; pro: boolean }) {
               <p className="hint">{t(lang, 'taxHelp')} {lang === 'vi' ? 'Tổng' : 'Total'}: {((taxBps + 100) / 100).toFixed(2)}%.</p>
               <label>
                 {t(lang, 'devBuy')}
-                <input type="number" min={0} step={0.1} value={devBuy} onChange={(e) => setDevBuy(Math.max(0, Number(e.target.value)))} />
+                <input inputMode="decimal" value={devBuy} onChange={(e) => setDevBuy(e.target.value)} onBlur={() => touch('firstBuy')} aria-invalid={!!err('firstBuy')} />
               </label>
               <p className="hint">
                 {t(lang, 'devBuyHelp')}
                 {preview && <> ≈ {fmt(preview.tokens, 0)} token ({preview.pct}%).</>}
+                {' '}{lang === 'vi' ? 'Tối đa' : 'Max'} {fmtGnot(maxFirstBuy)} GNOT
+                {' '}<button type="button" className="btn ghost" onClick={() => setDevBuy(fmtGnot(maxFirstBuy, 6).replace(/,/g, ''))}>Max</button>
               </p>
+              {err('firstBuy') && <p className="status error">{parsed.errors.firstBuy![lang]}</p>}
+              {!parsed.errors.firstBuy && parsed.warnings.firstBuy && <p className="status warn">{parsed.warnings.firstBuy[lang]}</p>}
             </fieldset>
           )}
           {(showAll || step === 2) && (
             <div className="sign">
               {!deployed && <p className="note">{t(lang, 'notDeployed')}</p>}
-              <button className="btn primary" disabled={!valid || !deployed} onClick={launch}>{t(lang, 'launchBtn')}</button>
+              <button className="btn primary" disabled={!deployed || imgBusy} onClick={launch}>
+                {pro ? (lang === 'vi' ? 'Ra mắt token' : 'Launch token') : t(lang, 'launchBtn')}
+              </button>
+              {submitTried && missing.length > 0 && (
+                <p className="status error" role="alert">{lang === 'vi' ? 'Thiếu / sai' : 'Missing / wrong'}: {missing.join(', ')}</p>
+              )}
               {!hasAdena() && <p className="hint">{t(lang, 'noAdena')}</p>}
               <p className="hint">
                 <a href={ONYX.faucet} target="_blank" rel="noreferrer">{t(lang, 'faucet')}</a>
@@ -205,7 +323,8 @@ export function Create({ lang, pro }: { lang: Lang; pro: boolean }) {
             <div className="nav-steps">
               {step > 0 && <button className="btn ghost" onClick={() => setStep(step - 1)}>{t(lang, 'back')}</button>}
               {step < 2 && (
-                <button className="btn" onClick={() => setStep(step + 1)} disabled={step === 0 && !(name.trim() && SYMBOL_RE.test(symbol))}>
+                <button className="btn" onClick={() => setStep(step + 1)}
+                  disabled={(step === 0 && !!(parsed.errors.name || parsed.errors.symbol || parsed.errors.description || imgBusy)) || (step === 1 && !!(parsed.errors.tax || parsed.errors.firstBuy))}>
                   {t(lang, 'next')}
                 </button>
               )}

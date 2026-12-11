@@ -197,3 +197,13 @@ footer { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wr
   .glass3d { width: 170px; height: 230px; }
 }
 .fix { font-size: 0.88em; margin-top: 0.2rem; padding-left: 0.6rem; border-left: 3px solid var(--amber); }
+
+/* D28: token image picker + field counters */
+.imgpick .lbl { font-weight: 500; display: block; margin-bottom: 0.3rem; }
+.imgrow { display: flex; gap: 1rem; align-items: flex-start; }
+.imgbox { width: 96px; height: 96px; flex: none; border: 1px dashed var(--muted); border-radius: 12px; overflow: hidden; display: grid; place-items: center; color: var(--muted); font-size: 1.6rem; }
+.imgbox img { width: 100%; height: 100%; object-fit: cover; }
+.imgctl { display: grid; gap: 0.4rem; min-width: 0; }
+.form .count { color: var(--muted); font-size: 0.8rem; font-weight: 400; justify-self: end; }
+.form textarea { font: inherit; resize: vertical; }
+.status.warn { color: var(--warn, #b26a00); }

@@ -1,3 +1,4 @@
+// Relative imports end in .js: on the Node.js runtime the function is ESM and is not bundled.
 // POST /api/upload-image — stores a token image on Vercel Blob (D28).
 //
 // The browser already cropped and re-encoded the picture (512×512 WebP, or PNG).
@@ -8,8 +9,8 @@
 // No file name or path is taken from the client.
 
 import { put } from '@vercel/blob'
-import { clientIp, hit, intEnv } from './_ratelimit'
-import { imageSize } from './_imagesize'
+import { clientIp, hit, intEnv } from './_ratelimit.js'
+import { imageSize } from './_imagesize.js'
 
 const TYPES: Record<string, 'webp' | 'png'> = { 'image/webp': 'webp', 'image/png': 'png' }
 

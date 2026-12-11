@@ -31,9 +31,9 @@ describe('B23: agent output goes through the form rules', () => {
 })
 
 describe('B04: RPC fallback', () => {
-  it('fails over on network errors and 5xx, not on timeouts or query errors', () => {
+  it('fails over on network errors, 5xx and timeouts, not on query errors', () => {
     expect(shouldFailover(new TypeError('Failed to fetch'))).toBe(true)
-    expect(shouldFailover(new TimeoutError(12_000))).toBe(false)
+    expect(shouldFailover(new TimeoutError(6_000))).toBe(true)
     expect(shouldFailover(new Error('query error'))).toBe(false)
   })
 })

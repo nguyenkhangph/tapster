@@ -1,7 +1,7 @@
 // Minimal read-only client for a Gno.land node (Tendermint JSON-RPC abci_query).
 // Used from the browser; nothing here signs or sends transactions.
 // Every request has a timeout (B04): see lib/net.ts.
-import { RPC_TIMEOUT_MS, fetchWithTimeout } from './net'
+import { RPC_TIMEOUT_MS, fetchWithTimeout, isTimeout } from './net'
 
 export const ONYX = {
   chainId: 'onyx-1',
@@ -55,22 +55,27 @@ async function abciOnce(rpc: string, path: string, data: string, o: QueryOpts): 
 /** RPC that answered last; after the main RPC fails we stay on the fallback for this page load. */
 let activeRpc = ONYX.rpc
 
-/** Should this error move us to the other RPC? 5xx and network errors yes; timeouts and query errors no. */
+/** Should this error move us to the other RPC? 5xx, network errors and timeouts yes; query errors no
+ * (on 11–12/12 the main RPC answered /status but hung on abci_query). */
 export function shouldFailover(e: unknown): boolean {
   if (e instanceof RpcHttpError) return e.status >= 500
   const n = (e as Error)?.name
-  return e instanceof TypeError || n === 'TypeError'
+  return e instanceof TypeError || n === 'TypeError' || isTimeout(e)
 }
 
+/** One query, at most RPC_TIMEOUT_MS (12 s) in total: half for the RPC in use, the rest for the other. */
 export async function abciQuery(path: string, data: string, o: QueryOpts = {}): Promise<string> {
-  if (o.rpc) return abciOnce(o.rpc, path, data, o)
+  const total = o.timeoutMs ?? RPC_TIMEOUT_MS
+  if (o.rpc) return abciOnce(o.rpc, path, data, { ...o, timeoutMs: total })
   const first = activeRpc
+  const other = first === ONYX.rpc ? ONYX.rpcFallback : ONYX.rpc
+  const started = Date.now()
   try {
-    return await abciOnce(first, path, data, o)
+    return await abciOnce(first, path, data, { ...o, timeoutMs: other && other !== first ? Math.round(total / 2) : total })
   } catch (e) {
-    const other = first === ONYX.rpc ? ONYX.rpcFallback : ONYX.rpc
     if (!other || other === first || !shouldFailover(e) || o.signal?.aborted) throw e
-    const out = await abciOnce(other, path, data, o)
+    const left = Math.max(1_000, total - (Date.now() - started))
+    const out = await abciOnce(other, path, data, { ...o, timeoutMs: left })
     activeRpc = other
     return out
   }
@@ -146,37 +151,8 @@ export async function freeSymbol(symbol: string): Promise<string | null> {
   return null
 }
 
-/** Flat list of the scalar values in a qeval result, in field order (strings unquoted). */
-export function qevalAtoms(out: string): string[] {
-  const re = /\(("(?:[^"\\]|\\.)*"|-?\d+|true|false)\s+[\w./]+\)/g
-  const atoms: string[] = []
-  for (const m of out.matchAll(re)) {
-    const v = m[1]
-    atoms.push(v.startsWith('"') ? (JSON.parse(v) as string) : v)
-  }
-  return atoms
-}
-
-/** launchpad v1–v3 GetInfo, read by field order of views.gno Info. */
-export type TokenInfo = {
-  symbol: string; name: string; imageURI: string; x: string; telegram: string; website: string
-  creator: string; curveVersion: string; isDemo: boolean; sold: bigint; soldOnCurve: bigint; reserve: bigint
-  feePot: bigint; creatorTaxBps: number; taxLocked: boolean; status: string; progressBps: number
-  trades: number; holders: number
-}
-
-export function parseInfo(out: string): TokenInfo | null {
-  const a = qevalAtoms(out)
-  if (a.length < 21) return null
-  const status = a[16]
-  if (status !== 'bonding' && status !== 'graduated') return null
-  return {
-    symbol: a[0], name: a[1], imageURI: a[2], x: a[3], telegram: a[4], website: a[5], creator: a[6],
-    curveVersion: a[7], isDemo: a[8] === 'true', sold: BigInt(a[9]), soldOnCurve: BigInt(a[10]), reserve: BigInt(a[11]),
-    feePot: BigInt(a[12]), creatorTaxBps: Number(a[14]), taxLocked: a[15] === 'true', status,
-    progressBps: Number(a[18]), trades: Number(a[19]), holders: Number(a[20]),
-  }
-}
+export { parseInfo, qevalAtoms, type TokenInfo } from './qeval'
+import { parseInfo, type TokenInfo } from './qeval'
 
 export async function getInfo(realm: string, symbol: string, o: QueryOpts = {}): Promise<TokenInfo | null> {
   try {

@@ -1,5 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { About } from './components/About'
+import { Board } from './components/Board'
 import { Create } from './components/Create'
 import { Curve } from './components/Curve'
 import { Deploy } from './components/Deploy'
@@ -11,11 +12,11 @@ import { reducedMotion, webglOK } from './three/support'
 const Bubbles = lazy(() => import('./three/Bubbles'))
 const bg3D = typeof window !== 'undefined' && webglOK() && !reducedMotion()
 
-type Route = { page: 'scan' | 'create' | 'curve' | 'about' | 'deploy'; arg?: string }
+type Route = { page: 'scan' | 'board' | 'create' | 'curve' | 'about' | 'deploy'; arg?: string }
 
 function parse(hash: string): Route {
   const [, page, ...rest] = hash.replace(/^#/, '').split('/')
-  if (page === 'create' || page === 'curve' || page === 'about' || page === 'deploy') return { page }
+  if (page === 'board' || page === 'create' || page === 'curve' || page === 'about' || page === 'deploy') return { page }
   return { page: 'scan', arg: rest.join('/') || undefined }
 }
 
@@ -59,6 +60,7 @@ export default function App() {
 
   const nav: [Route['page'], string][] = [
     ['scan', t(lang, 'navScan')],
+    ['board', 'Board'],
     ['create', t(lang, 'navCreate')],
     ['curve', t(lang, 'navCurve')],
     ['about', t(lang, 'navAbout')],
@@ -114,6 +116,7 @@ export default function App() {
       {err && <p className="status error banner" role="alert">{err}</p>}
       <main>
         {route.page === 'scan' && <Scanner lang={lang} pro={pro} initial={route.arg} />}
+        {route.page === 'board' && <Board lang={lang} pro={pro} />}
         {route.page === 'create' && <Create lang={lang} pro={pro} />}
         {route.page === 'curve' && <Curve lang={lang} pro={pro} />}
         {route.page === 'about' && <About lang={lang} />}

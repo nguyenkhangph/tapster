@@ -1,0 +1,188 @@
+// Token board (D29): pure data rules shared by /api/board and the #/board page.
+//
+// Bonding progress is the bonding fund over the fund when full:
+//   progress = Info.Reserve / RealReserve(params, SoldOnCurve)
+// (200 GNOT on demo-v1, ≈ 219,124 GNOT on mainnet-v1). Info.ProgressBps is the share of
+// tokens sold, a different number (CAT/TAPX2/MCAT: 1.8% sold but ≈ 0.48% of the fund).
+import { DEMO_V1, MAINNET_V1, realReserve, type CurveParams } from './curve'
+import type { TokenInfo } from './qeval'
+
+export const CURVES: Record<string, CurveParams> = { 'demo-v1': DEMO_V1, 'mainnet-v1': MAINNET_V1 }
+export const fullFund = (curveVersion: string) => realReserve(CURVES[curveVersion] ?? DEMO_V1, (CURVES[curveVersion] ?? DEMO_V1).soldOnCurve)
+
+/** Bonding progress in basis points of the full fund (0–10000). */
+export function fundProgressBps(reserve: bigint, curveVersion: string, status: string): number {
+  if (status === 'graduated' || status === 'full') return 10_000
+  const full = fullFund(curveVersion)
+  if (full <= 0n) return 0
+  const bps = Number((reserve * 10_000n) / full)
+  return Math.max(0, Math.min(10_000, bps))
+}
+
+export type Trade = { t: number; side: 'buy' | 'sell'; gross: string; tokens: string; height: number }
+
+/** One row of the board, as /api/board returns it (bigints as decimal strings). */
+export type BoardToken = {
+  key: string // realm.SYMBOL
+  realm: string
+  version: string // v1 | v2 | v3
+  symbol: string
+  name: string
+  imageURI: string
+  creator: string
+  curveVersion: string
+  status: string // bonding | full | graduated
+  fdv: string // ugnot
+  reserve: string // ugnot
+  fullFund: string // ugnot
+  progressBps: number // fund-based
+  holders: number
+  trades: number
+  feePot: string
+  creatorTaxBps: number
+  score: number | null
+  label: string | null // on-chain score.Result.Label
+  poolPath: string
+  graduatedHeight: number
+  // from the indexer (null when it is down)
+  createdAt: number | null // unix ms
+  lastTradeAt: number | null
+  volume24h: string | null // ugnot gross
+  volumeAll: string | null
+  trades24h: number | null
+  spark: number[] | null // price per trade (ugnot per whole token), oldest → newest
+}
+
+export type BoardData = {
+  updatedAt: number
+  indexer: boolean
+  rpc: string
+  tokens: BoardToken[]
+  errors: string[]
+}
+
+export type TabId = 'mcap' | 'volume' | 'new' | 'active' | 'near' | 'live'
+export const TABS: TabId[] = ['mcap', 'volume', 'new', 'active', 'near', 'live']
+/** Tabs that need block times from the indexer: hidden when it is down. */
+export const TIME_TABS: TabId[] = ['volume', 'new', 'active']
+
+export const DAY_MS = 86_400_000
+const big = (s: string | null | undefined) => BigInt(s || '0')
+const cmpBig = (a: bigint, b: bigint) => (a > b ? -1 : a < b ? 1 : 0)
+export const onCurve = (t: BoardToken) => t.status !== 'graduated'
+
+export type View = { tab: TabId; window24h: boolean; verifiedOnly: boolean; query: string; now: number }
+
+/** Rows for a tab, filtered and sorted exactly as the tab table says. */
+export function tabRows(tokens: BoardToken[], v: View): BoardToken[] {
+  const q = v.query.trim().toLowerCase()
+  let rows = tokens.filter((t) => (!v.verifiedOnly || t.label === 'VERIFIED')
+    && (!q || t.symbol.toLowerCase().includes(q) || t.name.toLowerCase().includes(q)))
+  switch (v.tab) {
+    case 'mcap':
+      return rows.sort((a, b) => cmpBig(big(a.fdv), big(b.fdv)))
+    case 'volume':
+      return rows.sort((a, b) => cmpBig(big(v.window24h ? a.volume24h : a.volumeAll), big(v.window24h ? b.volume24h : b.volumeAll)))
+    case 'new':
+      rows = rows.filter((t) => onCurve(t) && t.createdAt != null && v.now - t.createdAt < DAY_MS)
+      return rows.sort((a, b) => (b.createdAt ?? 0) - (a.createdAt ?? 0))
+    case 'active':
+      rows = rows.filter((t) => onCurve(t) && (t.lastTradeAt != null ? v.now - t.lastTradeAt < DAY_MS : t.trades >= 1))
+      return rows.sort((a, b) => (b.lastTradeAt ?? 0) - (a.lastTradeAt ?? 0))
+    case 'near':
+      rows = rows.filter((t) => onCurve(t) && t.progressBps >= 5_000)
+      return rows.sort((a, b) => b.progressBps - a.progressBps)
+    case 'live':
+      rows = rows.filter((t) => t.status === 'graduated')
+      return rows.sort((a, b) => b.graduatedHeight - a.graduatedHeight)
+  }
+}
+
+/** Trending strip: by 24h volume, only tokens that traded; hidden under 2 tokens. */
+export function trending(tokens: BoardToken[], max = 6): BoardToken[] {
+  const r = tokens.filter((t) => big(t.volume24h) > 0n).sort((a, b) => cmpBig(big(a.volume24h), big(b.volume24h))).slice(0, max)
+  return r.length >= 2 ? r : []
+}
+
+/** Symbols that exist on more than one launchpad version get "(v2)" next to them. */
+export function duplicateSymbols(tokens: BoardToken[]): Set<string> {
+  const seen = new Map<string, number>()
+  for (const t of tokens) seen.set(t.symbol, (seen.get(t.symbol) ?? 0) + 1)
+  return new Set([...seen].filter(([, n]) => n > 1).map(([s]) => s))
+}
+
+// ---- indexer events → per-token stats -------------------------------------------
+
+export type RawEvent = { type: string; pkg: string; attrs: Record<string, string>; height: number }
+
+export type Stats = Pick<BoardToken, 'createdAt' | 'lastTradeAt' | 'volume24h' | 'volumeAll' | 'trades24h' | 'spark'> & { tradesList: Trade[] }
+
+const TOKEN_UNIT = 1_000_000n // token decimals = 6
+
+/** Folds Launch/Buy/Sell events (any order) into stats per realm.SYMBOL. */
+export function foldEvents(events: RawEvent[], heightTime: Map<number, number>, now: number): Map<string, Stats> {
+  const out = new Map<string, Stats>()
+  const get = (k: string) => {
+    let s = out.get(k)
+    if (!s) {
+      s = { createdAt: null, lastTradeAt: null, volume24h: '0', volumeAll: '0', trades24h: 0, spark: [], tradesList: [] }
+      out.set(k, s)
+    }
+    return s
+  }
+  const sorted = [...events].sort((a, b) => a.height - b.height)
+  for (const e of sorted) {
+    const sym = e.attrs.symbol
+    if (!sym) continue
+    const k = `${e.pkg}.${sym}`
+    const s = get(k)
+    const t = heightTime.get(e.height) ?? null
+    if (e.type === 'Launch') {
+      if (t != null) s.createdAt = t
+      continue
+    }
+    if (e.type !== 'Buy' && e.type !== 'Sell') continue
+    const gross = BigInt(e.attrs.gross || '0')
+    const tokens = BigInt(e.attrs.tokens || '0')
+    s.volumeAll = (BigInt(s.volumeAll!) + gross).toString()
+    if (t != null) {
+      s.lastTradeAt = Math.max(s.lastTradeAt ?? 0, t)
+      if (now - t < DAY_MS) {
+        s.volume24h = (BigInt(s.volume24h!) + gross).toString()
+        s.trades24h = (s.trades24h ?? 0) + 1
+      }
+    }
+    if (tokens > 0n) s.spark!.push(Number((gross * TOKEN_UNIT * 1_000_000n) / tokens) / 1e6)
+    s.tradesList.push({ t: t ?? 0, side: e.type === 'Buy' ? 'buy' : 'sell', gross: gross.toString(), tokens: tokens.toString(), height: e.height })
+  }
+  for (const s of out.values()) s.spark = s.spark!.slice(-30)
+  return out
+}
+
+/** Builds a board row from chain data (+ indexer stats when available). */
+export function toRow(realm: string, info: TokenInfo, extra: {
+  score: { score: number; label: string } | null
+  poolPath?: string
+  graduatedHeight?: number
+  stats?: Stats | null
+}): BoardToken {
+  const version = realm.match(/\/(v\d+)$/)?.[1] ?? ''
+  const st = extra.stats
+  return {
+    key: `${realm}.${info.symbol}`,
+    realm, version,
+    symbol: info.symbol, name: info.name, imageURI: info.imageURI, creator: info.creator,
+    curveVersion: info.curveVersion, status: info.status,
+    fdv: info.fdv.toString(), reserve: info.reserve.toString(), fullFund: fullFund(info.curveVersion).toString(),
+    progressBps: fundProgressBps(info.reserve, info.curveVersion, info.status),
+    holders: info.holders, trades: info.trades, feePot: info.feePot.toString(), creatorTaxBps: info.creatorTaxBps,
+    score: extra.score?.score ?? null, label: extra.score?.label ?? null,
+    poolPath: extra.poolPath ?? '', graduatedHeight: extra.graduatedHeight ?? 0,
+    createdAt: st ? st.createdAt : null,
+    lastTradeAt: st ? st.lastTradeAt : null,
+    volume24h: st ? st.volume24h : null,
+    volumeAll: st ? st.volumeAll : null,
+    trades24h: st ? st.trades24h : null,
+    spark: st ? st.spark : null,
+  }
+}

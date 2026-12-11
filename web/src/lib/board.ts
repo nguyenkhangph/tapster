@@ -53,6 +53,15 @@ export type BoardToken = {
   spark: number[] | null // price per trade (ugnot per whole token), oldest → newest
 }
 
+/** /api/board?token=v3.MCAT: one row plus its trades and graduation record. */
+export type TokenDetail = {
+  updatedAt: number
+  indexer: boolean
+  token: BoardToken
+  trades: Trade[] | null // oldest → newest
+  graduation: import('./qeval').Graduation | null
+}
+
 export type BoardData = {
   updatedAt: number
   indexer: boolean

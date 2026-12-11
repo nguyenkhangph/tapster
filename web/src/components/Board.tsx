@@ -3,7 +3,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { t, type Lang } from '../i18n'
 import { TABS, TIME_TABS, duplicateSymbols, tabRows, trending, type BoardData, type BoardToken, type TabId } from '../lib/board'
 import { fmt } from '../lib/curve'
-import { gnowebLink } from '../lib/gno'
 import { isSafeImageUrl } from '../lib/image'
 import { RPC_TIMEOUT_MS, fetchWithTimeout, isTimeout } from '../lib/net'
 import { viNum } from '../lib/tokenmeta'
@@ -140,7 +139,7 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
 
   const label = (tk: BoardToken) => `${tk.name}`
   const sym = (tk: BoardToken) => `$${tk.symbol}${dup.has(tk.symbol) ? ` (${tk.version})` : ''}`
-  const tokenLink = (tk: BoardToken) => gnowebLink(tk.realm, `token/${tk.symbol}`)
+  const tokenLink = (tk: BoardToken) => `#/token/${tk.version}/${tk.symbol}`
   const updated = data ? new Date(data.updatedAt).toLocaleTimeString(vi ? 'vi-VN' : 'en-US', { hour: '2-digit', minute: '2-digit' }) : ''
 
   return (
@@ -156,7 +155,7 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
           <ul>
             {trend.map((tk) => (
               <li key={tk.key}>
-                <a href={tokenLink(tk)} target="_blank" rel="noreferrer">
+                <a href={tokenLink(tk)}>
                   <TokenPic tk={tk} size={28} /> <strong>{sym(tk)}</strong> <span className="muted">{gnot(tk.volume24h, lang, 0)}</span>
                 </a>
               </li>
@@ -214,7 +213,7 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
         <ul className={grid ? 'board-grid' : 'board-list'}>
           {rows.map((tk) => (
             <li key={tk.key} className="board-row">
-              <a className="br-main" href={tokenLink(tk)} target="_blank" rel="noreferrer">
+              <a className="br-main" href={tokenLink(tk)}>
                 <TokenPic tk={tk} size={grid ? 56 : 40} />
                 <span className="br-id">
                   <strong className="br-name">{label(tk)}</strong>

@@ -152,7 +152,7 @@ export async function freeSymbol(symbol: string): Promise<string | null> {
 }
 
 export { parseInfo, qevalAtoms, type TokenInfo } from './qeval'
-import { parseInfo, type TokenInfo } from './qeval'
+import { parseInfo, parseInts, type TokenInfo } from './qeval'
 
 export async function getInfo(realm: string, symbol: string, o: QueryOpts = {}): Promise<TokenInfo | null> {
   try {
@@ -160,4 +160,31 @@ export async function getInfo(realm: string, symbol: string, o: QueryOpts = {}):
   } catch {
     return null
   }
+}
+
+// ---- trading reads (token page) ------------------------------------------------
+
+const sym = (s: string) => s.replace(/[^A-Za-z0-9]/g, '')
+const addrOk = (a: string) => (/^g1[0-9a-z]{38}$/.test(a) ? a : '')
+
+/** QuoteBuy → tokens out and the gross actually charged (less than asked when the buy fills the curve). */
+export async function quoteBuy(realm: string, symbol: string, buyer: string, grossUgnot: bigint) {
+  const [tokens = 0n, gross = 0n] = parseInts(await qeval(realm, `QuoteBuy("${sym(symbol)}", address("${addrOk(buyer) || 'g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5'}"), ${grossUgnot})`))
+  return { tokens, gross }
+}
+/** QuoteSell → net WUGNOT to the seller. */
+export async function quoteSell(realm: string, symbol: string, tokenUnits: bigint) {
+  return parseInts(await qeval(realm, `QuoteSell("${sym(symbol)}", ${tokenUnits})`))[0] ?? 0n
+}
+export async function tokenBalance(realm: string, symbol: string, owner: string) {
+  if (!addrOk(owner)) return 0n
+  return parseInts(await qeval(realm, `BalanceOf("${sym(symbol)}", address("${owner}"))`))[0] ?? 0n
+}
+/** Spendable ugnot of an account (auth/accounts). */
+export async function gnotBalance(owner: string): Promise<bigint> {
+  if (!addrOk(owner)) return 0n
+  const out = await abciQuery(`auth/accounts/${owner}`, '')
+  const m = out.match(/"coins"\s*:\s*"([^"]*)"/)
+  const c = m?.[1].match(/(\d+)ugnot/)
+  return c ? BigInt(c[1]) : 0n
 }

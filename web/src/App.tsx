@@ -1,6 +1,7 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { About } from './components/About'
 import { Board } from './components/Board'
+import { TokenPage } from './components/TokenPage'
 import { Create } from './components/Create'
 import { Curve } from './components/Curve'
 import { Deploy } from './components/Deploy'
@@ -12,10 +13,11 @@ import { reducedMotion, webglOK } from './three/support'
 const Bubbles = lazy(() => import('./three/Bubbles'))
 const bg3D = typeof window !== 'undefined' && webglOK() && !reducedMotion()
 
-type Route = { page: 'scan' | 'board' | 'create' | 'curve' | 'about' | 'deploy'; arg?: string }
+type Route = { page: 'scan' | 'board' | 'token' | 'create' | 'curve' | 'about' | 'deploy'; arg?: string }
 
 function parse(hash: string): Route {
   const [, page, ...rest] = hash.replace(/^#/, '').split('/')
+  if (page === 'token') return { page, arg: rest.join('/') }
   if (page === 'board' || page === 'create' || page === 'curve' || page === 'about' || page === 'deploy') return { page }
   return { page: 'scan', arg: rest.join('/') || undefined }
 }
@@ -83,7 +85,7 @@ export default function App() {
         </a>
         <nav aria-label="main">
           {nav.map(([p, label]) => (
-            <a key={p} href={`#/${p}`} aria-current={route.page === p ? 'page' : undefined}>{label}</a>
+            <a key={p} href={`#/${p}`} aria-current={route.page === p || (p === 'board' && route.page === 'token') ? 'page' : undefined}>{label}</a>
           ))}
         </nav>
         <div className="controls">
@@ -117,6 +119,7 @@ export default function App() {
       <main>
         {route.page === 'scan' && <Scanner lang={lang} pro={pro} initial={route.arg} />}
         {route.page === 'board' && <Board lang={lang} pro={pro} />}
+        {route.page === 'token' && <TokenPage key={route.arg} lang={lang} pro={pro} arg={route.arg} />}
         {route.page === 'create' && <Create lang={lang} pro={pro} />}
         {route.page === 'curve' && <Curve lang={lang} pro={pro} />}
         {route.page === 'about' && <About lang={lang} />}

@@ -46,9 +46,18 @@ export function parseScore(out: string): { score: number; label: string } | null
 }
 
 /** GraduationRecord (v2/v3), by field order. */
-export type Graduation = { done: boolean; poolPath: string; positionId: string; height: number }
+export type Graduation = {
+  done: boolean; poolPath: string; positionId: string; height: number
+  costTotal: string; fromFeePot: string; fromBondingFund: string; lpWugnot: string; lpTokensPaired: string; lpTokensBurned: string
+}
 export function parseGraduation(out: string): Graduation | null {
   const a = qevalAtoms(out)
   if (a.length < 11) return null
-  return { done: a[0] === 'true', poolPath: a[1], positionId: a[2], height: Number(a[10]) }
+  return {
+    done: a[0] === 'true', poolPath: a[1], positionId: a[2], height: Number(a[10]),
+    costTotal: a[3], fromFeePot: a[4], fromBondingFund: a[5], lpWugnot: a[6], lpTokensPaired: a[7], lpTokensBurned: a[8],
+  }
 }
+
+/** A tuple of ints, e.g. QuoteBuy → (tokensOut, grossCharged). */
+export const parseInts = (out: string): bigint[] => qevalAtoms(out).filter((x) => /^-?\d+$/.test(x)).map((x) => BigInt(x))

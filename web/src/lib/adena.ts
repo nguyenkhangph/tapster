@@ -104,3 +104,22 @@ export function gnokeyCommands(calls: Call[], key = 'mykey', chainId = 'onyx-1',
     )
     .join('\n\n')
 }
+
+/** Buy on the curve, one signature: wrap GNOT → approve the launchpad → Buy with a slippage floor. */
+export function buyCalls(realm: string, realmAddr: string, symbol: string, grossUgnot: bigint, minTokensOut: bigint): Call[] {
+  return [
+    { pkg: WUGNOT, func: 'Deposit', args: [], send: `${grossUgnot}ugnot` },
+    { pkg: WUGNOT, func: 'Approve', args: [realmAddr, grossUgnot.toString()] },
+    { pkg: realm, func: 'Buy', args: [symbol, grossUgnot.toString(), minTokensOut.toString()] },
+  ]
+}
+
+/** Sell back to the curve (tokens live in the launchpad ledger: no approve), then unwrap the WUGNOT received. */
+export function sellCalls(realm: string, symbol: string, tokenUnits: bigint, minWugnotOut: bigint): Call[] {
+  const calls: Call[] = [{ pkg: realm, func: 'Sell', args: [symbol, tokenUnits.toString(), minWugnotOut.toString()] }]
+  if (minWugnotOut > 0n) calls.push({ pkg: WUGNOT, func: 'Withdraw', args: [minWugnotOut.toString()] })
+  return calls
+}
+
+/** 1% slippage floor. */
+export const withSlippage = (x: bigint, bps = 100n) => (x * (10_000n - bps)) / 10_000n

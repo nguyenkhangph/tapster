@@ -7,8 +7,8 @@
 // time-based tabs are hidden on the page.
 // Cached at the edge for 45 s (stale-while-revalidate 5 min).
 
-import { foldEvents, toRow, type BoardData, type RawEvent, type Stats } from '../src/lib/board'
-import { parseGraduation, parseInfo, parseScore, parseSymbols } from '../src/lib/qeval'
+import { foldEvents, toRow, type BoardData, type RawEvent, type Stats, type TokenDetail } from '../src/lib/board'
+import { parseGraduation, parseInfo, parseScore, parseSymbols, type Graduation } from '../src/lib/qeval'
 
 const RPCS = [
   process.env.ONYX_RPC || 'https://rpc.onyx.testnets.gno.land:443',
@@ -116,7 +116,11 @@ export default async function handler(req: Request): Promise<Response> {
   const lp = process.env.TAPSTER_LAUNCHPAD || process.env.VITE_TAPSTER_LAUNCHPAD || ''
   if (!lp) return json({ error: 'launchpad not configured' }, 503, false)
   const base = lp.replace(/\/v\d+$/, '')
-  const realms = ['v1', 'v2', 'v3'].map((v) => `${base}/${v}`)
+  // ?token=v3.MCAT → one token, with its trades and graduation record.
+  const one = new URL(req.url).searchParams.get('token')
+  const m = one ? one.match(/^(v[123])\.([A-Z][A-Z0-9]{1,9})$/) : null
+  if (one && !m) return json({ error: 'token must look like v3.MCAT' }, 400, false)
+  const realms = m ? [`${base}/${m[1]}`] : ['v1', 'v2', 'v3'].map((v) => `${base}/${v}`)
   const now = Date.now()
   const errors: string[] = []
 
@@ -130,7 +134,7 @@ export default async function handler(req: Request): Promise<Response> {
   const lists: [string, string[]][] = []
   for (const realm of realms) {
     try {
-      lists.push([realm, parseSymbols(await qeval(realm, 'Symbols()'))])
+      lists.push([realm, m ? [m[2]] : parseSymbols(await qeval(realm, 'Symbols()'))])
     } catch (e) {
       errors.push(`${realm}: ${(e as Error).message}`)
     }
@@ -146,14 +150,15 @@ export default async function handler(req: Request): Promise<Response> {
         if (!info) return null
         let poolPath = ''
         let graduatedHeight = 0
+        let grad: Graduation | null = null
         if (info.status === 'graduated' && !realm.endsWith('/v1')) {
-          const g = parseGraduation(await qeval(realm, `GetGraduation("${sym}")`).catch(() => ''))
-          if (g?.done) {
-            poolPath = g.poolPath
-            graduatedHeight = g.height
+          grad = parseGraduation(await qeval(realm, `GetGraduation("${sym}")`).catch(() => ''))
+          if (grad?.done) {
+            poolPath = grad.poolPath
+            graduatedHeight = grad.height
           }
         }
-        return { realm, info, score: scoreRaw ? parseScore(scoreRaw) : null, poolPath, graduatedHeight }
+        return { realm, info, score: scoreRaw ? parseScore(scoreRaw) : null, poolPath, graduatedHeight, grad }
       } catch (e) {
         errors.push(`${realm}.${sym}: ${(e as Error).message}`)
         return null
@@ -167,6 +172,13 @@ export default async function handler(req: Request): Promise<Response> {
     stats: stats ? (stats.get(`${x.realm}.${x.info.symbol}`) ?? EMPTY) : null,
   }))
 
+  if (m) {
+    const x = perRealm.flat().find((y) => y != null)
+    if (!x || tokens.length === 0) return json({ error: errors.length ? 'chain unreachable' : 'token not found', errors }, errors.length ? 502 : 404, false)
+    const st = stats?.get(`${x.realm}.${x.info.symbol}`)
+    const detail: TokenDetail = { updatedAt: now, indexer: stats != null, token: tokens[0], trades: stats ? (st?.tradesList ?? []) : null, graduation: x.grad }
+    return json(detail)
+  }
   if (tokens.length === 0 && errors.length > 0) return json({ error: 'chain unreachable', errors }, 502, false)
   const body: BoardData = { updatedAt: now, indexer: stats != null, rpc: RPCS[rpcIdx], tokens, errors }
   return json(body)

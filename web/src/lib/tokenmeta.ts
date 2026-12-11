@@ -209,7 +209,7 @@ export function parseGnotAmount(text: string, maxUgnot?: bigint): R<bigint> {
   const [w, f = ''] = n.split('.')
   const ugnot = BigInt(w) * UGNOT + BigInt(f.padEnd(6, '0'))
   if (maxUgnot != null && ugnot > maxUgnot) {
-    return bad(`Tối đa ${fmtGnot(maxUgnot, 2)} GNOT để lấp đầy đường cong.`, `Max ${fmtGnot(maxUgnot, 2)} GNOT to fill the curve.`)
+    return bad(`Tối đa ${fmtGnot(maxUgnot, 2).replace(/[.,]/g, (c) => (c === '.' ? ',' : '.'))} GNOT để lấp đầy đường cong.`, `Max ${fmtGnot(maxUgnot, 2)} GNOT to fill the curve.`)
   }
   return ok(ugnot)
 }
@@ -319,3 +319,6 @@ export const FIELD_LABEL: Record<Field, Msg> = {
   tax: { vi: 'thuế', en: 'tax' },
   firstBuy: { vi: 'mua trước', en: 'first buy' },
 }
+
+/** 1,234.56 → 1.234,56 for Vietnamese display. */
+export const viNum = (s: string, lang: Lang) => (lang === 'vi' ? s.replace(/[.,]/g, (c) => (c === '.' ? ',' : '.')) : s)

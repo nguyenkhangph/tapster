@@ -1,5 +1,6 @@
 import type { Lang } from '../i18n'
 import { TAPSTER, gnowebLink } from '../lib/gno'
+import { gnowebToken, liveTokens } from '../lib/live'
 
 const REPO = 'https://github.com/nguyenkhangph/tapster'
 
@@ -86,9 +87,14 @@ export function About({ lang }: { lang: Lang }) {
         ) : (
           <li>{lang === 'vi' ? 'Realm chưa deploy lên Onyx.' : 'Realms are not deployed on Onyx yet.'}</li>
         )}
-        {TAPSTER.launchpad && (
-          <li><a href={gnowebLink(TAPSTER.launchpad, 'token/TAPX')} target="_blank" rel="noreferrer">{lang === 'vi' ? 'Token đã tốt nghiệp GnoSwap: $TAPX' : 'Token graduated to GnoSwap: $TAPX'}</a></li>
-        )}
+        {/* B20: each token links to the launchpad version it lives on (lib/live.ts). */}
+        {liveTokens().map((tk) => (
+          <li key={tk.key}>
+            <a href={gnowebToken(tk)} target="_blank" rel="noreferrer">
+              ${tk.symbol} ({tk.version}){tk.note === 'graduated' ? (lang === 'vi' ? ' · đã tốt nghiệp lên GnoSwap' : ' · graduated to GnoSwap') : ''}
+            </a>
+          </li>
+        ))}
         {TAPSTER.registry && (
           <li><a href={gnowebLink(TAPSTER.registry)} target="_blank" rel="noreferrer">gnoweb: registry</a></li>
         )}

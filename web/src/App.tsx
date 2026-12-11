@@ -5,7 +5,7 @@ import { Curve } from './components/Curve'
 import { Deploy } from './components/Deploy'
 import { Scanner } from './components/Scanner'
 import { t, type Lang } from './i18n'
-import { connect } from './lib/adena'
+import { connectOnyx, walletError } from './lib/adena'
 import { reducedMotion, webglOK } from './three/support'
 
 const Bubbles = lazy(() => import('./three/Bubbles'))
@@ -47,10 +47,14 @@ export default function App() {
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)
   }, [])
+  // B32: the language is stored only when the user picks one, not on every visit.
   useEffect(() => {
-    save('lang', lang)
     document.documentElement.lang = lang
   }, [lang])
+  const pickLang = (l: Lang) => {
+    setLang(l)
+    save('lang', l)
+  }
   useEffect(() => save('pro', pro), [pro])
 
   const nav: [Route['page'], string][] = [
@@ -87,7 +91,7 @@ export default function App() {
           </div>
           <div className="seg small" role="radiogroup" aria-label="language">
             {(['vi', 'en'] as const).map((l) => (
-              <button key={l} role="radio" aria-checked={lang === l} className={lang === l ? 'on' : ''} onClick={() => setLang(l)}>
+              <button key={l} role="radio" aria-checked={lang === l} className={lang === l ? 'on' : ''} onClick={() => pickLang(l)}>
                 {l.toUpperCase()}
               </button>
             ))}
@@ -97,9 +101,9 @@ export default function App() {
             onClick={async () => {
               setErr('')
               try {
-                setAddr((await connect()).address)
+                setAddr((await connectOnyx()).address)
               } catch (e) {
-                setErr((e as Error).message === 'ADENA_MISSING' ? t(lang, 'noAdena') : (e as Error).message)
+                setErr(walletError(e, lang))
               }
             }}
           >

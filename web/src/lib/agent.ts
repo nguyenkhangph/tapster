@@ -6,6 +6,8 @@
 //   4. No API key / error / bad JSON ⇒ fall back to the rule-based parser.
 
 import { parseRequest, type Parsed, type Spec } from './intent'
+import { AGENT_TIMEOUT_MS, fetchWithTimeout } from './net'
+import { normalizeName, normalizeTelegram, normalizeWebsite, normalizeX, validateDescription } from './tokenmeta'
 
 export type AgentResult = Parsed & { source: 'llm' | 'rules'; model?: string | null; provider?: string | null }
 
@@ -13,6 +15,7 @@ type LlmSpec = {
   action?: string
   name?: string | null
   symbol?: string | null
+  description?: string | null
   taxPercent?: number | null
   x?: string | null
   telegram?: string | null
@@ -21,7 +24,13 @@ type LlmSpec = {
 }
 
 const SYMBOL_RE = /^[A-Z][A-Z0-9]{1,9}$/
-const url = (s?: string | null) => (s && /^https?:\/\/\S{3,200}$/.test(s) ? s : undefined)
+// B23: links go through the same normalizers as the form (https only, chain-safe);
+// anything the chain would reject is dropped instead of being filled in.
+const link = (f: (s: string) => { ok: boolean; value?: string }, s?: string | null) => {
+  if (!s) return undefined
+  const r = f(String(s)) as { ok: true; value: string } | { ok: false }
+  return r.ok && r.value ? r.value : undefined
+}
 
 /** The fixed rules' final check of an LLM proposal. Pure and tested. */
 export function validateLlmSpec(text: string, s: LlmSpec): Parsed {
@@ -39,14 +48,19 @@ export function validateLlmSpec(text: string, s: LlmSpec): Parsed {
     }
     spec.taxBps = Math.round(pct * 100)
   }
-  if (s.name) spec.name = String(s.name).slice(0, 40)
+  // Not cut to a length: the form shows the byte counter and the error (B23).
+  if (s.name) spec.name = normalizeName(String(s.name))
+  if (s.description) {
+    const d = validateDescription(String(s.description))
+    if (d.ok && d.value) spec.description = d.value
+  }
   if (s.symbol) {
     const sym = String(s.symbol).toUpperCase()
     if (SYMBOL_RE.test(sym)) spec.symbol = sym
   }
-  spec.x = url(s.x)
-  spec.telegram = url(s.telegram)
-  spec.website = url(s.website)
+  spec.x = link(normalizeX, s.x)
+  spec.telegram = link(normalizeTelegram, s.telegram)
+  spec.website = link(normalizeWebsite, s.website)
   // Keep anything the rules parser found that the LLM missed.
   for (const k of Object.keys(rules.spec) as (keyof Spec)[]) {
     if (spec[k] === undefined) (spec as Record<string, unknown>)[k] = rules.spec[k]
@@ -59,8 +73,9 @@ export async function runAgent(text: string, lang: 'vi' | 'en' = 'en'): Promise<
   const screened = parseRequest(text)
   if (!screened.ok) return { ...screened, source: 'rules' }
   try {
-    const r = await fetch('/api/agent', {
+    const r = await fetchWithTimeout('/api/agent', {
       method: 'POST',
+      timeoutMs: AGENT_TIMEOUT_MS,
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ text, lang }),
     })

@@ -10,6 +10,15 @@ Làm cho hackathon Gnome Tavern (Gno.land, DoraHacks). 🇬🇧 English: [README
 
 > **TESTNET DEMO.** Mọi thứ chạy trên testnet Onyx (`onyx-1`) bằng GNOT testnet. Số trên đường cong demo là số tượng trưng. Điểm số không phải lời khuyên đầu tư.
 
+> **Vì sao bản demo testnet nhỏ? (thiết lập tạm thời)** **GNOT testnet không có giá trị**, và faucet của Onyx chỉ cho lượng nhỏ, **tối đa 300 GNOT mỗi lần xin**. Vì vậy đường cong demo (`demo-v1`) được đặt **tạm thời** ở mức **200 GNOT**, để một token **bonding và tốt nghiệp lên GnoSwap sớm**, và ai cũng thử được trọn vòng tạo → mua → tốt nghiệp (xin faucet **hai lần là đủ**). Phí tạo pool 100 GNS vẫn được trả theo **D27**: trước tiên bằng **hũ phí giao dịch 1%** của đường cong, phần thiếu lấy từ **quỹ bonding**. **Vốn hoá (FDV) và mọi số USD của bản demo đều là số tượng trưng.** **`mainnet-v1` mới là thiết kế thật**: đường cong đầy ở **FDV = 1.059.112 GNOT** với **quỹ bonding ≈ 219.124 GNOT**, tức khoảng **40–50 nghìn USD** theo giá thị trường hiện tại của GNOT (CoinGecko: 0,03776748 USD/GNOT, 9/12/2026 16:12 UTC+7, = 40.000 USD), hoặc khoảng **20–30 nghìn USD** nếu GNOT giảm giá. **Số GNOT là cố định; số USD thay đổi theo giá GNOT.** Nếu giá GNOT thay đổi nhiều, Tapster có thể công bố một phiên bản đường cong mới (`curve/v1`); **các token đã tạo giữ nguyên tham số của chúng**.
+>
+> | | Bản demo testnet (`demo-v1`) | Mainnet (`mainnet-v1`) |
+> |---|---|---|
+> | Trạng thái | **Tạm thời**, để bonding/tốt nghiệp sớm | **Thiết kế thật** |
+> | Quỹ bonding khi đầy | **200 GNOT** (≈ 2 lần xin faucet × 300 GNOT) | **≈ 219.124 GNOT** |
+> | FDV khi đầy | 966,68 GNOT (**tượng trưng**) | **1.059.112 GNOT** |
+> | Quy đổi USD | Tượng trưng (GNOT testnet không có giá trị) | ≈ **40–50 nghìn USD** theo giá thị trường hiện tại (0,038–0,047 USD/GNOT); ≈ **20–30 nghìn USD** nếu GNOT giảm giá (0,019–0,028 USD/GNOT) |
+
 | HONEYPOT kèm đúng dòng code | ✓ Verified, chấm điểm on-chain | Ra mắt token bằng một câu |
 |---|---|---|
 | ![mooncat bị gắn HONEYPOT](docs/img/scan-honeypot.jpg) | ![$TAPX đạt Tapster Verified 85/100](docs/img/scan-verified.jpg) | ![Agent tự điền form ra mắt](docs/img/create-agent.jpg) |

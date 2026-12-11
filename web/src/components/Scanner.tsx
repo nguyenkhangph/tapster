@@ -4,10 +4,11 @@ import { analyze, uncheckedPoints, withMarket, type Analysis } from '../lib/anal
 import { SAMPLES } from '../lib/fixtures'
 import { fixFor } from '../lib/fixes'
 import { TAPSTER, codeHash, gnowebLink, latestHeight, parseTapsterKey, qeval, qevalValue, readPackage } from '../lib/gno'
-import { connect, signAndSend } from '../lib/adena'
+import { connectOnyx, signAndSend, walletError } from '../lib/adena'
 import { evaluate, RULE_VERSION } from '../lib/score'
 import { Glass } from './Glass'
 import { reducedMotion, webglOK } from '../three/support'
+import { isTimeout } from '../lib/net'
 
 const Glass3D = lazy(() => import('../three/Glass3D'))
 const use3D = typeof window !== 'undefined' && webglOK() && !reducedMotion()
@@ -28,7 +29,7 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
   async function recordAttestation(d: Extract<State, { kind: 'done' }>) {
     setAttest('…')
     try {
-      const me = (await connect()).address
+      const me = (await connectOnyx()).address
       const scanner = qevalValue(await qeval(TAPSTER.registry, 'Scanner()'))
       if (scanner !== me) throw new Error(lang === 'vi' ? `Chỉ ví scanner (${scanner}) mới ghi được.` : `Only the scanner wallet (${scanner}) can write.`)
       const r = d.a.result
@@ -41,12 +42,14 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
       }])
       setAttest((lang === 'vi' ? 'Đã ghi lên registry: ' : 'Recorded on the registry: ') + hash)
     } catch (e) {
-      setAttest((e as Error).message === 'ADENA_MISSING' ? t(lang, 'noAdena') : (e as Error).message)
+      setAttest(walletError(e, lang))
     }
   }
   const last = useRef('')
 
+  const [lastRun, setLastRun] = useState('')
   async function run(path: string) {
+    setLastRun(path)
     const p = path.trim()
     if (!p) return
     last.current = p
@@ -103,7 +106,8 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
       setSt({ kind: 'done', a, sample: false, hash, registry, onChain })
       window.location.hash = `#/scan/${p}`
     } catch (e) {
-      setSt({ kind: 'error', why: e instanceof TypeError || /RPC HTTP/.test((e as Error).message) ? 'netError' : 'notFound' })
+      // B04: timeouts and 5xx are network errors (with Retry), not "not found".
+      setSt({ kind: 'error', why: isTimeout(e) || e instanceof TypeError || /RPC HTTP/.test((e as Error).message) ? 'netError' : 'notFound' })
     }
   }
 
@@ -132,7 +136,10 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
   const done = st.kind === 'done' ? st : null
   const label = done?.a.result.label ?? null
   const score = done?.a.result.score ?? null
-  const shareUrl = typeof window !== 'undefined' ? window.location.href : ''
+  // B33: no query string (utm, fbclid…) in shared links: origin + path + #/scan/<target>.
+  const shareUrl = typeof window !== 'undefined' && done
+    ? `${window.location.origin}${window.location.pathname}${window.location.hash.startsWith('#/scan/') ? window.location.hash : `#/scan/${done.a.pkgPath}`}`
+    : ''
   const shareText = done
     ? `${done.a.pkgPath}: ${t(lang, `label${done.a.result.label}`)} ${done.a.result.score}/100 — Tapster (testnet demo, Onyx)`
     : ''
@@ -180,6 +187,9 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
         {st.kind === 'error' && (
           <div className="status error" role="alert">
             <p>{t(lang, st.why)}</p>
+            {st.why === 'netError' && lastRun && (
+              <p><button className="btn small" onClick={() => run(lastRun)}>{lang === 'vi' ? 'Thử lại' : 'Retry'}</button></p>
+            )}
             {st.why !== 'netError' && (
               <p className="samples">
                 {st.why === 'badPath' && <span>{lang === 'vi' ? 'Ví dụ:' : 'For example:'}</span>}

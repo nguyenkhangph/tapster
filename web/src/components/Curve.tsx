@@ -63,7 +63,7 @@ export function Curve({ lang }: { lang: Lang; pro?: boolean }) {
             </g>
           ))}
           {[0, 25, 50, 75, 100].map((x) => (
-            <text key={x} x={(x / 100) * W} y={H + 18} textAnchor="middle" fontSize="15" fill="currentColor">{x}%</text>
+            <text key={x} x={(x / 100) * W} y={H + 18} textAnchor={x === 100 ? 'end' : 'middle'} fontSize="15" fill="currentColor">{x}%</text>
           ))}
           <path d={`${path} L${W} ${H} L0 ${H} Z`} fill="var(--amber)" opacity="0.15" />
           <path d={path} fill="none" stroke="var(--stout)" strokeWidth="2.5" />
@@ -81,7 +81,7 @@ export function Curve({ lang }: { lang: Lang; pro?: boolean }) {
         <div><dt>{lang === 'vi' ? 'Vốn hoá (FDV)' : 'FDV'}</dt><dd>{fmt(fdv(p, sold), 2)} GNOT <small> ≈ ${usd(fdv(p, sold)).toLocaleString('en-US', { maximumFractionDigits: p.isDemo ? 2 : 0 })}{p.isDemo && (lang === 'vi' ? ' (tượng trưng)' : ' (symbolic)')}</small></dd></div>
         <div><dt>{lang === 'vi' ? 'Quỹ bonding (R)' : 'Bonding fund (R)'}</dt><dd>{fmt(R, 2)} WUGNOT</dd></div>
         <div><dt>{lang === 'vi' ? 'Đầy khi' : 'Full at'}</dt><dd>{fmt(realReserve(p, p.soldOnCurve), 2)} WUGNOT</dd></div>
-        <div><dt>{lang === 'vi' ? 'Vốn hoá lúc đầy' : 'FDV when full'}</dt><dd>{fmt(fdv(p, p.soldOnCurve), 0)} GNOT <small> ≈ ${p.isDemo ? usd(fdv(p, p.soldOnCurve)).toFixed(2) + (lang === 'vi' ? ' (tượng trưng)' : ' (symbolic)') : '40,000'}</small></dd></div>
+        <div><dt>{lang === 'vi' ? 'Vốn hoá lúc đầy' : 'FDV when full'}</dt><dd>{fmt(fdv(p, p.soldOnCurve), 2)} GNOT <small> ≈ ${p.isDemo ? usd(fdv(p, p.soldOnCurve)).toFixed(2) + (lang === 'vi' ? ' (tượng trưng)' : ' (symbolic)') : '40,000'}</small></dd></div>
       </dl>
 
       <h3>{lang === 'vi' ? 'Ai trả phí tạo pool và chi phí thêm thanh khoản?' : 'Who pays the pool fee and LP costs?'}</h3>

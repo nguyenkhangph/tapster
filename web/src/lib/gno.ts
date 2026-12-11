@@ -6,6 +6,8 @@ import { RPC_TIMEOUT_MS, fetchWithTimeout } from './net'
 export const ONYX = {
   chainId: 'onyx-1',
   rpc: 'https://rpc.onyx.testnets.gno.land:443',
+  /** Used when the main RPC answers 5xx or cannot be reached (it returned 502 on 11/12). */
+  rpcFallback: (import.meta.env?.VITE_RPC_FALLBACK as string | undefined) || 'https://gno-onyx-rpc.bonynode.online',
   gnoweb: 'https://onyx.testnets.gno.land',
   faucet: 'https://faucet.gno.land',
 }
@@ -30,17 +32,48 @@ function b64decode(s: string): string {
 
 export type QueryOpts = { signal?: AbortSignal; timeoutMs?: number; rpc?: string }
 
-export async function abciQuery(path: string, data: string, o: QueryOpts = {}): Promise<string> {
-  const rpc = o.rpc ?? ONYX.rpc
+class RpcHttpError extends Error {
+  status: number
+  constructor(status: number) {
+    super(`RPC HTTP ${status}`)
+    this.status = status
+  }
+}
+
+async function abciOnce(rpc: string, path: string, data: string, o: QueryOpts): Promise<string> {
   const url = `${rpc}/abci_query?path=${encodeURIComponent(`"${path}"`)}&data=0x${enc(data)}`
   const res = await fetchWithTimeout(url, { signal: o.signal, timeoutMs: o.timeoutMs ?? RPC_TIMEOUT_MS })
-  if (!res.ok) throw new Error(`RPC HTTP ${res.status}`)
+  if (!res.ok) throw new RpcHttpError(res.status)
   const json = await res.json()
   const r = json?.result?.response?.ResponseBase ?? json?.result?.response
   if (r?.Error) throw new Error(r.Log || 'query error')
   const value = r?.Data ?? r?.value
   if (value == null) throw new Error('empty response')
   return b64decode(value)
+}
+
+/** RPC that answered last; after the main RPC fails we stay on the fallback for this page load. */
+let activeRpc = ONYX.rpc
+
+/** Should this error move us to the other RPC? 5xx and network errors yes; timeouts and query errors no. */
+export function shouldFailover(e: unknown): boolean {
+  if (e instanceof RpcHttpError) return e.status >= 500
+  const n = (e as Error)?.name
+  return e instanceof TypeError || n === 'TypeError'
+}
+
+export async function abciQuery(path: string, data: string, o: QueryOpts = {}): Promise<string> {
+  if (o.rpc) return abciOnce(o.rpc, path, data, o)
+  const first = activeRpc
+  try {
+    return await abciOnce(first, path, data, o)
+  } catch (e) {
+    const other = first === ONYX.rpc ? ONYX.rpcFallback : ONYX.rpc
+    if (!other || other === first || !shouldFailover(e) || o.signal?.aborted) throw e
+    const out = await abciOnce(other, path, data, o)
+    activeRpc = other
+    return out
+  }
 }
 
 /** List files of a package (vm/qfile on the package path). */
@@ -82,7 +115,7 @@ export function qevalValue(out: string): string {
   return m ? (m[1] ?? m[2]) : out
 }
 
-export async function latestHeight(rpc = ONYX.rpc): Promise<number> {
+export async function latestHeight(rpc = activeRpc): Promise<number> {
   const j = await fetchWithTimeout(`${rpc}/status`).then((r) => r.json())
   return Number(j?.result?.sync_info?.latest_block_height ?? 0)
 }

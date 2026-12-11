@@ -3,7 +3,7 @@
 // only fills fields of the verified template; it never writes code.
 // (The LLM agent over gnomcp is a separate, later component — spec 7.5.)
 
-export type Spec = { name?: string; symbol?: string; taxBps?: number; x?: string; telegram?: string; website?: string }
+export type Spec = { name?: string; symbol?: string; description?: string; taxBps?: number; x?: string; telegram?: string; website?: string }
 export type Parsed = { ok: true; spec: Spec } | { ok: false; reason: { vi: string; en: string } }
 
 const UNSAFE: [RegExp, { vi: string; en: string }][] = [
@@ -43,7 +43,7 @@ export function parseRequest(text: string): Parsed {
   const sym = text.match(/(?:symbol|ký hiệu|ticker)\s*:?\s*\$?([A-Za-z][A-Za-z0-9]{1,9})/i) ?? text.match(/\$([A-Za-z][A-Za-z0-9]{1,9})/)
   if (sym) spec.symbol = sym[1].toUpperCase()
   const name = text.match(/(?:tên|named|called|name)\s*:?\s*["“]?([^,."”]+?)["”]?(?:,|\.|$|\s+(?:symbol|ký hiệu|ticker|thuế|tax))/i)
-  if (name) spec.name = name[1].trim().slice(0, 40)
+  if (name) spec.name = name[1].trim().replace(/ {2,}/g, ' ')
   if (!spec.name) {
     const animal = text.match(/token\s+(\p{L}+)/iu)
     if (animal) spec.name = animal[1][0].toUpperCase() + animal[1].slice(1) + ' Coin'

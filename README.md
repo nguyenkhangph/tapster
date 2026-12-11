@@ -10,6 +10,15 @@ Built for the Gnome Tavern hackathon (Gno.land, DoraHacks). 🇻🇳 Bản tiế
 
 > **TESTNET DEMO.** Everything runs on the Onyx testnet (`onyx-1`) with testnet GNOT. Numbers on the demo curve are symbolic. A score is not investment advice.
 
+> **Why is the testnet demo small? (temporary setting)** **Testnet GNOT has no value**, and the Onyx faucet only gives a small amount, **at most 300 GNOT per request**. So the demo curve (`demo-v1`) is set **temporarily** at **200 GNOT**, so a token can **bond and graduate to GnoSwap early**, and anyone can try the whole create → buy → graduate flow (**two faucet claims are enough**). The 100 GNS pool-creation fee is still paid under **D27**: first from the curve's **1% trading-fee pot**, and any shortfall from the **bonding fund**. **The demo FDV and every USD figure in the demo are symbolic.** **`mainnet-v1` is the real design**: the curve fills at an **FDV of 1,059,112 GNOT** with a **bonding fund of about 219,124 GNOT**, which is about **USD 40–50k** at the current market price of GNOT (CoinGecko: 0.03776748 USD/GNOT, 9 Dec 2026 16:12 UTC+7, = USD 40,000), or about **USD 20–30k** if GNOT falls. **The GNOT amounts are fixed; the USD figures move with the GNOT price.** If the GNOT price changes a lot, Tapster can publish a new curve version (`curve/v1`); **tokens already created keep their parameters**.
+>
+> | | Testnet demo (`demo-v1`) | Mainnet (`mainnet-v1`) |
+> |---|---|---|
+> | Status | **Temporary**, to bond/graduate early | **Real design** |
+> | Bonding fund when full | **200 GNOT** (≈ 2 faucet claims × 300 GNOT) | **≈ 219,124 GNOT** |
+> | FDV when full | 966.68 GNOT (**symbolic**) | **1,059,112 GNOT** |
+> | USD conversion | Symbolic (testnet GNOT has no value) | ≈ **USD 40–50k** at the current market price (0.038–0.047 USD/GNOT); ≈ **USD 20–30k** if GNOT falls (0.019–0.028 USD/GNOT) |
+
 | HONEYPOT with the exact lines | ✓ Verified, scored on chain | Launch from one sentence |
 |---|---|---|
 | ![mooncat scanned as HONEYPOT](docs/img/scan-honeypot.jpg) | ![$TAPX scanned as Tapster Verified 85/100](docs/img/scan-verified.jpg) | ![The agent fills the launch form](docs/img/create-agent.jpg) |

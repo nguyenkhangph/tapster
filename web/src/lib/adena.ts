@@ -30,6 +30,27 @@ export async function connect(): Promise<{ address: string; chainId: string }> {
   return { address: acc.data.address, chainId: acc.data.chainId }
 }
 
+/** B09: Tapster only signs on Onyx. */
+export const EXPECTED_CHAIN = 'onyx-1'
+export async function connectOnyx(): Promise<{ address: string; chainId: string }> {
+  const a = await connect()
+  if (a.chainId !== EXPECTED_CHAIN) throw new Error(`WRONG_CHAIN:${a.chainId}`)
+  return a
+}
+
+/** Human message for errors from connect/connectOnyx/signAndSend. */
+export function walletError(e: unknown, lang: 'vi' | 'en'): string {
+  const m = (e as Error)?.message ?? String(e)
+  if (m === 'ADENA_MISSING') return lang === 'vi' ? 'Không thấy ví Adena. Cài tiện ích Adena rồi tải lại trang.' : 'Adena wallet not found. Install the Adena extension and reload.'
+  if (m.startsWith('WRONG_CHAIN:')) {
+    const c = m.slice(12) || '?'
+    return lang === 'vi'
+      ? `Ví đang ở mạng ${c}. Trong Adena, chuyển sang Onyx (${EXPECTED_CHAIN}) rồi bấm Thử lại.`
+      : `Your wallet is on ${c}. Switch Adena to Onyx (${EXPECTED_CHAIN}), then press Retry.`
+  }
+  return m
+}
+
 export type Call = { pkg: string; func: string; args: string[]; send?: string }
 
 export const msgCall = (caller: string, c: Call) => ({

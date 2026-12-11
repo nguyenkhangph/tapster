@@ -46,7 +46,7 @@ async function readCapped(req: Request, max: number): Promise<Uint8Array<ArrayBu
 
 const hex = (buf: ArrayBuffer) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('')
 
-export default async function handler(req: Request): Promise<Response> {
+async function handler(req: Request): Promise<Response> {
   if (req.method !== 'POST') return json({ error: 'POST only' }, 405)
   const env = process.env
   if (!env.BLOB_READ_WRITE_TOKEN) return json({ error: 'image storage not configured' }, 503)
@@ -96,4 +96,9 @@ export default async function handler(req: Request): Promise<Response> {
   return json({ url: blob.url, sha256, bytes: body.byteLength, mime, width: size.width, height: size.height })
 }
 
-export const config = { runtime: 'edge' }
+// Node.js runtime (not Edge): @vercel/blob pulls in undici and node:stream, which the
+// Edge runtime refuses ("unsupported modules"), and that failed every deploy of d28.
+// Web-standard handler: Vercel calls POST/GET with a Request and expects a Response.
+export const POST = handler
+export const GET = handler
+export const config = { runtime: 'nodejs' }

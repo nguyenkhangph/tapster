@@ -78,3 +78,9 @@ All 8 packages deployed with the web Deploy page (Adena `/vm.m_addpkg`, one sign
 - On chain (`GetInfo("MCAT")`): curve `demo-v1`, creator tax 200 bps, first buy 14,546,361.441218 MCAT (same as $CAT with the same tax and buy), 970,000 uwugnot in the bonding fund (1 GNOT minus 1% platform fee and 2% creator tax), 1 holder.
 - `Score("MCAT")` on v3: **100/100 VERIFIED** (the website link earns the 4 metadata points that $TAPX2 did not have).
 - Time from typing the request to the confirmed launch, wallet already connected: about 1 minute (message timestamps).
+
+## tokenmeta/v1 submitted (13/12/2026 04:42 UTC+7)
+
+- Deployed from the web Deploy page (d28 preview) with one Adena signature from `g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj`: `addpkg gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/tokenmeta/v1`, tx `e7f53f012238495d4298c831a516039ccc0d16478f39e995bc5447197c1ec5a7`, block 1,815,468, success, gas used 16,592,388 (indexer).
+- Right after: `vm/qfile` answers "package … is not available", i.e. parked by Onyx's "inert" policy until the gpao oracle enables it. gpas.onyx.testnets.gno.land reported "degraded" (last checker pass 2026-12-12T05:11:28Z) and did not know the package yet.
+- `VITE_TAPSTER_TOKENMETA` stays unset until the realm answers, so launches do not include a `SetMeta` call that would fail.

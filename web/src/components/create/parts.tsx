@@ -168,9 +168,9 @@ export function TaxField({ f, lang }: { f: CreateForm; lang: Lang }) {
   const id = useId()
   return (
     <div className="field">
-      <label htmlFor={id}>{t(lang, 'step2')}: <strong>{f.taxPct.toFixed(f.taxPct % 1 ? 2 : 0)}%</strong></label>
+      <label htmlFor={id}>{t(lang, 'step2')}: <strong>{viNum(f.taxPct.toFixed(f.taxPct % 1 ? 2 : 0), lang)}%</strong></label>
       <input id={id} type="range" min={0} max={5} step={0.1} value={f.taxPct} onChange={(e) => f.setTaxPct(Number(e.target.value))} />
-      <p className="hint">{t(lang, 'taxHelp')} {lang === 'vi' ? 'Tổng' : 'Total'}: {((f.values.taxBps + 100) / 100).toFixed(2)}%.</p>
+      <p className="hint">{t(lang, 'taxHelp')} {lang === 'vi' ? 'Tổng' : 'Total'}: {viNum(((f.values.taxBps + 100) / 100).toFixed(2), lang)}%.</p>
     </div>
   )
 }

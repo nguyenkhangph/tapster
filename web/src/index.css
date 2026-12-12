@@ -261,8 +261,8 @@ main, .create { transition: background-color 180ms ease, color 180ms ease; }
 .pro-form { display: grid; gap: 1.2rem; }
 .pro-card { background: var(--pro-card); border: 1px solid var(--pro-border); border-radius: 16px; padding: 1.3rem; display: grid; gap: 1rem; }
 .pro-card h3 { margin: 0; font-size: 1.35rem; }
-.row2 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 0.8rem; }
-.row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; }
+.row2 { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 0.8rem; align-items: start; }
+.row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; align-items: start; }
 .chip-pair { display: inline-block; width: max-content; border: 1px solid var(--pro-border-strong, var(--line)); border-radius: 999px; padding: 0.1rem 0.6rem; font-size: 0.8rem; color: var(--muted); }
 .summary ul { margin: 0.3rem 0 0; padding-left: 1.1rem; display: grid; gap: 0.25rem; font-size: 0.92rem; color: var(--pro-muted); }
 .summary .lbl { margin: 0; }

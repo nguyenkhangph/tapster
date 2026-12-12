@@ -261,9 +261,16 @@ function TradeBox({ lang, tk, onDone }: { lang: Lang; tk: TokenDetail['token']; 
       setMsg({ ok: true, text: `${vi ? 'Đã gửi giao dịch' : 'Transaction sent'}: ${hash}` })
       setAmount('')
       setQuote(null)
+      // The tx is in the mempool when Adena answers: read balances and trades again once
+      // the next blocks are in (Onyx ≈ 2–5 s per block), not right away.
+      const before = bal
+      for (const wait of [4000, 4000, 6000]) {
+        await new Promise((r) => setTimeout(r, wait))
+        const [gnot, tok] = await Promise.all([gnotBalance(addr), tokenBalance(tk.realm, tk.symbol, addr)])
+        setBal({ gnot, tok })
+        if (!before || tok !== before.tok) break
+      }
       onDone()
-      const [gnot, tok] = await Promise.all([gnotBalance(addr), tokenBalance(tk.realm, tk.symbol, addr)])
-      setBal({ gnot, tok })
     } catch (e) {
       setMsg({ ok: false, text: walletError(e, lang) })
     } finally {

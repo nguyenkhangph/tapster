@@ -19,12 +19,12 @@ const RPC_TIMEOUT_MS = 12_000
 const INDEXER_TIMEOUT_MS = 12_000
 const FROM_HEIGHT = Number(process.env.BOARD_FROM_HEIGHT) || 1_739_000 // first Tapster package on Onyx
 
-function json(obj: unknown, status = 200, cache = true): Response {
+function json(obj: unknown, status = 200, cache = true, sMaxAge = 45): Response {
   return new Response(JSON.stringify(obj), {
     status,
     headers: {
       'content-type': 'application/json',
-      'cache-control': cache ? 'public, max-age=0, s-maxage=45, stale-while-revalidate=300' : 'no-store',
+      'cache-control': cache ? `public, max-age=0, s-maxage=${sMaxAge}, stale-while-revalidate=${sMaxAge * 6}` : 'no-store',
       'access-control-allow-origin': '*',
     },
   })
@@ -177,7 +177,7 @@ export default async function handler(req: Request): Promise<Response> {
     if (!x || tokens.length === 0) return json({ error: errors.length ? 'chain unreachable' : 'token not found', errors }, errors.length ? 502 : 404, false)
     const st = stats?.get(`${x.realm}.${x.info.symbol}`)
     const detail: TokenDetail = { updatedAt: now, indexer: stats != null, token: tokens[0], trades: stats ? (st?.tradesList ?? []) : null, graduation: x.grad }
-    return json(detail)
+    return json(detail, 200, true, 5) // token page: fresh after a buy/sell
   }
   if (tokens.length === 0 && errors.length > 0) return json({ error: 'chain unreachable', errors }, 502, false)
   const body: BoardData = { updatedAt: now, indexer: stats != null, rpc: RPCS[rpcIdx], tokens, errors }

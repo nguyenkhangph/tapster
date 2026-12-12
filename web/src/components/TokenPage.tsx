@@ -12,6 +12,7 @@ import { isSafeImageUrl } from '../lib/image'
 import { RPC_TIMEOUT_MS, fetchWithTimeout, isTimeout } from '../lib/net'
 import { parseGnotAmount, viNum } from '../lib/tokenmeta'
 import { TokenAvatar } from './create/parts'
+import { ScoreChip } from './Board'
 
 const GAS_RESERVE = 2_000_000n // keep 2 GNOT for gas
 
@@ -106,7 +107,7 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
         <div>
           <h2 id="tp-h">{tk.name} <span className="br-sym">${tk.symbol} · {tk.version}</span></h2>
           <p className="tp-tags">
-            {tk.label && <span className={`score-chip ${tk.label === 'VERIFIED' ? 'ok' : tk.label === 'HONEYPOT' ? 'bad' : 'basic'}`}>{tk.label === 'VERIFIED' ? '✓ Verified' : tk.label} {tk.score}</span>}
+            <ScoreChip tk={tk} lang={lang} />
             <span className="tag-testnet">TESTNET</span>
             <a href={gnowebLink(tk.realm, `token/${tk.symbol}`)} target="_blank" rel="noreferrer">gnoweb</a>
             <a href={`#/scan/${tk.realm}.${tk.symbol}`}>{vi ? 'Xem điểm' : 'See the score'}</a>

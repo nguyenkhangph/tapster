@@ -1,7 +1,7 @@
 // #/board — every Tapster token on Onyx, Pons-style (D29). Data: /api/board.
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { t, type Lang } from '../i18n'
-import { TABS, TIME_TABS, duplicateSymbols, tabRows, trending, type BoardData, type BoardToken, type TabId } from '../lib/board'
+import { TABS, TIME_TABS, duplicateSymbols, shownLabel, tabRows, trending, type BoardData, type BoardToken, type TabId } from '../lib/board'
 import { fmt } from '../lib/curve'
 import { isSafeImageUrl } from '../lib/image'
 import { RPC_TIMEOUT_MS, fetchWithTimeout, isTimeout } from '../lib/net'
@@ -16,6 +16,9 @@ const TAB_LABEL: Record<TabId, { vi: string; en: string }> = {
   near: { vi: 'Sắp tốt nghiệp', en: 'Near graduation' },
   live: { vi: 'Đã lên GnoSwap', en: 'Live on GnoSwap' },
 }
+
+/** B03 maturity layer: off until decided; VITE_MATURITY=1 turns it on. */
+export const MATURITY_ON = import.meta.env.VITE_MATURITY === '1'
 
 const CACHE_KEY = 'board-cache'
 const PINS_KEY = 'pins'
@@ -61,11 +64,18 @@ function Sparkline({ data }: { data: number[] | null }) {
   )
 }
 
-function ScoreChip({ tk, lang }: { tk: BoardToken; lang: Lang }) {
-  if (tk.label == null) return <span className="score-chip">–</span>
-  const cls = tk.label === 'VERIFIED' ? 'ok' : tk.label === 'HONEYPOT' ? 'bad' : tk.label === 'BASIC' ? 'basic' : ''
-  const text = tk.label === 'VERIFIED' ? '✓' : tk.label === 'HONEYPOT' ? 'HONEYPOT' : tk.label === 'BASIC' ? (lang === 'vi' ? 'Cơ bản' : 'Basic') : tk.label
-  return <span className={`score-chip ${cls}`} title={t(lang, `label${tk.label}`)}>{text} {tk.score}</span>
+export function ScoreChip({ tk, lang }: { tk: BoardToken; lang: Lang }) {
+  const label = shownLabel(tk, MATURITY_ON)
+  if (label == null) return <span className="score-chip">–</span>
+  const vi = lang === 'vi'
+  const cls = label === 'VERIFIED' ? 'ok' : label === 'HONEYPOT' ? 'bad' : label === 'BASIC' || label === 'BASIC_NEW' ? 'basic' : ''
+  const text = label === 'VERIFIED' ? '✓' : label === 'HONEYPOT' ? 'HONEYPOT' : label === 'BASIC' ? (vi ? 'Cơ bản' : 'Basic')
+    : label === 'BASIC_NEW' ? (vi ? 'Cơ bản · mới' : 'Basic · new') : label
+  const title = label === 'BASIC_NEW'
+    ? (vi ? 'Mã sạch (điểm on-chain ≥ 80) nhưng token còn mới: ✓ hiện khi quỹ ≥ 10%, ≥ 5 holder, ≥ 10 giao dịch hoặc đã tốt nghiệp.'
+      : 'Clean code (on-chain score ≥ 80) but a new token: ✓ shows once the fund is ≥ 10%, with ≥ 5 holders and ≥ 10 trades, or after graduation.')
+    : t(lang, `label${label}`)
+  return <span className={`score-chip ${cls}`} title={title}>{text} {tk.score}</span>
 }
 
 function TokenPic({ tk, size }: { tk: BoardToken; size: number }) {
@@ -100,7 +110,15 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
 
   const load = useCallback(async () => {
     try {
-      const r = await fetchWithTimeout('/api/board', { timeoutMs: RPC_TIMEOUT_MS })
+      // A cold start of the serverless function can take ~10 s: one automatic retry
+      // before the error and the Retry button are shown.
+      let r: Response
+      try {
+        r = await fetchWithTimeout('/api/board', { timeoutMs: RPC_TIMEOUT_MS })
+        if (r.status >= 500) throw new Error(`HTTP ${r.status}`)
+      } catch {
+        r = await fetchWithTimeout('/api/board', { timeoutMs: RPC_TIMEOUT_MS })
+      }
       if (!r.ok) throw new Error(`HTTP ${r.status}`)
       const d = (await r.json()) as BoardData
       setData(d)
@@ -123,7 +141,7 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
   const tokens = useMemo(() => data?.tokens ?? [], [data])
   const dup = useMemo(() => duplicateSymbols(tokens), [tokens])
   const rows = useMemo(() => {
-    const r = tabRows(tokens, { tab: activeTab, window24h, verifiedOnly, query, now })
+    const r = tabRows(tokens, { tab: activeTab, window24h, verifiedOnly, query, now, maturity: MATURITY_ON })
     // Pinned first, keeping the tab order inside each group.
     return [...r.filter((x) => pins.includes(x.key)), ...r.filter((x) => !pins.includes(x.key))]
   }, [tokens, activeTab, window24h, verifiedOnly, query, now, pins])

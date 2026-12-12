@@ -80,12 +80,21 @@ const big = (s: string | null | undefined) => BigInt(s || '0')
 const cmpBig = (a: bigint, b: bigint) => (a > b ? -1 : a < b ? 1 : 0)
 export const onCurve = (t: BoardToken) => t.status !== 'graduated'
 
-export type View = { tab: TabId; window24h: boolean; verifiedOnly: boolean; query: string; now: number }
+export type View = { tab: TabId; window24h: boolean; verifiedOnly: boolean; query: string; now: number; maturity?: boolean }
+
+/** Label shown on the board. With the B03 maturity layer on, a VERIFIED token without
+ * market evidence (fund ≥ 10%, ≥ 5 holders, ≥ 10 trades, or graduated) shows BASIC_NEW.
+ * The on-chain score and label are never changed. */
+export function shownLabel(t: Pick<BoardToken, 'label' | 'progressBps' | 'holders' | 'trades' | 'status'>, maturity = false): string | null {
+  if (t.label == null || !maturity || t.label !== 'VERIFIED') return t.label
+  const mature = t.status === 'graduated' || (t.progressBps >= 1000 && t.holders >= 5 && t.trades >= 10)
+  return mature ? 'VERIFIED' : 'BASIC_NEW'
+}
 
 /** Rows for a tab, filtered and sorted exactly as the tab table says. */
 export function tabRows(tokens: BoardToken[], v: View): BoardToken[] {
   const q = v.query.trim().toLowerCase()
-  let rows = tokens.filter((t) => (!v.verifiedOnly || t.label === 'VERIFIED')
+  let rows = tokens.filter((t) => (!v.verifiedOnly || shownLabel(t, v.maturity) === 'VERIFIED')
     && (!q || t.symbol.toLowerCase().includes(q) || t.name.toLowerCase().includes(q)))
   switch (v.tab) {
     case 'mcap':

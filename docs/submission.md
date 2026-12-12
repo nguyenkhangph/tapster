@@ -33,10 +33,12 @@ On new chains, buyers cannot tell a fair token from a trap. Code scanners exist 
 - $TAPX2 launched from the web UI with one Adena signature (the agent saw `TAPX` was taken and proposed `TAPX2`), 96/100.
 - $TAPX graduated to GnoSwap at block 1,747,176: 176.98 WUGNOT into LP, 23.79M unused tokens burned, position #19 owned by the realm. Score 85/100, verified on the registry.
 - $CAT 96/100 verified. `mooncat`, a deliberately dangerous sample, recorded as HONEYPOT with the exact lines.
-- CI runs `gno test` against `gnolang/gno` and `gnoswap` `chain/mainnet`, 12/12 packages, 55 tests, plus 121 web unit tests.
+- $PINT launched from the Pro form with a picture uploaded from the computer (cropped to 512×512, its SHA-256 in the stored URL), 100/100; then bought with 1 GNOT and partly sold from its token page with live quotes, three Adena signatures in total.
+- The board lists every Tapster token across launchpad v1–v3 like Pons, with progress measured on the bonding fund (MCAT 0.48% of 200 GNOT, TAPX 100%).
+- CI runs `gno test` against `gnolang/gno` and `gnoswap` `chain/mainnet`, 12/12 packages, 55 tests, plus 123 web unit tests.
 
 ### Links
-- App: https://tapster-three.vercel.app
+- App: https://tapster-three.vercel.app (board: https://tapster-three.vercel.app/#/board)
 - Code: https://github.com/nguyenkhangph/tapster
 - $TAPX on gnoweb: https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2:token/TAPX
 

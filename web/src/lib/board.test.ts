@@ -97,3 +97,15 @@ describe('B03 maturity uses the bonding fund', () => {
     expect(isMature(maturityFromInfo({ reserve: 0n, curveVersion: 'demo-v1', holders: 1, trades: 1, status: 'graduated' }))).toBe(true)
   })
 })
+
+describe('B03 maturity on the board (flag)', () => {
+  it('off: the on-chain label as is; on: new tokens show BASIC_NEW, graduated keep ✓', async () => {
+    const { shownLabel } = await import('./board')
+    const pint = { label: 'VERIFIED', progressBps: 72, holders: 1, trades: 3, status: 'bonding' }
+    expect(shownLabel(pint, false)).toBe('VERIFIED')
+    expect(shownLabel(pint, true)).toBe('BASIC_NEW')
+    expect(shownLabel({ ...pint, status: 'graduated' }, true)).toBe('VERIFIED')
+    expect(shownLabel({ label: 'VERIFIED', progressBps: 1000, holders: 5, trades: 10, status: 'bonding' }, true)).toBe('VERIFIED')
+    expect(shownLabel({ ...pint, label: 'HONEYPOT' }, true)).toBe('HONEYPOT')
+  })
+})

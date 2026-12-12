@@ -23,7 +23,7 @@ Làm cho hackathon Gnome Tavern (Gno.land, DoraHacks). 🇬🇧 English: [README
 |---|---|---|
 | ![mooncat bị gắn HONEYPOT](docs/img/scan-honeypot.jpg) | ![$TAPX đạt Tapster Verified 85/100](docs/img/scan-verified.jpg) | ![Agent tự điền form ra mắt](docs/img/create-agent.jpg) |
 
-**Tình trạng (10/12/2026):** 12 package và realm đang chạy trên Onyx. CI chạy `gno test` với `gnolang/gno` và GnoSwap nhánh `chain/mainnet`: 12/12 package qua, 55 test (gồm 4 filetest), cộng 30 test web. $TAPX đã **tốt nghiệp sang GnoSwap** trên Onyx, $TAPX2 và $MCAT (trên v3) đã được **ra mắt từ giao diện web**, mỗi token một chữ ký Adena. Bằng chứng kèm mã giao dịch: [docs/verification-log.md](docs/verification-log.md).
+**Tình trạng (13/12/2026):** 12 package và realm đang chạy trên Onyx (gói thứ 13, `tokenmeta/v1`, đã gửi và đang chờ Onyx bật). CI chạy `gno test` với `gnolang/gno` và GnoSwap nhánh `chain/mainnet`: 12/12 package qua, 55 test (gồm 4 filetest), cộng 123 test web. $TAPX đã **tốt nghiệp sang GnoSwap** trên Onyx; $TAPX2, $MCAT và $PINT được **ra mắt từ giao diện web**, mỗi token một chữ ký Adena; $PINT có ảnh tải lên từ máy, rồi được mua và bán ngay trên trang token. **Board** kiểu Pons liệt kê mọi token Tapster trên Onyx. Bằng chứng kèm mã giao dịch: [docs/verification-log.md](docs/verification-log.md).
 
 ---
 
@@ -47,6 +47,7 @@ Làm cho hackathon Gnome Tavern (Gno.land, DoraHacks). 🇬🇧 English: [README
 |---|---|---|---|---|
 | **$TAPX** (v2) | ra mắt và lấp đầy đường cong trong một chữ ký, rồi **tốt nghiệp sang GnoSwap** | ✓ 85/100 (điểm on-chain; trừ 15 vì người tạo giữ toàn bộ) | ✅ | ✅ ✓ Tapster Verified (85/100) |
 | **$MCAT** (v3) | ra mắt từ web trên v3: một câu mô tả → form tự điền (ký hiệu kiểm tra trên chain) → một chữ ký Adena; thuế 2%, có link website, mua trước 1 GNOT | ✓ **100/100** | chưa ghi | — |
+| **$PINT** (v3) | ra mắt từ **form Pro** với **ảnh tải từ máy** (cắt vuông 512×512, lưu trên Vercel Blob, SHA-256 nằm trong URL); thuế 2%, mua trước 1 GNOT; sau đó mua 1 GNOT và bán 7,08 triệu token trên trang token | ✓ **100/100** | chưa ghi | — |
 | **$TAPX2** (v2) | ra mắt **từ giao diện web**: agent thấy `TAPX` đã có nên đề xuất `TAPX2`; thuế 1%, mua trước 1 GNOT | ✓ 96/100 | chưa ghi | — |
 | **$CAT** (v1) | lần ra mắt đầu tiên, thuế 2%, mua trước 1 GNOT | ✓ 96/100 | ✅ | ✅ ✓ Tapster Verified (96/100) |
 | **mooncat** (realm mẫu) | nguy hiểm có chủ đích: owner mint, thuế bán 99% không trần, blacklist | ⛔ HONEYPOT 0, chỉ ra `SetSellTax()` dòng 46, `BlacklistWallet()` dòng 52, `Mint()` dòng 40, `sellTax = 99` | false (HONEYPOT) | ⛔ HONEYPOT, đừng mua |
@@ -62,8 +63,9 @@ Nhãn **Đạt cơ bản** (70–79) **không có token thật**, và điều đ
 2. Ở trang Kiểm tra, bấm **$TAPX (đã lên GnoSwap)** rồi chuyển sang **Pro** → ✓ 85/100 tính trên chain, đủ từng luật và điểm.
 3. Mở [$TAPX trên gnoweb](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2:token/TAPX) → đã tốt nghiệp sang GnoSwap, LP bị khoá, cách chia phí tạo pool ghi trên chain.
 4. **Tạo token** → gõ "tạo token mèo tên Moon Cat, ký hiệu MCAT, thuế 2%" → form tự điền; gõ "thêm blacklist" → bị từ chối.
-5. **Đường cong** → chuyển `demo-v1` / `mainnet-v1` → xem ai trả phí tạo pool 100 GNS.
-6. Code: [`launchpad/v2`](gno/r/tapster/launchpad/v2) (có [`graduate.gno`](gno/r/tapster/launchpad/v2/graduate.gno)) và filetest toàn luồng [`z1_flow_filetest.gno`](gno/r/tapster/launchpad/v2/filetests/z1_flow_filetest.gno).
+5. **Board** → 6 tab như Pons (vốn hoá, volume, mới, đang chạy, sắp tốt nghiệp, đã lên GnoSwap), % tính theo quỹ bonding; mở $TAPX → bản ghi tốt nghiệp D27, hoặc $PINT → báo giá mua/bán sống.
+6. **Đường cong** → chuyển `demo-v1` / `mainnet-v1` → xem ai trả phí tạo pool 100 GNS.
+7. Code: [`launchpad/v2`](gno/r/tapster/launchpad/v2) (có [`graduate.gno`](gno/r/tapster/launchpad/v2/graduate.gno)) và filetest toàn luồng [`z1_flow_filetest.gno`](gno/r/tapster/launchpad/v2/filetests/z1_flow_filetest.gno).
 
 ## Luồng Newbie, đo thời gian thật
 
@@ -177,7 +179,9 @@ Pool mở đúng giá cuối của đường cong: chỉ ghép số token cần 
 | Ký hiệu `^[A-Z][A-Z0-9]{1,9}$`, tên chữ thường, link thường, kiểm tra trên chain | unit test + filetest của `launchpad/v3` | ✅ chạy trên Onyx (tx `e674a5a5…`) |
 | Registry: chỉ scanner được ghi, HONEYPOT ép về 0, gắn mã băm, thu hồi | [`z1_registry_filetest.gno`](gno/r/tapster/registry/v1/filetests/z1_registry_filetest.gno) | ✅ code + filetest |
 | Trang gnoweb (`Render`): danh sách, trang token, thống kê, registry | các link ở trên | ✅ chạy trên Onyx |
-| Trình quét web (mẫu, có mẫu Đạt cơ bản + mọi package Onyx + token thật), link chia sẻ, VI/EN, Newbie/Pro có gợi ý "Cách sửa" cho từng luật bị trượt, điện thoại, ly bia 3D (three.js, có bản SVG dự phòng) | https://tapster-three.vercel.app, `web/`, 30 test vitest | ✅ chạy thật |
+| Trình quét web (mẫu, có mẫu Đạt cơ bản + mọi package Onyx + token thật), link chia sẻ, VI/EN, Newbie/Pro có gợi ý "Cách sửa" cho từng luật bị trượt, điện thoại, ly bia 3D (three.js, có bản SVG dự phòng) | https://tapster-three.vercel.app, `web/`, 123 test vitest | ✅ chạy thật |
+| Board (`#/board`): token v1 + v2 + v3, 6 tab kiểu Pons, % theo quỹ bonding (không theo % token đã bán), lọc Verified, danh sách/lưới, ghim, trending; trang token có thống kê, giao dịch từ indexer Onyx, bản ghi tốt nghiệp D27, khung mua/bán báo giá sống `QuoteBuy`/`QuoteSell` | `web/api/board.ts`, `web/src/lib/board.ts` + test, `Board.tsx`, `TokenPage.tsx` | ✅ chạy thật: $PINT mua và bán trên trang token ngày 13/12/2026 |
+| Tải ảnh từ máy (không còn ô dán link): cắt vuông 512×512 WebP trên trình duyệt, SHA-256, server kiểm MIME, magic bytes, kích thước; luật kiểm tra đúng byte dùng chung với chuỗi; trần mua trước | `web/src/lib/image.ts`, `web/api/upload-image.ts`, `web/src/lib/tokenmeta.ts` + test | ✅ chạy thật: $PINT ra mắt kèm ảnh |
 | Tạo token, agent "mô tả" từ chối yêu cầu nguy hiểm và kiểm tra ký hiệu trên chain, một chữ ký Adena, lệnh gnokey | `web/src/components/Create.tsx`, test `intent.ts` | ✅ chạy thật: $TAPX2 ra mắt từ web ngày 10/12/2026, 96/100 |
 | Deploy lên Onyx | trang Deploy (`#/deploy`) hoặc `scripts/deploy.sh` | ✅ 12 đang chạy |
 | Tốt nghiệp sang GnoSwap (swap 100 GNS, tạo pool đúng giá cuối, LP full-range do realm giữ, khoá thuế, chia phí tạo pool) | [$TAPX trên gnoweb](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2:token/TAPX), tx `8b1f1db2…`, `graduate.gno` + `graduate_test.gno` | ✅ chạy trên Onyx |
@@ -274,6 +278,7 @@ Mời người thử → scanner ghi bản chấm điểm cho các token phổ b
 - Phần dư hũ phí 1% sau tốt nghiệp xử lý thế nào.
 - Việc tạo token trực tiếp có tiếp tục miễn phí sau hackathon không (hiện miễn phí).
 - Dung sai giá khi pool GnoSwap đã tồn tại (hiện 2%).
+- Dấu ✓ có chờ bằng chứng thị trường không ("độ chín": quỹ ≥ 10%, ≥ 5 holder, ≥ 10 giao dịch, hoặc đã tốt nghiệp). Đã làm và có test, đang tắt chờ chốt (`VITE_MATURITY=1` để bật).
 
 ## Giấy phép
 

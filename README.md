@@ -23,7 +23,7 @@ Built for the Gnome Tavern hackathon (Gno.land, DoraHacks). 🇻🇳 Bản tiế
 |---|---|---|
 | ![mooncat scanned as HONEYPOT](docs/img/scan-honeypot.jpg) | ![$TAPX scanned as Tapster Verified 85/100](docs/img/scan-verified.jpg) | ![The agent fills the launch form](docs/img/create-agent.jpg) |
 
-**Status (2026-12-10):** 12 packages and realms live on Onyx; `gno test` in CI passes for 12/12 packages (55 tests including 4 filetests) against `gnolang/gno` and GnoSwap `chain/mainnet`, plus 30 web tests. $TAPX **graduated to GnoSwap** on Onyx, and $TAPX2 and $MCAT (on v3) were **launched from the web UI** with one Adena signature each. Evidence with transaction hashes: [docs/verification-log.md](docs/verification-log.md). Submission drafts: [docs/submission.md](docs/submission.md).
+**Status (2026-12-13):** 12 packages and realms live on Onyx (a 13th, `tokenmeta/v1`, is submitted and waiting for Onyx to enable it); `gno test` in CI passes for 12/12 packages (55 tests including 4 filetests) against `gnolang/gno` and GnoSwap `chain/mainnet`, plus 123 web tests. $TAPX **graduated to GnoSwap** on Onyx; $TAPX2, $MCAT and $PINT were **launched from the web UI** with one Adena signature each, $PINT with an uploaded picture, then bought and sold from its token page. A Pons-style **board** lists every Tapster token on Onyx. Evidence with transaction hashes: [docs/verification-log.md](docs/verification-log.md). Submission drafts: [docs/submission.md](docs/submission.md).
 
 ---
 
@@ -47,6 +47,7 @@ Built for the Gnome Tavern hackathon (Gno.land, DoraHacks). 🇻🇳 Bản tiế
 |---|---|---|---|---|
 | **$TAPX** (launchpad v2) | launched + curve filled in one signature, then **graduated to GnoSwap** | ✓ 85/100 (on-chain score; −15 because the creator holds everything) | ✅ true | ✅ ✓ Tapster Verified (85/100) |
 | **$MCAT** (launchpad v3) | launched from the web UI on v3: one sentence → form filled (symbol checked on chain) → one Adena signature; 2% tax, website link, 1 GNOT first buy | ✓ **100/100** | not recorded yet | — |
+| **$PINT** (launchpad v3) | launched from the **Pro form** with an **uploaded picture** (cropped to 512×512, stored on Vercel Blob, SHA-256 in the URL); 2% tax, 1 GNOT first buy; then bought (1 GNOT) and sold (7.08M) from its token page | ✓ **100/100** | not recorded yet | — |
 | **$TAPX2** (launchpad v2) | launched **from the web UI**: the agent saw `TAPX` was taken and proposed `TAPX2`; 1% tax, 1 GNOT first buy | ✓ 96/100 | not recorded yet | — |
 | **$CAT** (launchpad v1) | first launch, 2% tax, 1 GNOT first buy | ✓ 96/100 | ✅ true | ✅ ✓ Tapster Verified (96/100) |
 | **mooncat** (sample realm) | deliberately dangerous: owner mint, unbounded 99% sell tax to owner, blacklist | ⛔ HONEYPOT 0, pointing at `SetSellTax()` l.46, `BlacklistWallet()` l.52, `Mint()` l.40, `sellTax = 99` | false (HONEYPOT) | ⛔ HONEYPOT, do not buy |
@@ -62,8 +63,9 @@ The 70–79 **Basic pass** label has **no live token**, and that is by design: a
 2. On the Check page click **$TAPX (on GnoSwap)** and switch to **Pro** → ✓ 85/100 computed on chain, every rule and its points.
 3. Open [$TAPX on gnoweb](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2:token/TAPX) → graduated to GnoSwap, LP locked, pool-fee split on chain.
 4. **Create a token** → type "a cat token called Moon Cat, symbol MCAT, 2% tax" → the form fills itself; type "add a blacklist" → refused.
-5. **Bonding curve** → toggle `demo-v1` / `mainnet-v1` → see who pays the 100 GNS pool fee.
-6. Code: [`launchpad/v2`](gno/r/tapster/launchpad/v2) (with [`graduate.gno`](gno/r/tapster/launchpad/v2/graduate.gno)) and the end-to-end filetest [`z1_flow_filetest.gno`](gno/r/tapster/launchpad/v2/filetests/z1_flow_filetest.gno).
+5. **Board** → six tabs like Pons (market cap, volume, new, active, near graduation, live on GnoSwap), progress measured on the bonding fund; open $TAPX → the D27 graduation record, or $PINT → live buy/sell quotes.
+6. **Bonding curve** → toggle `demo-v1` / `mainnet-v1` → see who pays the 100 GNS pool fee.
+7. Code: [`launchpad/v2`](gno/r/tapster/launchpad/v2) (with [`graduate.gno`](gno/r/tapster/launchpad/v2/graduate.gno)) and the end-to-end filetest [`z1_flow_filetest.gno`](gno/r/tapster/launchpad/v2/filetests/z1_flow_filetest.gno).
 
 ## Newbie flow, timed
 
@@ -179,7 +181,9 @@ Pool opens at the final curve price: only the tokens needed are paired, the rest
 | Symbol `^[A-Z][A-Z0-9]{1,9}$`, plain-text names, plain links enforced on chain | `launchpad/v3` unit tests + filetest | ✅ live on Onyx (tx `e674a5a5…`) |
 | Registry: scanner-only writes, HONEYPOT forced to 0, hash pin, revoke | [`z1_registry_filetest.gno`](gno/r/tapster/registry/v1/filetests/z1_registry_filetest.gno) | ✅ code + filetest |
 | gnoweb pages (`Render`): list, token page, stats, registry | links above | ✅ live on Onyx |
-| Web scanner (samples incl. a Basic-pass sample + any Onyx package + live tokens), share link, VI/EN, Newbie/Pro with "how to fix" hints per failed rule, mobile, 3D score glass (three.js, SVG fallback) | https://tapster-three.vercel.app, `web/`, 30 vitest tests | ✅ live |
+| Web scanner (samples incl. a Basic-pass sample + any Onyx package + live tokens), share link, VI/EN, Newbie/Pro with "how to fix" hints per failed rule, mobile, 3D score glass (three.js, SVG fallback) | https://tapster-three.vercel.app, `web/`, 123 vitest tests | ✅ live |
+| Board (`#/board`): v1 + v2 + v3 tokens, 6 Pons tabs, % of the bonding fund (not of tokens sold), Verified filter, list/grid, pins, trending; token page with stats, trades from the Onyx indexer, D27 graduation record, buy/sell box with live `QuoteBuy`/`QuoteSell` | `web/api/board.ts`, `web/src/lib/board.ts` + tests, `Board.tsx`, `TokenPage.tsx` | ✅ live: $PINT bought and sold from its page on 2026-12-13 |
+| Image upload (no URL field): square crop 512×512 WebP in the browser, SHA-256, server checks MIME, magic bytes, size; byte-exact field rules shared with the chain; first-buy cap | `web/src/lib/image.ts`, `web/api/upload-image.ts`, `web/src/lib/tokenmeta.ts` + tests | ✅ live: $PINT launched with its picture |
 | Create token flow, AI "describe it" filler that refuses unsafe requests and checks the symbol on chain, one Adena signature, gnokey commands | `web/src/components/Create.tsx`, `intent.ts` tests | ✅ live: $TAPX2 launched from the web UI on 2026-12-10, 96/100 |
 | Deployment on Onyx | web Deploy page (`#/deploy`) or `scripts/deploy.sh` | ✅ 12 live |
 | Graduation to GnoSwap (swap 100 GNS, CreatePool at final price, full-range LP owned by the realm, tax lock, pool-fee split) | [$TAPX on gnoweb](https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2:token/TAPX), tx `8b1f1db2…`, `graduate.gno` + `graduate_test.gno` | ✅ live on Onyx |
@@ -275,6 +279,7 @@ Invite testers → scanner writes attestations for popular Onyx tokens → gnomc
 - What happens to the 1% fee pot left after graduation.
 - Whether direct token creation stays free after the hackathon (free today).
 - Price tolerance when the GnoSwap pool already exists (2% today).
+- Whether the ✓ waits for market evidence ("maturity": fund ≥ 10%, ≥ 5 holders, ≥ 10 trades, or graduated). Built and tested, off until decided (`VITE_MATURITY=1` turns it on).
 
 ## License
 

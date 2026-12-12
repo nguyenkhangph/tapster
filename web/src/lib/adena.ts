@@ -90,7 +90,7 @@ export function launchCalls(launchpad: string, launchpadAddr: string, o: {
 }
 
 /** The same bundle as a gnokey command list for Pro users. */
-export function gnokeyCommands(calls: Call[], key = 'mykey', chainId = 'onyx-1', remote = 'https://rpc.onyx.testnets.gno.land:443') {
+export function gnokeyCommands(calls: Call[], key = 'mykey', chainId = 'onyx-1', remote = 'https://gno-onyx-rpc.bonynode.online' /* main Onyx RPC hangs on queries since 11/12 */) {
   return calls
     .map((c) =>
       [

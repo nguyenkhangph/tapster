@@ -28,7 +28,9 @@ Tapster is hackathon software on a testnet. **This is a self-review, not an inde
 - LP fees collected by `CollectLPFees` stay in the realm until the fee recipient is decided.
 - Holder concentration on-chain only counts addresses that bought on the curve (transfers are not tracked) and scans at most 1,000 holders.
 - Symbols on launchpad v1/v2 are only checked for uniqueness; v3 enforces `^[A-Z][A-Z0-9]{1,9}$`, plain-text names and plain links.
-- The web agent's rate limit lives in server memory per instance; the LLM provider's spending limit is the hard cap.
+- The web agent's and image upload's rate limits use Vercel KV when configured, otherwise server memory per instance; the LLM provider's and Vercel Blob's spending limits are the hard caps.
+- Token images are stored off chain (Vercel Blob); only the URL and the SHA-256 are on chain. `/api/upload-image` checks MIME, magic bytes, a square 256–1024 px size and ≤ 256 KB.
+- The web app sends a Content-Security-Policy in report-only mode for now.
 - Rounding dust (≤ 1 ugnot per buy) goes to the fee pot.
 - The fee pot left after graduation has no withdraw path (who receives the leftover 1% platform revenue is not decided yet).
 

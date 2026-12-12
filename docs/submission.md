@@ -33,7 +33,7 @@ On new chains, buyers cannot tell a fair token from a trap. Code scanners exist 
 - $TAPX2 launched from the web UI with one Adena signature (the agent saw `TAPX` was taken and proposed `TAPX2`), 96/100.
 - $TAPX graduated to GnoSwap at block 1,747,176: 176.98 WUGNOT into LP, 23.79M unused tokens burned, position #19 owned by the realm. Score 85/100, verified on the registry.
 - $CAT 96/100 verified. `mooncat`, a deliberately dangerous sample, recorded as HONEYPOT with the exact lines.
-- CI runs `gno test` against `gnolang/gno` and `gnoswap` `chain/mainnet`, 12/12 packages, 55 tests, plus 30 web unit tests.
+- CI runs `gno test` against `gnolang/gno` and `gnoswap` `chain/mainnet`, 12/12 packages, 55 tests, plus 121 web unit tests.
 
 ### Links
 - App: https://tapster-three.vercel.app
@@ -45,21 +45,27 @@ Mainnet curve parameters are ready (`mainnet-v1`, full at ≈ $40,000 FDV). Open
 
 ---
 
-## 4. Video script (2:30, screen recording + voice)
+## 4. Video script (2:50, screen recording + voice) — B07
 
-Record at 1440×900, browser zoom 110%, Adena on Onyx. Keep the cursor slow. Do not show the seed phrase, private keys or the Vercel env page.
+Record at 1440×900, browser zoom 110%, Adena on Onyx (`onyx-1`) with two faucet claims. Keep the cursor slow. Do not show the seed phrase, private keys or the Vercel env page. Khang decides whether to record, edit and post; nothing is posted automatically.
+
+Before recording: have a square PNG ready (the token picture), and check that `#/board` loads.
 
 | Time | Screen | Voice (EN) |
 |---|---|---|
 | 0:00–0:15 | Home page, tagline | "On a new chain, a buyer sees a name and a price, and cannot tell a fair token from a trap. Tapster fixes both sides: it only makes clean tokens, and it checks any token before you buy." |
-| 0:15–0:40 | Check a token → click **Honeypot token (sample)**, or paste the `mooncat` path; switch to **Pro** | "This realm is live on Onyx. Tapster reads its source from the chain: the owner can mint, set a 99% sell tax and blacklist wallets. HONEYPOT, zero points, with the exact lines." |
-| 0:40–1:00 | Click **$TAPX (on GnoSwap)** → ✓ 85/100, scroll the findings | "This is a token launched with Tapster. Its score is computed on-chain by the launchpad realm itself and recorded on the registry: Tapster Verified." |
-| 1:00–1:35 | Create a token → type "a cat token called Moon Cat, symbol MCAT, 2% tax" → **Fill it in**; then type "add a blacklist" → refused | "Creating a token takes one sentence. An AI fills the form, but fixed rules have the final word: ask for a blacklist and it is refused. Anti-snipe, a capped tax and locked liquidity are always on." Optional: connect Adena and sign the launch (one signature). |
-| 1:35–2:05 | Bonding curve → drag the slider to 100%, show the table; then open $TAPX on gnoweb | "Price follows a bonding curve. When it fills, the token graduates to GnoSwap by itself. The 100 GNS pool fee is paid from trading fees first. $TAPX did this on Onyx: 177 WUGNOT locked in a full-range position the realm owns." |
-| 2:05–2:20 | gnoweb: `consumer` realm showing ✅ ✅ ⛔ ⚪ | "Any dApp can call `IsVerified` before listing a token. This example realm shows the badge for each token." |
-| 2:20–2:30 | Rules page, GitHub link | "Tapster: clean tokens on Gno.land. Code, tests and live realms are linked below." |
+| 0:15–0:40 | Check a token → **Honeypot token (sample)**; switch to **Pro** | "This realm is live on Onyx. Tapster reads its source from the chain: the owner can mint, set a 99% sell tax and blacklist wallets. HONEYPOT, zero points, with the exact lines." |
+| 0:40–0:55 | Board → tabs Market cap, Near graduation, Live on GnoSwap; tick **Verified only** | "The board lists every Tapster token on Onyx, like Pons. Progress is the bonding fund against the 200 GNOT target, not the share of tokens sold. Each row carries its score." |
+| 0:55–1:10 | Click $TAPX → Graduation (D27) tab | "$TAPX graduated to GnoSwap on its own. The 100 GNS pool fee came from the fee pot first, then the bonding fund. 177 WUGNOT is locked in a full-range position the realm owns." |
+| 1:10–1:50 | Create a token, **Pro**: drop the PNG, type name, ticker, description; type `999999` in First buy → error under the field, press **Max**; type "add a blacklist" in the AI bar → refused | "Creating a token is one page. Drop a picture: it is cropped to 512 pixels and its SHA-256 goes on chain. Every field is checked by the same byte rules as the chain, so you never sign a transaction that would fail. The first buy is capped so it cannot swallow the curve. The AI fills the form, but fixed rules have the final word." |
+| 1:50–2:10 | **Launch token** → one Adena signature → open the new token page | "One signature launches the token, makes the first buy and stores its description. Anti-snipe, a capped tax and locked liquidity are always on." |
+| 2:10–2:30 | Token page → Buy 25% → "You get" → sign | "Anyone can buy or sell on the curve from the token page, with a live quote and a 1% slippage limit." |
+| 2:30–2:45 | gnoweb: `consumer` realm showing ✅ ✅ ⛔ ⚪ | "Any dApp can call `IsVerified` before listing a token. This example realm shows the badge for each token." |
+| 2:45–2:50 | Rules page, GitHub link | "Tapster: clean tokens on Gno.land. Code, tests and live realms are linked below." |
 
-Vietnamese voice-over (if wanted): same scenes, read section 2 translated line by line.
+If `tokenmeta/v1` is not deployed yet when recording, skip the words "and stores its description" at 1:50. The 1:50–2:30 scenes need a real launch and a real buy: record them only after those have been tried once on the preview.
+
+Vietnamese voice-over (if wanted): same scenes, read the lines above translated.
 
 ---
 

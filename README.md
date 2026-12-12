@@ -197,7 +197,11 @@ Pool opens at the final curve price: only the tokens needed are paired, the rest
 - **LP fees and the leftover fee pot** after graduation stay in the realm until the recipient is decided.
 - **Older launchpads (v1, v2)** check symbols less strictly than v3; the web app and the agent always send valid symbols.
 - **gnomcp skill** is written from gnomcp's documented tools and has not been run end to end yet.
-- **Agent rate limit** is per server instance (memory), so it is a brake; the provider spending limit is the hard cap.
+- **Agent and image-upload rate limits** use Vercel KV when `KV_REST_API_URL`/`KV_REST_API_TOKEN` are set; without them they fall back to per-instance memory, which is only a brake. The LLM provider's and Vercel Blob's spending limits are the hard caps.
+- **Token pictures live on Vercel Blob**, not on chain. The chain stores the image URL (launchpad v3) and its SHA-256 (`tokenmeta/v1`), so anyone can check that the picture was not swapped.
+- **Board and token pages** take times, volume and trade history from the Onyx indexer. If it is down, the Volume, New and Active tabs are hidden; on-chain numbers still show.
+- **The main Onyx RPC** sometimes hangs on queries; the web app and `/api/board` fail over to a backup RPC (12 s at most in total).
+- **The ✓ uses the on-chain label** (score ≥ 80). A brand-new token with one holder can still show ✓; a "maturity" layer (fund ≥ 10%, ≥ 5 holders, ≥ 10 trades) is pending a decision.
 
 ## Retention and honest numbers
 

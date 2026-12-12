@@ -82,3 +82,18 @@ describe('qeval parsers (real Onyx output, 12/12/2026)', () => {
     expect(g.height).toBe(1747176)
   })
 })
+
+describe('B03 maturity uses the bonding fund', () => {
+  it('MCAT today (0.97 GNOT, 1 holder, 1 trade) is not mature', async () => {
+    const { maturityFromInfo, isMature, displayLabel } = await import('./maturity')
+    const m = maturityFromInfo({ reserve: 970_000n, curveVersion: 'demo-v1', holders: 1, trades: 1, status: 'bonding' })
+    expect(m.progressBps).toBe(48)
+    expect(isMature(m)).toBe(false)
+    expect(displayLabel('VERIFIED', m)).toBe('BASIC_NEW')
+  })
+  it('20 GNOT fund, 5 holders, 10 trades is mature; graduated always is', async () => {
+    const { maturityFromInfo, isMature } = await import('./maturity')
+    expect(isMature(maturityFromInfo({ reserve: 20_000_000n, curveVersion: 'demo-v1', holders: 5, trades: 10, status: 'bonding' }))).toBe(true)
+    expect(isMature(maturityFromInfo({ reserve: 0n, curveVersion: 'demo-v1', holders: 1, trades: 1, status: 'graduated' }))).toBe(true)
+  })
+})

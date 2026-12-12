@@ -195,7 +195,11 @@ Pool mở đúng giá cuối của đường cong: chỉ ghép số token cần 
 - **Phí LP và phần dư hũ phí** sau tốt nghiệp nằm lại trong realm cho tới khi chốt người nhận.
 - **Launchpad cũ (v1, v2)** kiểm tra ký hiệu lỏng hơn v3; web và agent luôn gửi ký hiệu hợp lệ.
 - **Skill gnomcp** được viết theo tài liệu tool của gnomcp, chưa chạy thử trọn vẹn.
-- **Giới hạn tần suất của agent** nằm trong bộ nhớ từng instance máy chủ, chỉ là phanh; hạn mức chi tiêu ở nhà cung cấp LLM mới là trần cứng.
+- **Giới hạn tần suất của agent và upload ảnh** dùng Vercel KV khi có `KV_REST_API_URL`/`KV_REST_API_TOKEN`; chưa cấu hình thì quay về bộ nhớ từng instance, chỉ là phanh. Hạn mức chi tiêu ở nhà cung cấp LLM và Vercel Blob mới là trần cứng.
+- **Ảnh token nằm trên Vercel Blob**, không nằm trên chuỗi. Trên chuỗi chỉ có URL ảnh (launchpad v3) và SHA-256 của ảnh (`tokenmeta/v1`), nên ai cũng kiểm được ảnh có bị thay hay không.
+- **Board và trang token** lấy mốc thời gian, volume và lịch sử giao dịch từ indexer Onyx. Indexer lỗi thì các mục Volume, Mới, Đang chạy tạm ẩn; số liệu on-chain vẫn hiện.
+- **RPC chính của Onyx** có lúc treo khi truy vấn; web và `/api/board` tự chuyển sang RPC dự phòng (tổng thời gian chờ tối đa 12 giây).
+- **Dấu ✓ hiện dùng nhãn on-chain** (điểm ≥ 80). Token mới tạo với 1 holder vẫn có thể đạt ✓; lớp "độ chín" (quỹ ≥ 10%, ≥ 5 holder, ≥ 10 giao dịch) đang chờ chốt.
 
 ## Giữ chân người dùng và số liệu trung thực
 

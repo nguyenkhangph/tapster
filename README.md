@@ -205,7 +205,7 @@ Pool opens at the final curve price: only the tokens needed are paired, the rest
 - **Token pictures live on Vercel Blob**, not on chain. The chain stores the image URL (launchpad v3) and its SHA-256 (`tokenmeta/v1`), so anyone can check that the picture was not swapped.
 - **Board and token pages** take times, volume and trade history from the Onyx indexer. If it is down, the Volume, New and Active tabs are hidden; on-chain numbers still show.
 - **The main Onyx RPC** sometimes hangs on queries; the web app and `/api/board` fail over to a backup RPC (12 s at most in total).
-- **The ✓ uses the on-chain label** (score ≥ 80). A brand-new token with one holder can still show ✓; a "maturity" layer (fund ≥ 10%, ≥ 5 holders, ≥ 10 trades) is pending a decision.
+- **The ✓ waits for market evidence** (decided 2026-12-13, web layer, no redeploy): a token scoring 80+ on chain shows **Basic pass · new token** until its bonding fund is ≥ 10% with ≥ 5 holders and ≥ 10 trades, or it graduates. The on-chain score and the registry are unchanged, so a dApp calling `IsVerified` still sees the on-chain answer; doing the same check on chain needs a new launchpad version (not before the 17/12 freeze).
 
 ## Retention and honest numbers
 
@@ -279,7 +279,6 @@ Invite testers → scanner writes attestations for popular Onyx tokens → gnomc
 - What happens to the 1% fee pot left after graduation.
 - Whether direct token creation stays free after the hackathon (free today).
 - Price tolerance when the GnoSwap pool already exists (2% today).
-- Whether the ✓ waits for market evidence ("maturity": fund ≥ 10%, ≥ 5 holders, ≥ 10 trades, or graduated). Built and tested, off until decided (`VITE_MATURITY=1` turns it on).
 
 ## License
 

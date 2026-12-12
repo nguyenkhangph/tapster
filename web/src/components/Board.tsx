@@ -6,6 +6,7 @@ import { fmt } from '../lib/curve'
 import { isSafeImageUrl } from '../lib/image'
 import { RPC_TIMEOUT_MS, fetchWithTimeout, isTimeout } from '../lib/net'
 import { viNum } from '../lib/tokenmeta'
+import { MATURITY_ON } from '../lib/maturity'
 import { TokenAvatar } from './create/parts'
 
 const TAB_LABEL: Record<TabId, { vi: string; en: string }> = {
@@ -16,9 +17,6 @@ const TAB_LABEL: Record<TabId, { vi: string; en: string }> = {
   near: { vi: 'Sắp tốt nghiệp', en: 'Near graduation' },
   live: { vi: 'Đã lên GnoSwap', en: 'Live on GnoSwap' },
 }
-
-/** B03 maturity layer: off until decided; VITE_MATURITY=1 turns it on. */
-export const MATURITY_ON = import.meta.env.VITE_MATURITY === '1'
 
 const CACHE_KEY = 'board-cache'
 const PINS_KEY = 'pins'

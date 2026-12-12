@@ -41,10 +41,15 @@ const dict = {
   labelVERIFIED: { vi: '✓ Tapster Verified', en: '✓ Tapster Verified' },
   labelBASIC: { vi: 'Đạt cơ bản', en: 'Basic pass' },
   labelHONEYPOT: { vi: 'HONEYPOT', en: 'HONEYPOT' },
+  labelBASIC_NEW: { vi: 'Đạt cơ bản · token mới', en: 'Basic pass · new token' },
   labelUNRATED: { vi: 'Chưa đạt', en: 'Not rated' },
   oneLineVERIFIED: { vi: 'An toàn theo luật chấm của Tapster.', en: 'Safe under Tapster’s rules.' },
   oneLineBASIC: { vi: 'Không có lỗi chí mạng, nhưng còn điểm trừ.', en: 'No critical issue, but points were lost.' },
   oneLineHONEYPOT: { vi: 'Có lỗi chí mạng. Đừng mua.', en: 'Critical issue found. Do not buy.' },
+  oneLineBASIC_NEW: {
+    vi: 'Mã sạch, điểm on-chain từ 80, nhưng token còn mới, chưa đủ dữ liệu thị trường. ✓ hiện khi quỹ bonding ≥ 10%, có ≥ 5 holder và ≥ 10 giao dịch, hoặc khi đã tốt nghiệp.',
+    en: 'Clean code with an on-chain score of 80+, but a new token without enough market data. The ✓ shows once the bonding fund is ≥ 10% with ≥ 5 holders and ≥ 10 trades, or after graduation.',
+  },
   oneLineUNRATED: { vi: 'Không có lỗi chí mạng, nhưng chưa đủ điểm.', en: 'No critical issue, but the score is low.' },
   unknownData: {
     vi: 'Mã nguồn không cho biết thanh khoản và holder, nên các mục đó chưa được cộng điểm. Dấu ✓ chỉ do registry cấp sau khi quét đầy đủ.',

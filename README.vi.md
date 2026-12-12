@@ -203,7 +203,7 @@ Pool mở đúng giá cuối của đường cong: chỉ ghép số token cần 
 - **Ảnh token nằm trên Vercel Blob**, không nằm trên chuỗi. Trên chuỗi chỉ có URL ảnh (launchpad v3) và SHA-256 của ảnh (`tokenmeta/v1`), nên ai cũng kiểm được ảnh có bị thay hay không.
 - **Board và trang token** lấy mốc thời gian, volume và lịch sử giao dịch từ indexer Onyx. Indexer lỗi thì các mục Volume, Mới, Đang chạy tạm ẩn; số liệu on-chain vẫn hiện.
 - **RPC chính của Onyx** có lúc treo khi truy vấn; web và `/api/board` tự chuyển sang RPC dự phòng (tổng thời gian chờ tối đa 12 giây).
-- **Dấu ✓ hiện dùng nhãn on-chain** (điểm ≥ 80). Token mới tạo với 1 holder vẫn có thể đạt ✓; lớp "độ chín" (quỹ ≥ 10%, ≥ 5 holder, ≥ 10 giao dịch) đang chờ chốt.
+- **Dấu ✓ chờ bằng chứng thị trường** (chốt 13/12/2026, lớp trên web, không deploy lại): token đạt từ 80 điểm on-chain hiện **Đạt cơ bản · token mới** cho tới khi quỹ bonding ≥ 10%, có ≥ 5 holder và ≥ 10 giao dịch, hoặc đã tốt nghiệp. Điểm on-chain và registry giữ nguyên, nên dApp gọi `IsVerified` vẫn thấy kết quả on-chain; muốn kiểm tra điều này ngay trên chuỗi cần một phiên bản launchpad mới (không làm trước mốc đóng băng 17/12).
 
 ## Giữ chân người dùng và số liệu trung thực
 
@@ -278,7 +278,6 @@ Mời người thử → scanner ghi bản chấm điểm cho các token phổ b
 - Phần dư hũ phí 1% sau tốt nghiệp xử lý thế nào.
 - Việc tạo token trực tiếp có tiếp tục miễn phí sau hackathon không (hiện miễn phí).
 - Dung sai giá khi pool GnoSwap đã tồn tại (hiện 2%).
-- Dấu ✓ có chờ bằng chứng thị trường không ("độ chín": quỹ ≥ 10%, ≥ 5 holder, ≥ 10 giao dịch, hoặc đã tốt nghiệp). Đã làm và có test, đang tắt chờ chốt (`VITE_MATURITY=1` để bật).
 
 ## Giấy phép
 

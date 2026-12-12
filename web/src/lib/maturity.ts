@@ -5,6 +5,9 @@
 
 import { fundProgressBps } from './board'
 
+/** B03 decided 13/12/2026: on in production via VITE_MATURITY=1 (Vercel env). */
+export const MATURITY_ON = import.meta.env?.VITE_MATURITY === '1'
+
 export const MATURITY = { minReserveBps: 1000, minHolders: 5, minTrades: 10 } as const
 export const MATURITY_RULE = 'maturity-v1'
 

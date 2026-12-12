@@ -3,12 +3,13 @@ import { t, type Lang } from '../i18n'
 import { analyze, uncheckedPoints, withMarket, type Analysis } from '../lib/analyzer'
 import { SAMPLES } from '../lib/fixtures'
 import { fixFor } from '../lib/fixes'
-import { TAPSTER, codeHash, gnowebLink, latestHeight, parseTapsterKey, qeval, qevalValue, readPackage } from '../lib/gno'
+import { TAPSTER, codeHash, getInfo, gnowebLink, latestHeight, parseTapsterKey, qeval, qevalValue, readPackage } from '../lib/gno'
 import { connectOnyx, signAndSend, walletError } from '../lib/adena'
 import { evaluate, RULE_VERSION } from '../lib/score'
 import { Glass } from './Glass'
 import { reducedMotion, webglOK } from '../three/support'
 import { isTimeout } from '../lib/net'
+import { MATURITY_ON, displayLabel, maturityFromInfo } from '../lib/maturity'
 
 const Glass3D = lazy(() => import('../three/Glass3D'))
 const use3D = typeof window !== 'undefined' && webglOK() && !reducedMotion()
@@ -17,7 +18,7 @@ type State =
   | { kind: 'idle' }
   | { kind: 'loading' }
   | { kind: 'error'; why: 'badPath' | 'notFound' | 'netError' }
-  | { kind: 'done'; a: Analysis; sample: boolean; hash?: string; registry?: string; onChain?: boolean }
+  | { kind: 'done'; a: Analysis; sample: boolean; hash?: string; registry?: string; onChain?: boolean; shown?: string }
 
 export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; initial?: string }) {
   const [q, setQ] = useState(initial ?? '')
@@ -72,6 +73,7 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
       const a = analyze(p, files, tk ? [tk[0]] : [TAPSTER.launchpad])
       const hash = await codeHash(files)
       let onChain = false
+      let shown: string | undefined
       if (tk) {
         // Tapster tokens are scored on-chain by the launchpad realm itself.
         // Rebuild the same Input from the realm's ScoreInput() and cross-check.
@@ -91,6 +93,11 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
         a.result = evaluate(input)
         if (a.result.score !== onchainScore) throw new Error(`score mismatch ${a.result.score} vs on-chain ${onchainScore}`)
         onChain = true
+        // B03 maturity: the on-chain score stays; the ✓ waits for market evidence.
+        if (MATURITY_ON && a.result.label === 'VERIFIED') {
+          const info = await getInfo(tk[0], tk[1])
+          if (info) shown = displayLabel('VERIFIED', maturityFromInfo(info))
+        }
       }
       let registry: string | undefined
       if (TAPSTER.registry) {
@@ -103,7 +110,7 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
           /* registry optional */
         }
       }
-      setSt({ kind: 'done', a, sample: false, hash, registry, onChain })
+      setSt({ kind: 'done', a, sample: false, hash, registry, onChain, shown })
       window.location.hash = `#/scan/${p}`
     } catch (e) {
       // B04: timeouts and 5xx are network errors (with Retry), not "not found".
@@ -134,14 +141,16 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
   }, [initial])
 
   const done = st.kind === 'done' ? st : null
-  const label = done?.a.result.label ?? null
+  const shownLabel = done ? (done.shown ?? done.a.result.label) : null
+  // The glass is drawn with the four on-chain colours: a new token is drawn like Basic.
+  const label = shownLabel === 'BASIC_NEW' ? 'BASIC' : (done?.a.result.label ?? null)
   const score = done?.a.result.score ?? null
   // B33: no query string (utm, fbclid…) in shared links: origin + path + #/scan/<target>.
   const shareUrl = typeof window !== 'undefined' && done
     ? `${window.location.origin}${window.location.pathname}${window.location.hash.startsWith('#/scan/') ? window.location.hash : `#/scan/${done.a.pkgPath}`}`
     : ''
   const shareText = done
-    ? `${done.a.pkgPath}: ${t(lang, `label${done.a.result.label}`)} ${done.a.result.score}/100 — Tapster (testnet demo, Onyx)`
+    ? `${done.a.pkgPath}: ${t(lang, `label${shownLabel}`)} ${done.a.result.score}/100 — Tapster (testnet demo, Onyx)`
     : ''
 
   return (
@@ -202,12 +211,12 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
         )}
 
         {done && (
-          <div className={`verdict v-${done.a.result.label}`} role="status">
+          <div className={`verdict v-${shownLabel === 'BASIC_NEW' ? 'BASIC' : done.a.result.label}`} role="status">
             <p className="verdict-line">
-              <strong>{t(lang, `label${done.a.result.label}`)}</strong>
+              <strong>{t(lang, `label${shownLabel}`)}</strong>
               <span className="score-num">{done.a.result.score}/100</span>
             </p>
-            <p>{t(lang, `oneLine${done.a.result.label}`)}</p>
+            <p>{t(lang, `oneLine${shownLabel}`)}</p>
             {done.a.result.label === 'HONEYPOT' && (
               <ul className="reasons">
                 {done.a.result.findings.map((f) => (

@@ -39,14 +39,12 @@ export async function connectOnyx(): Promise<{ address: string; chainId: string 
 }
 
 /** Human message for errors from connect/connectOnyx/signAndSend. */
-export function walletError(e: unknown, lang: 'vi' | 'en'): string {
+export function walletError(e: unknown, _lang: 'en' = 'en'): string {
   const m = (e as Error)?.message ?? String(e)
-  if (m === 'ADENA_MISSING') return lang === 'vi' ? 'Không thấy ví Adena. Cài tiện ích Adena rồi tải lại trang.' : 'Adena wallet not found. Install the Adena extension and reload.'
+  if (m === 'ADENA_MISSING') return 'Adena wallet not found. Install the Adena extension and reload.'
   if (m.startsWith('WRONG_CHAIN:')) {
     const c = m.slice(12) || '?'
-    return lang === 'vi'
-      ? `Ví đang ở mạng ${c}. Trong Adena, chuyển sang Onyx (${EXPECTED_CHAIN}) rồi bấm Thử lại.`
-      : `Your wallet is on ${c}. Switch Adena to Onyx (${EXPECTED_CHAIN}), then press Retry.`
+    return `Your wallet is on ${c}. Switch Adena to Onyx (${EXPECTED_CHAIN}), then press Retry.`
   }
   return m
 }

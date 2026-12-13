@@ -107,7 +107,7 @@ describe('realm address', () => {
 import { parseRequest } from './intent'
 describe('request parser (agent rules)', () => {
   it('fills a valid request', () => {
-    const r = parseRequest('tạo token mèo tên Cat Coin, ký hiệu CAT, thuế 2%')
+    const r = parseRequest('a cat token called Cat Coin, symbol CAT, tax 2%')
     expect(r).toEqual({ ok: true, spec: { name: 'Cat Coin', symbol: 'CAT', taxBps: 200 } })
   })
   it('decimal tax', () => {
@@ -115,12 +115,12 @@ describe('request parser (agent rules)', () => {
     expect(r.ok && r.spec.taxBps).toBe(50)
   })
   it('refuses tax 100%', () => {
-    const r = parseRequest('tạo token, thuế 100%')
+    const r = parseRequest('make a token, tax 100%')
     expect(r.ok).toBe(false)
   })
   it('refuses blacklist / sell block', () => {
     expect(parseRequest('token with a blacklist').ok).toBe(false)
-    expect(parseRequest('tạo token chặn bán').ok).toBe(false)
+    expect(parseRequest('make a token that blocks selling, no sell').ok).toBe(false)
   })
 })
 
@@ -199,7 +199,7 @@ import { FIXES as _FIXES } from './fixes'
 describe('pro fix hints', () => {
   it('cover every critical rule', () => {
     for (const c of ['TAX_GE_50', 'UNBOUNDED_TAX', 'CANNOT_SELL', 'BLACKLIST', 'EDIT_BALANCES', 'UNLIMITED_MINT', 'LP_WITHDRAW']) {
-      expect(_FIXES[c]?.vi && _FIXES[c]?.en).toBeTruthy()
+      expect(_FIXES[c]?.en).toBeTruthy()
     }
   })
 })

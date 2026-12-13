@@ -214,6 +214,6 @@ export function withMarket(a: Analysis, m: MarketData): Analysis {
   const input = { ...a.input, ...m }
   const result = evaluate(input, a.evidence)
   const codes = ['LP_LOCKED', 'HAS_LIQUIDITY', 'GRADUATED_OR_CURVE', 'TOP10_LE_50', 'CREATOR_LE_10']
-  for (const f of result.findings) if (codes.includes(f.code)) f.evidence = 'sample data / dữ liệu mẫu'
+  for (const f of result.findings) if (codes.includes(f.code)) f.evidence = 'sample data'
   return { ...a, input, unknown: [], result }
 }

@@ -38,13 +38,13 @@ export function validateLlmSpec(text: string, s: LlmSpec): Parsed {
   const rules = parseRequest(text)
   if (!rules.ok) return rules
   if (s.action === 'refuse') {
-    return { ok: false, reason: { vi: s.reason || 'Yêu cầu không an toàn.', en: s.reason || 'Unsafe request.' } }
+    return { ok: false, reason: { en: s.reason || 'Unsafe request.' } }
   }
   const spec: Spec = {}
   if (s.taxPercent != null) {
     const pct = Number(s.taxPercent)
     if (!Number.isFinite(pct) || pct < 0 || pct > 5) {
-      return { ok: false, reason: { vi: `Thuế ${s.taxPercent}% không hợp lệ. Chọn từ 0 đến 5%.`, en: `A ${s.taxPercent}% tax is not allowed. Pick 0–5%.` } }
+      return { ok: false, reason: { en: `A ${s.taxPercent}% tax is not allowed. Pick 0–5%.` } }
     }
     spec.taxBps = Math.round(pct * 100)
   }

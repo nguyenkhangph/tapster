@@ -49,7 +49,7 @@ describe('shared vectors: web never accepts what the chain refuses', () => {
 
 describe('lengths', () => {
   it('counts bytes and code points', () => {
-    expect(byteLen('Mèo')).toBe(4)
+    expect(byteLen('Café')).toBe(5)
     expect(cpLen('🍺🍺')).toBe(2)
     expect(byteLen('🍺')).toBe(4)
   })
@@ -62,7 +62,7 @@ describe('lengths', () => {
   it('names the forbidden character', () => {
     const r = validateName('Cat (v2)')
     expect(r.ok).toBe(false)
-    if (!r.ok) expect(r.error.vi).toContain('(')
+    if (!r.ok) expect(r.error.en).toContain('(')
   })
 })
 

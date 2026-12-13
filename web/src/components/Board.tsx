@@ -5,17 +5,16 @@ import { TABS, TIME_TABS, duplicateSymbols, shownLabel, tabRows, trending, type 
 import { fmt } from '../lib/curve'
 import { isSafeImageUrl } from '../lib/image'
 import { RPC_TIMEOUT_MS, fetchWithTimeout, isTimeout } from '../lib/net'
-import { viNum } from '../lib/tokenmeta'
 import { MATURITY_ON } from '../lib/maturity'
 import { TokenAvatar } from './create/parts'
 
-const TAB_LABEL: Record<TabId, { vi: string; en: string }> = {
-  mcap: { vi: 'Vốn hoá', en: 'Market cap' },
-  volume: { vi: 'Volume', en: 'Volume' },
-  new: { vi: 'Mới', en: 'New' },
-  active: { vi: 'Đang chạy', en: 'Active' },
-  near: { vi: 'Sắp tốt nghiệp', en: 'Near graduation' },
-  live: { vi: 'Đã lên GnoSwap', en: 'Live on GnoSwap' },
+const TAB_LABEL: Record<TabId, { en: string }> = {
+  mcap: { en: 'Market cap' },
+  volume: { en: 'Volume' },
+  new: { en: 'New' },
+  active: { en: 'Active' },
+  near: { en: 'Near graduation' },
+  live: { en: 'Live on GnoSwap' },
 }
 
 const CACHE_KEY = 'board-cache'
@@ -36,17 +35,16 @@ const writeLS = (k: string, v: unknown) => {
   }
 }
 
-function ago(ms: number | null, now: number, lang: Lang): string {
+function ago(ms: number | null, now: number, _lang: Lang): string {
   if (ms == null) return '–'
   const s = Math.max(0, (now - ms) / 1000)
-  const vi = lang === 'vi'
-  if (s < 3600) return `${Math.max(1, Math.floor(s / 60))}${vi ? ' phút' : 'm'}`
-  if (s < 86400) return `${Math.floor(s / 3600)}${vi ? ' giờ' : 'h'}`
-  return `${Math.floor(s / 86400)}${vi ? ' ngày' : 'd'}`
+  if (s < 3600) return `${Math.max(1, Math.floor(s / 60))}${'m'}`
+  if (s < 86400) return `${Math.floor(s / 3600)}${'h'}`
+  return `${Math.floor(s / 86400)}${'d'}`
 }
 
-const gnot = (ugnot: string | null, lang: Lang, digits = 2) => (ugnot == null ? '–' : `${viNum(fmt(BigInt(ugnot), digits), lang)} GNOT`)
-const pct = (bps: number, lang: Lang) => viNum((bps / 100).toFixed(bps > 0 && bps < 100 ? 2 : bps % 100 ? 1 : 0), lang) + '%'
+const gnot = (ugnot: string | null, _lang: Lang, digits = 2) => (ugnot == null ? '–' : `${fmt(BigInt(ugnot), digits)} GNOT`)
+const pct = (bps: number, _lang: Lang) => (bps / 100).toFixed(bps > 0 && bps < 100 ? 2 : bps % 100 ? 1 : 0) + '%'
 
 function Sparkline({ data }: { data: number[] | null }) {
   if (!data || data.length < 2) return <span className="spark empty" aria-hidden="true" />
@@ -65,13 +63,11 @@ function Sparkline({ data }: { data: number[] | null }) {
 export function ScoreChip({ tk, lang }: { tk: BoardToken; lang: Lang }) {
   const label = shownLabel(tk, MATURITY_ON)
   if (label == null) return <span className="score-chip">–</span>
-  const vi = lang === 'vi'
   const cls = label === 'VERIFIED' ? 'ok' : label === 'HONEYPOT' ? 'bad' : label === 'BASIC' || label === 'BASIC_NEW' ? 'basic' : ''
-  const text = label === 'VERIFIED' ? '✓' : label === 'HONEYPOT' ? 'HONEYPOT' : label === 'BASIC' ? (vi ? 'Cơ bản' : 'Basic')
-    : label === 'BASIC_NEW' ? (vi ? 'Cơ bản · mới' : 'Basic · new') : label
+  const text = label === 'VERIFIED' ? '✓' : label === 'HONEYPOT' ? 'HONEYPOT' : label === 'BASIC' ? 'Basic'
+    : label === 'BASIC_NEW' ? 'Basic · new' : label
   const title = label === 'BASIC_NEW'
-    ? (vi ? 'Mã sạch (điểm on-chain ≥ 80) nhưng token còn mới: ✓ hiện khi quỹ ≥ 10%, ≥ 5 holder, ≥ 10 giao dịch hoặc đã tốt nghiệp.'
-      : 'Clean code (on-chain score ≥ 80) but a new token: ✓ shows once the fund is ≥ 10%, with ≥ 5 holders and ≥ 10 trades, or after graduation.')
+    ? 'Clean code (on-chain score ≥ 80) but a new token: ✓ shows once the fund is ≥ 10%, with ≥ 5 holders and ≥ 10 trades, or after graduation.'
     : t(lang, `label${label}`)
   return <span className={`score-chip ${cls}`} title={title}>{text} {tk.score}</span>
 }
@@ -94,7 +90,6 @@ function metric(tab: TabId, tk: BoardToken, now: number, lang: Lang, window24h: 
 }
 
 export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
-  const vi = lang === 'vi'
   const [data, setData] = useState<BoardData | null>(() => readLS<BoardData | null>(CACHE_KEY, null))
   const [state, setState] = useState<'loading' | 'ok' | 'error'>('loading')
   const [errMsg, setErrMsg] = useState('')
@@ -124,10 +119,10 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
       setNow(Date.now())
       setState('ok')
     } catch (e) {
-      setErrMsg(isTimeout(e) ? (vi ? 'Mạng chậm: quá 12 giây.' : 'The network is slow: over 12 seconds.') : (vi ? 'Không tải được board.' : 'Could not load the board.'))
+      setErrMsg(isTimeout(e) ? 'The network is slow: over 12 seconds.' : 'Could not load the board.')
       setState('error')
     }
-  }, [vi])
+  }, [])
   useEffect(() => {
     const id = setTimeout(load, 0) // fetch after the first paint (cached rows show at once)
     return () => clearTimeout(id)
@@ -156,7 +151,7 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
   const label = (tk: BoardToken) => `${tk.name}`
   const sym = (tk: BoardToken) => `$${tk.symbol}${dup.has(tk.symbol) ? ` (${tk.version})` : ''}`
   const tokenLink = (tk: BoardToken) => `#/token/${tk.version}/${tk.symbol}`
-  const updated = data ? new Date(data.updatedAt).toLocaleTimeString(vi ? 'vi-VN' : 'en-US', { hour: '2-digit', minute: '2-digit' }) : ''
+  const updated = data ? new Date(data.updatedAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : ''
 
   return (
     <section className="board" data-mode={pro ? 'pro' : 'newbie'} aria-labelledby="board-h">
@@ -180,7 +175,7 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
         </div>
       )}
 
-      <div className="board-tabs" role="tablist" aria-label={vi ? 'Mục' : 'Tabs'}>
+      <div className="board-tabs" role="tablist" aria-label={'Tabs'}>
         {tabs.map((x) => (
           <button key={x} role="tab" aria-selected={x === activeTab} className={x === activeTab ? 'on' : ''} onClick={() => setTab(x)}>
             {TAB_LABEL[x][lang]}
@@ -189,39 +184,37 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
       </div>
 
       <div className="board-controls">
-        <input type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={vi ? 'Tìm tên hoặc ký hiệu' : 'Search name or ticker'} aria-label={vi ? 'Tìm token' : 'Search tokens'} />
-        <label className="check"><input type="checkbox" checked={verifiedOnly} onChange={(e) => setVerifiedOnly(e.target.checked)} /> {vi ? 'Chỉ token Verified' : 'Verified only'}</label>
+        <input type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={'Search name or ticker'} aria-label={'Search tokens'} />
+        <label className="check"><input type="checkbox" checked={verifiedOnly} onChange={(e) => setVerifiedOnly(e.target.checked)} /> {'Verified only'}</label>
         {activeTab === 'volume' && (
           <div className="seg small" role="radiogroup" aria-label="volume window">
             <button role="radio" aria-checked={window24h} className={window24h ? 'on' : ''} onClick={() => setWindow24h(true)}>24h</button>
-            <button role="radio" aria-checked={!window24h} className={!window24h ? 'on' : ''} onClick={() => setWindow24h(false)}>{vi ? 'Tất cả' : 'All'}</button>
+            <button role="radio" aria-checked={!window24h} className={!window24h ? 'on' : ''} onClick={() => setWindow24h(false)}>{'All'}</button>
           </div>
         )}
-        <div className="seg small" role="radiogroup" aria-label={vi ? 'Kiểu xem' : 'View'}>
-          <button role="radio" aria-checked={!grid} className={!grid ? 'on' : ''} onClick={() => setGrid(false)}>{vi ? 'Danh sách' : 'List'}</button>
-          <button role="radio" aria-checked={grid} className={grid ? 'on' : ''} onClick={() => setGrid(true)}>{vi ? 'Lưới' : 'Grid'}</button>
+        <div className="seg small" role="radiogroup" aria-label={'View'}>
+          <button role="radio" aria-checked={!grid} className={!grid ? 'on' : ''} onClick={() => setGrid(false)}>{'List'}</button>
+          <button role="radio" aria-checked={grid} className={grid ? 'on' : ''} onClick={() => setGrid(true)}>{'Grid'}</button>
         </div>
       </div>
 
       <div aria-live="polite">
-        {state === 'loading' && !data && <p className="status">{vi ? 'Đang tải…' : 'Loading…'}</p>}
+        {state === 'loading' && !data && <p className="status">{'Loading…'}</p>}
         {state === 'error' && (
           <p className="status error" role="alert">
-            {errMsg}{data && ` ${vi ? 'Đang hiện dữ liệu cũ, cập nhật lúc' : 'Showing older data, updated at'} ${updated}.`}{' '}
-            <button className="btn small" onClick={() => { setState('loading'); load() }}>{vi ? 'Thử lại' : 'Retry'}</button>
+            {errMsg}{data && ` ${'Showing older data, updated at'} ${updated}.`}{' '}
+            <button className="btn small" onClick={() => { setState('loading'); load() }}>{'Retry'}</button>
           </p>
         )}
         {data && !indexerUp && (
-          <p className="note">{vi
-            ? 'Indexer Onyx đang lỗi: tạm ẩn các mục cần thời gian (Volume, Mới, Đang chạy).'
-            : 'The Onyx indexer is down: tabs that need times (Volume, New, Active) are hidden for now.'}</p>
+          <p className="note">{'The Onyx indexer is down: tabs that need times (Volume, New, Active) are hidden for now.'}</p>
         )}
       </div>
 
       {data && rows.length === 0 && (
         <div className="board-empty">
-          <p>{vi ? 'Chưa có token nào ở mục này.' : 'No tokens in this tab yet.'}</p>
-          <a className="btn primary" href="#/create">{vi ? 'Tạo token' : 'Create a token'}</a>
+          <p>{'No tokens in this tab yet.'}</p>
+          <a className="btn primary" href="#/create">{'Create a token'}</a>
         </div>
       )}
 
@@ -238,18 +231,18 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
               </a>
               <Sparkline data={tk.spark} />
               <span className="br-metric">{metric(activeTab, tk, now, lang, window24h)}</span>
-              <span className="br-progress" title={vi ? `Quỹ bonding: ${gnot(tk.reserve, lang)} / ${gnot(tk.fullFund, lang, 0)}` : `Bonding fund: ${gnot(tk.reserve, lang)} / ${gnot(tk.fullFund, lang, 0)}`}>
+              <span className="br-progress" title={`Bonding fund: ${gnot(tk.reserve, lang)} / ${gnot(tk.fullFund, lang, 0)}`}>
                 <span className="mini-bar"><span style={{ width: `${Math.max(tk.progressBps / 100, tk.progressBps > 0 ? 2 : 0)}%` }} /></span>
                 {tk.status === 'graduated' ? 'GnoSwap' : pct(tk.progressBps, lang)}
               </span>
               <ScoreChip tk={tk} lang={lang} />
               <button className={`pin${pins.includes(tk.key) ? ' on' : ''}`} onClick={() => togglePin(tk.key)}
-                aria-pressed={pins.includes(tk.key)} aria-label={(pins.includes(tk.key) ? (vi ? 'Bỏ ghim ' : 'Unpin ') : (vi ? 'Ghim ' : 'Pin ')) + tk.symbol}>
+                aria-pressed={pins.includes(tk.key)} aria-label={(pins.includes(tk.key) ? 'Unpin ' : 'Pin ') + tk.symbol}>
                 {pins.includes(tk.key) ? '★' : '☆'}
               </button>
               {tk.status === 'graduated' && tk.poolPath && (
                 <span className="br-pool">
-                  <a href={`https://onyx.testnets.gno.land/r/gnoswap/pool`} target="_blank" rel="noreferrer" title={tk.poolPath}>{vi ? 'Pool GnoSwap' : 'GnoSwap pool'}</a>
+                  <a href={`https://onyx.testnets.gno.land/r/gnoswap/pool`} target="_blank" rel="noreferrer" title={tk.poolPath}>{'GnoSwap pool'}</a>
                 </span>
               )}
             </li>
@@ -259,9 +252,8 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
 
       {data && (
         <p className="fine">
-          {vi ? `Cập nhật lúc ${updated}. % là quỹ bonding so với mức đầy (200 GNOT ở demo-v1), không phải % token đã bán. Mốc thời gian lấy từ indexer Onyx.`
-            : `Updated at ${updated}. % is the bonding fund against the full fund (200 GNOT on demo-v1), not the share of tokens sold. Times come from the Onyx indexer.`}
-          {' '}{vi ? 'Số tượng trưng trên testnet.' : 'Symbolic testnet numbers.'}
+          {`Updated at ${updated}. % is the bonding fund against the full fund (200 GNOT on demo-v1), not the share of tokens sold. Times come from the Onyx indexer.`}
+          {' '}{'Symbolic testnet numbers.'}
         </p>
       )}
     </section>

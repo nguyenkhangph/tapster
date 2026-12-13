@@ -57,7 +57,7 @@ export function NewbieCreate({ f, lang }: { f: CreateForm; lang: Lang }) {
             {step < 2 && <button type="button" className="btn" onClick={next}>{t(lang, 'next')}</button>}
           </div>
           {step < 2 && stepMissing.length > 0 && STEP_FIELDS[step].some((x) => f.err(x)) && (
-            <p className="field-err" role="alert">{lang === 'vi' ? 'Còn thiếu / sai' : 'Missing / wrong'}: {stepMissing.join(', ')}</p>
+            <p className="field-err" role="alert">{'Missing / wrong'}: {stepMissing.join(', ')}</p>
           )}
         </div>
         <SafetyBox lang={lang} />

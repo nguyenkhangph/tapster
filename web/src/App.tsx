@@ -40,7 +40,7 @@ const save = (k: string, v: unknown) => {
 
 export default function App() {
   const [route, setRoute] = useState<Route>(() => parse(window.location.hash))
-  const [lang, setLang] = useState<Lang>(() => load('lang', navigator.language?.startsWith('vi') ? 'vi' : 'en'))
+  const lang: Lang = 'en'
   const [pro, setPro] = useState<boolean>(() => load('pro', false))
   const [addr, setAddr] = useState('')
   const [err, setErr] = useState('')
@@ -50,14 +50,6 @@ export default function App() {
     window.addEventListener('hashchange', on)
     return () => window.removeEventListener('hashchange', on)
   }, [])
-  // B32: the language is stored only when the user picks one, not on every visit.
-  useEffect(() => {
-    document.documentElement.lang = lang
-  }, [lang])
-  const pickLang = (l: Lang) => {
-    setLang(l)
-    save('lang', l)
-  }
   useEffect(() => save('pro', pro), [pro])
 
   const nav: [Route['page'], string][] = [
@@ -92,13 +84,6 @@ export default function App() {
           <div className="seg small" role="radiogroup" aria-label="mode">
             <button role="radio" aria-checked={!pro} className={!pro ? 'on' : ''} onClick={() => setPro(false)}>{t(lang, 'newbie')}</button>
             <button role="radio" aria-checked={pro} className={pro ? 'on' : ''} onClick={() => setPro(true)}>{t(lang, 'pro')}</button>
-          </div>
-          <div className="seg small" role="radiogroup" aria-label="language">
-            {(['vi', 'en'] as const).map((l) => (
-              <button key={l} role="radio" aria-checked={lang === l} className={lang === l ? 'on' : ''} onClick={() => pickLang(l)}>
-                {l.toUpperCase()}
-              </button>
-            ))}
           </div>
           <button
             className="btn small"

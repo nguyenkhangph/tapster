@@ -10,7 +10,7 @@ import { DEMO_V1, EST_GRADUATION_COST, feePotWhenFull, fmt, planGraduation, real
 import { gnotBalance, gnowebLink, quoteBuy, quoteSell, tokenBalance } from '../lib/gno'
 import { isSafeImageUrl } from '../lib/image'
 import { RPC_TIMEOUT_MS, fetchWithTimeout, isTimeout } from '../lib/net'
-import { parseGnotAmount, viNum } from '../lib/tokenmeta'
+import { parseGnotAmount } from '../lib/tokenmeta'
 import { TokenAvatar } from './create/parts'
 import { ScoreChip } from './Board'
 
@@ -33,7 +33,6 @@ function Chart({ points }: { points: number[] }) {
 }
 
 export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: string }) {
-  const vi = lang === 'vi'
   const [ver, symbol] = (arg ?? '').split('/')
   const [d, setD] = useState<TokenDetail | null>(null)
   const [state, setState] = useState<'loading' | 'ok' | 'error' | 'missing'>('loading')
@@ -51,25 +50,25 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
       setD((await r.json()) as TokenDetail)
       setState('ok')
     } catch (e) {
-      setErr(isTimeout(e) ? (vi ? 'Mạng chậm: quá 12 giây.' : 'The network is slow: over 12 seconds.') : (vi ? 'Không tải được token.' : 'Could not load the token.'))
+      setErr(isTimeout(e) ? 'The network is slow: over 12 seconds.' : 'Could not load the token.')
       setState('error')
     }
-  }, [ver, symbol, vi])
+  }, [ver, symbol])
   useEffect(() => {
     const id = setTimeout(load, 0)
     return () => clearTimeout(id)
   }, [load])
 
   if (state === 'missing') {
-    return <section className="token-page"><p className="status error">{vi ? 'Không có token này.' : 'No such token.'}</p><a className="btn" href="#/board">Board</a></section>
+    return <section className="token-page"><p className="status error">{'No such token.'}</p><a className="btn" href="#/board">Board</a></section>
   }
   if (!d) {
     return (
       <section className="token-page" data-mode={pro ? 'pro' : 'newbie'}>
         <a href="#/board" className="back">← Board</a>
         {state === 'error'
-          ? <p className="status error" role="alert">{err} <button className="btn small" onClick={() => { setState('loading'); load() }}>{vi ? 'Thử lại' : 'Retry'}</button></p>
-          : <p className="status">{vi ? 'Đang tải…' : 'Loading…'}</p>}
+          ? <p className="status error" role="alert">{err} <button className="btn small" onClick={() => { setState('loading'); load() }}>{'Retry'}</button></p>
+          : <p className="status">{'Loading…'}</p>}
       </section>
     )
   }
@@ -78,9 +77,9 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
   const params = CURVES[tk.curveVersion] ?? DEMO_V1
   const full = fullFund(tk.curveVersion)
   const onCurve = tk.status !== 'graduated'
-  const pctText = viNum((tk.progressBps / 100).toFixed(2), lang)
-  const fundText = viNum(fmt(full, 0), lang)
-  const g = (u: string | bigint, digits = 2) => `${viNum(fmt(BigInt(u), digits), lang)} GNOT`
+  const pctText = (tk.progressBps / 100).toFixed(2)
+  const fundText = fmt(full, 0)
+  const g = (u: string | bigint, digits = 2) => `${fmt(BigInt(u), digits)} GNOT`
   const prices = (d.trades ?? []).filter((x) => BigInt(x.tokens) > 0n).map((x) => Number((BigInt(x.gross) * 1_000_000n * 1_000_000n) / BigInt(x.tokens)) / 1e6)
   // D27 preview for a token still on the curve: pot projected as if the rest were bought at once.
   const R = realReserve(params, params.soldOnCurve)
@@ -89,13 +88,13 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
   const gr = d.graduation
 
   const stats: [string, string][] = [
-    [vi ? 'Vốn hoá (FDV)' : 'Market cap (FDV)', g(tk.fdv)],
-    [vi ? 'Holder' : 'Holders', String(tk.holders)],
-    [vi ? 'Giao dịch' : 'Trades', String(tk.trades)],
-    [vi ? 'Tổng cung' : 'Supply', '1,000,000,000'],
-    [vi ? 'Quỹ bonding' : 'Bonding fund', g(tk.reserve)],
-    [vi ? 'Hũ phí 1%' : '1% fee pot', g(tk.feePot)],
-    [vi ? 'Thuế creator' : 'Creator tax', `${viNum((tk.creatorTaxBps / 100).toFixed(2), lang)}%`],
+    ['Market cap (FDV)', g(tk.fdv)],
+    ['Holders', String(tk.holders)],
+    ['Trades', String(tk.trades)],
+    ['Supply', '1,000,000,000'],
+    ['Bonding fund', g(tk.reserve)],
+    ['1% fee pot', g(tk.feePot)],
+    ['Creator tax', `${(tk.creatorTaxBps / 100).toFixed(2)}%`],
     ['Volume 24h', tk.volume24h != null ? g(tk.volume24h) : '–'],
   ]
 
@@ -110,7 +109,7 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
             <ScoreChip tk={tk} lang={lang} />
             <span className="tag-testnet">TESTNET</span>
             <a href={gnowebLink(tk.realm, `token/${tk.symbol}`)} target="_blank" rel="noreferrer">gnoweb</a>
-            <a href={`#/scan/${tk.realm}.${tk.symbol}`}>{vi ? 'Xem điểm' : 'See the score'}</a>
+            <a href={`#/scan/${tk.realm}.${tk.symbol}`}>{'See the score'}</a>
           </p>
         </div>
       </div>
@@ -118,7 +117,7 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
       {onCurve && (
         <div className="tp-curve">
           <div className="bar"><span style={{ width: `${Math.max(tk.progressBps / 100, tk.progressBps > 0 ? 1 : 0)}%` }} /></div>
-          <p>{vi ? `${pctText}% của ${fundText} GNOT` : `${pctText}% of ${fundText} GNOT`}{tk.curveVersion === 'demo-v1' && (vi ? ' (demo, tượng trưng)' : ' (demo, symbolic)')} · {vi ? 'quỹ bonding' : 'bonding fund'} {g(tk.reserve)}</p>
+          <p>{`${pctText}% of ${fundText} GNOT`}{tk.curveVersion === 'demo-v1' && ' (demo, symbolic)'} · {'bonding fund'} {g(tk.reserve)}</p>
         </div>
       )}
 
@@ -129,33 +128,33 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
           </dl>
 
           <div className="board-tabs" role="tablist">
-            <button role="tab" aria-selected={tab === 'trades'} className={tab === 'trades' ? 'on' : ''} onClick={() => setTab('trades')}>{vi ? 'Giao dịch' : 'Trades'}</button>
-            <button role="tab" aria-selected={tab === 'grad'} className={tab === 'grad' ? 'on' : ''} onClick={() => setTab('grad')}>{vi ? 'Tốt nghiệp (D27)' : 'Graduation (D27)'}</button>
+            <button role="tab" aria-selected={tab === 'trades'} className={tab === 'trades' ? 'on' : ''} onClick={() => setTab('trades')}>{'Trades'}</button>
+            <button role="tab" aria-selected={tab === 'grad'} className={tab === 'grad' ? 'on' : ''} onClick={() => setTab('grad')}>{'Graduation (D27)'}</button>
           </div>
 
           {tab === 'trades' && (
             d.trades == null
-              ? <p className="note">{vi ? 'Indexer Onyx đang lỗi: chưa có lịch sử giao dịch.' : 'The Onyx indexer is down: no trade history right now.'}</p>
+              ? <p className="note">{'The Onyx indexer is down: no trade history right now.'}</p>
               : (
                 <>
                   <Chart points={prices} />
-                  {d.trades.length === 0 ? <p className="note">{vi ? 'Chưa có giao dịch.' : 'No trades yet.'}</p> : (
+                  {d.trades.length === 0 ? <p className="note">{'No trades yet.'}</p> : (
                     <table className="tp-trades">
-                      <thead><tr><th>{vi ? 'Lúc' : 'Time'}</th><th>{vi ? 'Loại' : 'Side'}</th><th>GNOT</th><th>Token</th><th>{vi ? 'Khối' : 'Block'}</th></tr></thead>
+                      <thead><tr><th>{'Time'}</th><th>{'Side'}</th><th>GNOT</th><th>Token</th><th>{'Block'}</th></tr></thead>
                       <tbody>
                         {[...d.trades].reverse().slice(0, 50).map((x, i) => (
                           <tr key={i}>
-                            <td>{x.t ? new Date(x.t).toLocaleString(vi ? 'vi-VN' : 'en-US', { dateStyle: 'short', timeStyle: 'short' }) : '–'}</td>
-                            <td className={x.side}>{x.side === 'buy' ? (vi ? 'Mua' : 'Buy') : (vi ? 'Bán' : 'Sell')}</td>
-                            <td>{viNum(fmt(BigInt(x.gross), 2), lang)}</td>
-                            <td>{viNum(fmt(BigInt(x.tokens), 0), lang)}</td>
+                            <td>{x.t ? new Date(x.t).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' }) : '–'}</td>
+                            <td className={x.side}>{x.side === 'buy' ? 'Buy' : 'Sell'}</td>
+                            <td>{fmt(BigInt(x.gross), 2)}</td>
+                            <td>{fmt(BigInt(x.tokens), 0)}</td>
                             <td>{x.height}</td>
                           </tr>
                         ))}
                       </tbody>
                     </table>
                   )}
-                  <p className="fine">{vi ? 'Đường giá = giá trung bình mỗi giao dịch (GNOT/token), không phải nến. Holder chỉ hiện số.' : 'Line = average price per trade (GNOT per token), not candles. Holders are shown as a count only.'}</p>
+                  <p className="fine">{'Line = average price per trade (GNOT per token), not candles. Holders are shown as a count only.'}</p>
                 </>
               )
           )}
@@ -164,28 +163,28 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
             <div className="tp-grad">
               {gr?.done ? (
                 <>
-                  <p><strong>{vi ? 'Đã tốt nghiệp lên GnoSwap' : 'Graduated to GnoSwap'}</strong> · {vi ? 'khối' : 'block'} {gr.height} · position #{gr.positionId}</p>
+                  <p><strong>{'Graduated to GnoSwap'}</strong> · {'block'} {gr.height} · position #{gr.positionId}</p>
                   <p className="kv-line">Pool: <code>{gr.poolPath}</code> · <a href="https://onyx.testnets.gno.land/r/gnoswap/pool" target="_blank" rel="noreferrer">GnoSwap pool realm</a></p>
                   <table className="funding"><tbody>
-                    <tr><td>{vi ? 'Chi phí 100 GNS' : '100 GNS cost'}</td><td>{g(gr.costTotal)}</td></tr>
-                    <tr><td>{vi ? 'Trả từ hũ phí' : 'Paid from fee pot'}</td><td>{g(gr.fromFeePot)}</td></tr>
-                    <tr><td>{vi ? 'Lấy từ quỹ bonding' : 'Taken from bonding fund'}</td><td>{g(gr.fromBondingFund)}</td></tr>
-                    <tr className="em"><td>{vi ? 'WUGNOT vào LP' : 'WUGNOT into LP'}</td><td>{g(gr.lpWugnot)}</td></tr>
-                    <tr><td>{vi ? 'Token LP ghép / đốt' : 'LP tokens paired / burned'}</td><td>{viNum(fmt(BigInt(gr.lpTokensPaired), 0), lang)} / {viNum(fmt(BigInt(gr.lpTokensBurned), 0), lang)}</td></tr>
+                    <tr><td>{'100 GNS cost'}</td><td>{g(gr.costTotal)}</td></tr>
+                    <tr><td>{'Paid from fee pot'}</td><td>{g(gr.fromFeePot)}</td></tr>
+                    <tr><td>{'Taken from bonding fund'}</td><td>{g(gr.fromBondingFund)}</td></tr>
+                    <tr className="em"><td>{'WUGNOT into LP'}</td><td>{g(gr.lpWugnot)}</td></tr>
+                    <tr><td>{'LP tokens paired / burned'}</td><td>{fmt(BigInt(gr.lpTokensPaired), 0)} / {fmt(BigInt(gr.lpTokensBurned), 0)}</td></tr>
                   </tbody></table>
                 </>
               ) : plan ? (
                 <>
-                  <p>{vi ? 'Ước tính khi đường cong đầy (chi phí 100 GNS đo 9/12/2026 + 5%):' : 'Estimate when the curve is full (100 GNS cost measured 2026-12-09 + 5%):'}</p>
+                  <p>{'Estimate when the curve is full (100 GNS cost measured 2026-12-09 + 5%):'}</p>
                   <table className="funding"><tbody>
-                    <tr><td>{vi ? 'Chi phí 100 GNS' : '100 GNS cost'}</td><td>{g(plan.costTotal)}</td></tr>
-                    <tr><td>{vi ? 'Trả từ hũ phí' : 'Paid from fee pot'}</td><td>{g(plan.fromFeePot)}</td></tr>
-                    <tr><td>{vi ? 'Lấy từ quỹ bonding' : 'Taken from bonding fund'}</td><td>{g(plan.fromBondingFund)}</td></tr>
-                    <tr className="em"><td>{vi ? 'WUGNOT vào LP' : 'WUGNOT into LP'}</td><td>{g(plan.lpWugnot)}</td></tr>
+                    <tr><td>{'100 GNS cost'}</td><td>{g(plan.costTotal)}</td></tr>
+                    <tr><td>{'Paid from fee pot'}</td><td>{g(plan.fromFeePot)}</td></tr>
+                    <tr><td>{'Taken from bonding fund'}</td><td>{g(plan.fromBondingFund)}</td></tr>
+                    <tr className="em"><td>{'WUGNOT into LP'}</td><td>{g(plan.lpWugnot)}</td></tr>
                   </tbody></table>
-                  <p className="fine">{vi ? `Hũ phí khi đầy ≈ ${g(feePotWhenFull(params))}.` : `Fee pot when full ≈ ${g(feePotWhenFull(params))}.`}</p>
+                  <p className="fine">{`Fee pot when full ≈ ${g(feePotWhenFull(params))}.`}</p>
                 </>
-              ) : <p className="note">{vi ? 'Launchpad v1 không có tốt nghiệp.' : 'Launchpad v1 has no graduation.'}</p>}
+              ) : <p className="note">{'Launchpad v1 has no graduation.'}</p>}
             </div>
           )}
         </div>
@@ -197,7 +196,6 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
 }
 
 function TradeBox({ lang, tk, onDone }: { lang: Lang; tk: TokenDetail['token']; onDone: () => void }) {
-  const vi = lang === 'vi'
   const [side, setSide] = useState<'buy' | 'sell'>('buy')
   const [amount, setAmount] = useState('')
   const [addr, setAddr] = useState('')
@@ -237,11 +235,11 @@ function TradeBox({ lang, tk, onDone }: { lang: Lang; tk: TokenDetail['token']; 
           if (!stale) { setQuote({ out }); setQErr('') }
         }
       } catch {
-        if (!stale) { setQuote(null); setQErr(vi ? 'Không lấy được báo giá (RPC).' : 'Could not get a quote (RPC).') }
+        if (!stale) { setQuote(null); setQErr('Could not get a quote (RPC).') }
       }
     }, 350)
     return () => { stale = true; clearTimeout(id) }
-  }, [units, side, tk.realm, tk.symbol, addr, onCurve, vi])
+  }, [units, side, tk.realm, tk.symbol, addr, onCurve])
 
   function preset(p: number) {
     if (!bal) return
@@ -259,7 +257,7 @@ function TradeBox({ lang, tk, onDone }: { lang: Lang; tk: TokenDetail['token']; 
         ? buyCalls(tk.realm, await realmAddress(tk.realm), tk.symbol, quote.charged ?? units, withSlippage(quote.out))
         : sellCalls(tk.realm, tk.symbol, units, withSlippage(quote.out))
       const hash = await signAndSend(addr, calls)
-      setMsg({ ok: true, text: `${vi ? 'Đã gửi giao dịch' : 'Transaction sent'}: ${hash}` })
+      setMsg({ ok: true, text: `${'Transaction sent'}: ${hash}` })
       setAmount('')
       setQuote(null)
       // The tx is in the mempool when Adena answers: read balances and trades again once
@@ -282,7 +280,7 @@ function TradeBox({ lang, tk, onDone }: { lang: Lang; tk: TokenDetail['token']; 
   if (!onCurve) {
     return (
       <aside className="tradebox">
-        <p>{vi ? 'Token đã tốt nghiệp: giao dịch trên GnoSwap.' : 'This token graduated: trade it on GnoSwap.'}</p>
+        <p>{'This token graduated: trade it on GnoSwap.'}</p>
       </aside>
     )
   }
@@ -290,48 +288,47 @@ function TradeBox({ lang, tk, onDone }: { lang: Lang; tk: TokenDetail['token']; 
 
   const overBal = bal && units > 0n && (side === 'buy' ? units > bal.gnot : units > bal.tok)
   return (
-    <aside className="tradebox" aria-label={vi ? 'Mua / Bán' : 'Buy / Sell'}>
+    <aside className="tradebox" aria-label={'Buy / Sell'}>
       <div className="seg" role="radiogroup">
-        <button role="radio" aria-checked={side === 'buy'} className={side === 'buy' ? 'on' : ''} onClick={() => { setSide('buy'); setAmount(''); setQuote(null) }}>{vi ? 'Mua' : 'Buy'}</button>
-        <button role="radio" aria-checked={side === 'sell'} className={side === 'sell' ? 'on' : ''} onClick={() => { setSide('sell'); setAmount(''); setQuote(null) }}>{vi ? 'Bán' : 'Sell'}</button>
+        <button role="radio" aria-checked={side === 'buy'} className={side === 'buy' ? 'on' : ''} onClick={() => { setSide('buy'); setAmount(''); setQuote(null) }}>{'Buy'}</button>
+        <button role="radio" aria-checked={side === 'sell'} className={side === 'sell' ? 'on' : ''} onClick={() => { setSide('sell'); setAmount(''); setQuote(null) }}>{'Sell'}</button>
       </div>
       <label className="field">
-        <span>{side === 'buy' ? (vi ? 'Số GNOT' : 'GNOT to spend') : (vi ? `Số $${tk.symbol}` : `$${tk.symbol} to sell`)}</span>
+        <span>{side === 'buy' ? 'GNOT to spend' : `$${tk.symbol} to sell`}</span>
         <input type="text" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} aria-invalid={parsed != null && !parsed.ok} />
       </label>
       {parsed && !parsed.ok && <p className="field-err">{parsed.error[lang]}</p>}
       <div className="presets">
         {[25, 50, 75, 100].map((p) => <button key={p} className="btn small" disabled={!bal} onClick={() => preset(p)}>{p === 100 ? 'Max' : `${p}%`}</button>)}
       </div>
-      {bal && <p className="hint">{vi ? 'Số dư' : 'Balance'}: {viNum(fmt(bal.gnot, 2), lang)} GNOT · {viNum(fmt(bal.tok, 0), lang)} ${tk.symbol}{side === 'buy' && (vi ? ' (giữ 2 GNOT trả gas)' : ' (2 GNOT kept for gas)')}</p>}
+      {bal && <p className="hint">{'Balance'}: {fmt(bal.gnot, 2)} GNOT · {fmt(bal.tok, 0)} ${tk.symbol}{side === 'buy' && ' (2 GNOT kept for gas)'}</p>}
       {units > 0n && quote && (
         <p className="you-get">
-          {vi ? 'Bạn nhận' : 'You get'} ≈ <strong>{side === 'buy' ? `${viNum(fmt(quote.out, 0), lang)} $${tk.symbol}` : `${viNum(fmt(quote.out, 4), lang)} WUGNOT`}</strong>
-          {side === 'buy' && quote.charged != null && quote.charged < units && <> · {vi ? 'chỉ tính' : 'charged only'} {viNum(fmt(quote.charged, 2), lang)} GNOT ({vi ? 'đầy đường cong' : 'fills the curve'})</>}
-          <span className="hint"> · {vi ? 'trượt giá tối đa 1%' : 'max slippage 1%'}</span>
+          {'You get'} ≈ <strong>{side === 'buy' ? `${fmt(quote.out, 0)} $${tk.symbol}` : `${fmt(quote.out, 4)} WUGNOT`}</strong>
+          {side === 'buy' && quote.charged != null && quote.charged < units && <> · {'charged only'} {fmt(quote.charged, 2)} GNOT ({'fills the curve'})</>}
+          <span className="hint"> · {'max slippage 1%'}</span>
         </p>
       )}
-      {side === 'sell' && <p className="hint">{vi ? 'Bán xong nhận WUGNOT, tự đổi lại GNOT trong cùng giao dịch.' : 'Selling pays WUGNOT, unwrapped back to GNOT in the same transaction.'}</p>}
+      {side === 'sell' && <p className="hint">{'Selling pays WUGNOT, unwrapped back to GNOT in the same transaction.'}</p>}
       {qErr && <p className="field-err">{qErr}</p>}
-      {overBal && <p className="field-err">{vi ? 'Vượt số dư.' : 'More than your balance.'}</p>}
+      {overBal && <p className="field-err">{'More than your balance.'}</p>}
       {!addr
-        ? <button className="btn primary" onClick={connect}>{vi ? 'Kết nối Adena' : 'Connect Adena'}</button>
+        ? <button className="btn primary" onClick={connect}>{'Connect Adena'}</button>
         : <button className="btn primary" disabled={busy || units <= 0n || !quote || quote.out <= 0n || !!overBal} onClick={submit}>
-            {busy ? '…' : side === 'buy' ? (vi ? 'Mua' : 'Buy') : (vi ? 'Bán' : 'Sell')}
+            {busy ? '…' : side === 'buy' ? 'Buy' : 'Sell'}
           </button>}
       {msg && <p className={msg.ok ? 'status' : 'status error'} role="status">{msg.text}</p>}
-      <p className="fine">{vi ? 'Testnet Onyx. Một lần ký Adena.' : 'Onyx testnet. One Adena signature.'}</p>
+      <p className="fine">{'Onyx testnet. One Adena signature.'}</p>
     </aside>
   )
 }
 
 /** Curve full: anyone can move it to GnoSwap with one signature (D27 pays the 100 GNS pool fee). */
 function GraduateBox({ lang, tk, onDone }: { lang: Lang; tk: TokenDetail['token']; onDone: () => void }) {
-  const vi = lang === 'vi'
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   if (tk.version === 'v1') {
-    return <aside className="tradebox"><p>{vi ? 'Đường cong đã đầy. Launchpad v1 không có tốt nghiệp.' : 'The curve is full. Launchpad v1 has no graduation.'}</p></aside>
+    return <aside className="tradebox"><p>{'The curve is full. Launchpad v1 has no graduation.'}</p></aside>
   }
   async function graduate() {
     setBusy(true)
@@ -339,7 +336,7 @@ function GraduateBox({ lang, tk, onDone }: { lang: Lang; tk: TokenDetail['token'
     try {
       const a = (await connectOnyx()).address
       const hash = await signAndSend(a, graduateCalls(tk.realm, tk.symbol), GRADUATE_GAS)
-      setMsg({ ok: true, text: `${vi ? 'Đã gửi giao dịch tốt nghiệp' : 'Graduation sent'}: ${hash}` })
+      setMsg({ ok: true, text: `${'Graduation sent'}: ${hash}` })
       setTimeout(onDone, 8000)
     } catch (e) {
       setMsg({ ok: false, text: walletError(e, lang) })
@@ -348,12 +345,10 @@ function GraduateBox({ lang, tk, onDone }: { lang: Lang; tk: TokenDetail['token'
     }
   }
   return (
-    <aside className="tradebox" aria-label={vi ? 'Tốt nghiệp' : 'Graduate'}>
-      <p><strong>{vi ? 'Đường cong đã đầy.' : 'The curve is full.'}</strong> {vi
-        ? 'Ai cũng có thể chuyển token lên GnoSwap: realm tự đổi 100 GNS phí tạo pool (trả từ hũ phí trước, phần thiếu từ quỹ bonding), tạo pool 1% đúng giá cuối của đường cong và khoá LP full-range trong realm.'
-        : 'Anyone can move it to GnoSwap: the realm swaps for the 100 GNS pool fee (fee pot first, then the bonding fund), creates a 1% pool at the curve’s final price and locks a full-range LP in the realm.'}</p>
-      <button className="btn primary" disabled={busy} onClick={graduate}>{busy ? '…' : (vi ? 'Tốt nghiệp lên GnoSwap' : 'Graduate to GnoSwap')}</button>
-      <p className="hint">{vi ? 'Một chữ ký Adena, gas tối đa 400 triệu (khoảng 8 GNOT phí). $TAPX tốn 293 triệu gas.' : 'One Adena signature, up to 400 M gas (about 8 GNOT fee). $TAPX used 293 M gas.'}</p>
+    <aside className="tradebox" aria-label={'Graduate'}>
+      <p><strong>{'The curve is full.'}</strong> {'Anyone can move it to GnoSwap: the realm swaps for the 100 GNS pool fee (fee pot first, then the bonding fund), creates a 1% pool at the curve’s final price and locks a full-range LP in the realm.'}</p>
+      <button className="btn primary" disabled={busy} onClick={graduate}>{busy ? '…' : 'Graduate to GnoSwap'}</button>
+      <p className="hint">{'One Adena signature, up to 400 M gas (about 8 GNOT fee). $TAPX used 293 M gas.'}</p>
       {msg && <p className={msg.ok ? 'status' : 'status error'} role="status">{msg.text}</p>}
     </aside>
   )

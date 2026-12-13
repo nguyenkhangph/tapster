@@ -1,9 +1,9 @@
 // Sample token sources so the scanner can be tried without a deployed token.
-// They are labelled as samples everywhere in the UI ("mẫu để demo").
+// They are labelled as samples everywhere in the UI ("sample").
 
 import type { MarketData, SourceFile } from './analyzer'
 
-export type Sample = { id: string; pkgPath: string; title: { vi: string; en: string }; files: SourceFile[]; market?: MarketData }
+export type Sample = { id: string; pkgPath: string; title: { en: string }; files: SourceFile[]; market?: MarketData }
 
 const cleanToken = `package cleancoin
 
@@ -148,25 +148,25 @@ export const SAMPLES: Sample[] = [
   {
     id: 'clean',
     pkgPath: 'sample/cleancoin',
-    title: { vi: 'Token sạch (mẫu)', en: 'Clean token (sample)' },
+    title: { en: 'Clean token (sample)' },
     files: [{ name: 'cleancoin.gno', body: cleanToken }],
   },
   {
     id: 'honeypot',
     pkgPath: 'sample/mooncat',
-    title: { vi: 'Token honeypot (mẫu)', en: 'Honeypot token (sample)' },
+    title: { en: 'Honeypot token (sample)' },
     files: [{ name: 'mooncat.gno', body: honeypot }],
   },
   {
     id: 'basic',
     pkgPath: 'sample/halfway',
-    title: { vi: 'Token có owner (mẫu)', en: 'Owner-controlled token (sample)' },
+    title: { en: 'Owner-controlled token (sample)' },
     files: [{ name: 'halfway.gno', body: basicToken }],
   },
   {
     id: 'hop',
     pkgPath: 'sample/hopcoin',
-    title: { vi: 'Token đạt cơ bản (mẫu)', en: 'Basic-pass token (sample)' },
+    title: { en: 'Basic-pass token (sample)' },
     files: [{ name: 'hopcoin.gno', body: hopToken }],
     // Sample data: LP locked on GnoSwap, but top 10 wallets hold 68% and the creator 14%.
     market: { lpLocked: true, hasLiquidity: true, graduatedOrCurve: false, top10Bps: 6800, creatorBps: 1400 },

@@ -1,34 +1,34 @@
-# Tốt nghiệp một token v3 lên GnoSwap (Pha 3)
+# Graduating a v3 token to GnoSwap (Phase 3)
 
-Mục tiêu: một token trên `launchpad/v3` đầy đường cong `demo-v1` (quỹ bonding 200 GNOT) rồi tốt nghiệp thật lên GnoSwap Onyx, ghi tx vào `docs/verification-log.md`. Mọi bước đều ký bằng Adena trên `onyx-1`, ví `g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj`. Làm trước mốc đóng băng 17/12.
+Goal: fill one `launchpad/v3` token's `demo-v1` curve (200 GNOT bonding fund), graduate it to GnoSwap on Onyx for real, and record the transactions in `docs/verification-log.md`. Every step is signed with Adena on `onyx-1` from `g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj`. Do it before the 17/12 deploy freeze.
 
-Token đề xuất: **$PINT** (có ảnh, hợp để quay video). Lúc 13/12 nó có quỹ 1,45 GNOT.
+Suggested token: **$PINT** (it has a picture, good for the video). On 13/12 its bonding fund held 1.45 GNOT.
 
-## Cần bao nhiêu GNOT
+## How much GNOT
 
-- Phần còn thiếu của quỹ: 200 − 1,45 ≈ **198,55 GNOT** (sau phí).
-- Phí mỗi lệnh mua: 1% nền tảng + 2% thuế creator của $PINT, nên cần trả khoảng **204,7 GNOT**. Bạn là creator nên 2% thuế (≈ 4,1 GNOT) quay về ví bạn.
-- Gas: mua ≈ 1 GNOT, tốt nghiệp ≈ 8 GNOT (gas tối đa 400 triệu; $TAPX tốn 293 triệu).
-- Tổng cần trong ví: **≈ 215 GNOT**. Ví đang có ≈ 48,5 GNOT, nên **xin faucet Onyx một lần (tối đa 300 GNOT)** là đủ.
+- Missing from the fund: 200 − 1.45 ≈ **198.55 GNOT** (after fees).
+- Every buy pays 1% platform fee + $PINT's 2% creator tax, so about **204.7 GNOT** has to be paid in. You are the creator, so the 2% tax (≈ 4.1 GNOT) comes back to your wallet.
+- Gas: the buy ≈ 1 GNOT, the graduation ≈ 8 GNOT (up to 400 M gas; $TAPX used 293 M).
+- Total needed in the wallet: **≈ 215 GNOT**. The wallet holds ≈ 48.5 GNOT, so **one Onyx faucet claim (up to 300 GNOT)** is enough.
 
-## Các bước
+## Steps
 
-1. **Xin faucet**: nút "Xin GNOT test" ở trang Tạo token (hoặc trang faucet Onyx), một lần 300 GNOT.
-2. **Lấp đầy đường cong**: mở https://tapster-three.vercel.app/#/token/v3/PINT → khung Mua/Bán → **Kết nối Adena** → **Mua** → bấm **Max**.
-   - Dòng "Bạn nhận" sẽ ghi *"chỉ tính X GNOT (đầy đường cong)"*: realm chỉ thu đúng phần cần để đầy, phần thừa không bị trừ.
-   - Bấm **Mua**, ký trong Adena (Deposit → Approve → Buy).
-3. Chờ vài khối, tải lại trang: trạng thái thành **full**, khung Mua/Bán đổi thành nút **"Tốt nghiệp lên GnoSwap"**.
-4. Bấm **Tốt nghiệp lên GnoSwap**, ký trong Adena (một lời gọi `Graduate("PINT", 0)`). Ai cũng gọi được; realm tự:
-   - đổi WUGNOT lấy 100 GNS phí tạo pool (giá sống, tối đa báo giá + 5%), trả từ hũ phí trước rồi quỹ bonding (D27);
-   - tạo pool 1% PINT/WUGNOT đúng giá cuối của đường cong;
-   - mint vị thế LP full-range, chủ sở hữu là chính realm (khoá vĩnh viễn);
-   - khoá thuế creator, chuyển trạng thái sang `graduated`.
-5. Mở tab **Tốt nghiệp (D27)** trên trang token: thấy pool, position #, chi phí 100 GNS, phần từ hũ phí / quỹ bonding, WUGNOT vào LP. Board chuyển $PINT sang tab **Đã lên GnoSwap** và dấu ✓ quay lại (token đã tốt nghiệp luôn "chín").
-6. Gửi hai hash (lệnh mua lấp đầy, lệnh tốt nghiệp) để ghi vào `docs/verification-log.md`.
+1. **Faucet**: the "Get test GNOT" link on the Create page (or the Onyx faucet page), one claim of 300 GNOT.
+2. **Fill the curve**: open https://tapster-three.vercel.app/#/token/v3/PINT → Buy/Sell box → **Connect Adena** → **Buy** → press **Max**.
+   - "You get" then reads *"charged only X GNOT (fills the curve)"*: the realm takes only what fills the curve; the rest is not charged.
+   - Press **Buy** and sign in Adena (Deposit → Approve → Buy).
+3. Wait a few blocks and reload: the status becomes **full** and the Buy/Sell box turns into a **"Graduate to GnoSwap"** button.
+4. Press **Graduate to GnoSwap** and sign in Adena (one call, `Graduate("PINT", 0)`). Anyone may call it; the realm then:
+   - swaps WUGNOT for the 100 GNS pool-creation fee (live price, at most the quote + 5%), paid from the fee pot first and then the bonding fund (D27);
+   - creates the 1% PINT/WUGNOT pool at the curve's final price;
+   - mints a full-range LP position owned by the realm itself (locked forever);
+   - locks the creator tax and sets the status to `graduated`.
+5. Open the **Graduation (D27)** tab on the token page: pool, position #, the 100 GNS cost, the fee pot / bonding fund split, WUGNOT into LP. The board moves $PINT to **Live on GnoSwap** and the ✓ comes back (a graduated token always counts as mature).
+6. Send the two hashes (the filling buy and the graduation) to record them in `docs/verification-log.md`.
 
-## Nếu có lỗi
+## If something fails
 
-- **"curve is not full"**: lệnh mua chưa đầy; mua thêm phần còn lại (bấm Max lần nữa).
-- **"GNS price above the safety cap"**: giá GNS trên Onyx tăng vượt trần an toàn của realm; chờ rồi thử lại, không ép.
-- **"existing pool price is too far from the final curve price"**: ai đó đã tạo sẵn pool PINT/WUGNOT với giá khác; realm chờ chứ không tạo LP sai giá. Báo lại để xem cách xử lý.
-- **Hết gas**: báo lại, có thể tăng gas tối đa (hiện 400 triệu).
+- **"curve is not full"**: the buy did not fill it; buy the rest (press Max again).
+- **"GNS price above the safety cap"**: the GNS price on Onyx is above the realm's safety cap; wait and retry, do not force it.
+- **"existing pool price is too far from the final curve price"**: someone already created a PINT/WUGNOT pool at another price; the realm waits instead of adding LP at a wrong price. Report it to decide what to do.
+- **Out of gas**: report it; the gas limit (400 M today) can be raised.

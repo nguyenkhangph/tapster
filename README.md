@@ -4,7 +4,7 @@
 
 Tapster is a launchpad that can only make clean tokens, plus a buyer-side checker that scores any Gno token from 0 to 100, labels dangerous ones **HONEYPOT** with the exact lines, and gives **✓ Tapster Verified** only to safe ones. Other realms can read the badge with one call (`IsVerified` / `Score`).
 
-Built for the Gnome Tavern hackathon (Gno.land, DoraHacks). 🇻🇳 Bản tiếng Việt: [README.vi.md](README.vi.md).
+Built for the Gnome Tavern hackathon (Gno.land, DoraHacks).
 
 **Web app:** https://tapster-three.vercel.app · **Demo video:** _to be added_ · **CI:** [![gno](https://github.com/nguyenkhangph/tapster/actions/workflows/gno.yml/badge.svg)](https://github.com/nguyenkhangph/tapster/actions/workflows/gno.yml)
 
@@ -119,7 +119,7 @@ Newbie / Pro web ──(user signs in Adena: wrap + approve + call)──► r/t
 | `gno/r/tapster/registry/v1` | Attestations pinned to a code hash; `IsVerified`, `IsVerifiedHash`, `Score`, `Revoke` |
 | `gno/r/tapster/consumer` | 40-line example of another realm using the badge |
 | `gno/r/tapster/samples/*` | `cleancoin` (clean) and `mooncat` (**deliberately dangerous**) for the scanner |
-| `web/` | Vite + React app (VI/EN, Newbie/Pro, mobile, three.js score glass) and `/api/agent` |
+| `web/` | Vite + React app (English, Newbie/Pro, mobile, three.js score glass) and `/api/agent` |
 | `agent/` | gnomcp skill for Claude Code, Cursor and other MCP clients |
 | `scripts/curve.py` | Reproduces every curve number |
 | `scripts/deploy.sh` | Deploys everything under your `g1…` namespace in dependency order |
@@ -181,7 +181,7 @@ Pool opens at the final curve price: only the tokens needed are paired, the rest
 | Symbol `^[A-Z][A-Z0-9]{1,9}$`, plain-text names, plain links enforced on chain | `launchpad/v3` unit tests + filetest | ✅ live on Onyx (tx `e674a5a5…`) |
 | Registry: scanner-only writes, HONEYPOT forced to 0, hash pin, revoke | [`z1_registry_filetest.gno`](gno/r/tapster/registry/v1/filetests/z1_registry_filetest.gno) | ✅ code + filetest |
 | gnoweb pages (`Render`): list, token page, stats, registry | links above | ✅ live on Onyx |
-| Web scanner (samples incl. a Basic-pass sample + any Onyx package + live tokens), share link, VI/EN, Newbie/Pro with "how to fix" hints per failed rule, mobile, 3D score glass (three.js, SVG fallback) | https://tapster-three.vercel.app, `web/`, 123 vitest tests | ✅ live |
+| Web scanner (samples incl. a Basic-pass sample + any Onyx package + live tokens), share link, Newbie/Pro with "how to fix" hints per failed rule, mobile, 3D score glass (three.js, SVG fallback) | https://tapster-three.vercel.app, `web/`, 123 vitest tests | ✅ live |
 | Board (`#/board`): v1 + v2 + v3 tokens, 6 Pons tabs, % of the bonding fund (not of tokens sold), Verified filter, list/grid, pins, trending; token page with stats, trades from the Onyx indexer, D27 graduation record, buy/sell box with live `QuoteBuy`/`QuoteSell` | `web/api/board.ts`, `web/src/lib/board.ts` + tests, `Board.tsx`, `TokenPage.tsx` | ✅ live: $PINT bought and sold from its page on 2026-12-13 |
 | Image upload (no URL field): square crop 512×512 WebP in the browser, SHA-256, server checks MIME, magic bytes, size; byte-exact field rules shared with the chain; first-buy cap | `web/src/lib/image.ts`, `web/api/upload-image.ts`, `web/src/lib/tokenmeta.ts` + tests | ✅ live: $PINT launched with its picture |
 | Create token flow, AI "describe it" filler that refuses unsafe requests and checks the symbol on chain, one Adena signature, gnokey commands | `web/src/components/Create.tsx`, `intent.ts` tests | ✅ live: $TAPX2 launched from the web UI on 2026-12-10, 96/100 |

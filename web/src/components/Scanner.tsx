@@ -32,7 +32,7 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
     try {
       const me = (await connectOnyx()).address
       const scanner = qevalValue(await qeval(TAPSTER.registry, 'Scanner()'))
-      if (scanner !== me) throw new Error(lang === 'vi' ? `Chỉ ví scanner (${scanner}) mới ghi được.` : `Only the scanner wallet (${scanner}) can write.`)
+      if (scanner !== me) throw new Error(`Only the scanner wallet (${scanner}) can write.`)
       const r = d.a.result
       const codes = r.findings.filter((f) => f.critical || f.points < f.max).map((f) => f.code).join(',')
       const h = await latestHeight()
@@ -41,7 +41,7 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
         func: 'RecordAttestation',
         args: [d.a.pkgPath, d.hash ?? '', String(r.score), String(r.label === 'HONEYPOT'), RULE_VERSION, codes, String(h)],
       }])
-      setAttest((lang === 'vi' ? 'Đã ghi lên registry: ' : 'Recorded on the registry: ') + hash)
+      setAttest('Recorded on the registry: ' + hash)
     } catch (e) {
       setAttest(walletError(e, lang))
     }
@@ -122,7 +122,7 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
   const lpBase = TAPSTER.launchpad.replace(/\/v\d+$/, '')
   const live = TAPSTER.launchpad
     ? [
-        { key: `${lpBase}/v2.TAPX`, label: lang === 'vi' ? '$TAPX (đã lên GnoSwap)' : '$TAPX (on GnoSwap)' },
+        { key: `${lpBase}/v2.TAPX`, label: '$TAPX (on GnoSwap)' },
         { key: `${lpBase}/v3.MCAT`, label: '$MCAT (v3)' },
         { key: `${lpBase}/v2.TAPX2`, label: '$TAPX2' },
         { key: `${lpBase}/v1.CAT`, label: '$CAT' },
@@ -156,7 +156,7 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
   return (
     <section className="scanner" aria-labelledby="scan-h">
       <div className="scan-main">
-        <p className="badge-demo" role="note">{lang === 'vi' ? 'TESTNET DEMO – chạy trên Onyx (onyx-1), không phải mainnet' : 'TESTNET DEMO – runs on Onyx (onyx-1), not mainnet'}</p>
+        <p className="badge-demo" role="note">{'TESTNET DEMO – runs on Onyx (onyx-1), not mainnet'}</p>
         <h1 id="scan-h" className="display">{t(lang, 'tagline')}</h1>
         <form
           className="scan-form"
@@ -197,11 +197,11 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
           <div className="status error" role="alert">
             <p>{t(lang, st.why)}</p>
             {st.why === 'netError' && lastRun && (
-              <p><button className="btn small" onClick={() => run(lastRun)}>{lang === 'vi' ? 'Thử lại' : 'Retry'}</button></p>
+              <p><button className="btn small" onClick={() => run(lastRun)}>{'Retry'}</button></p>
             )}
             {st.why !== 'netError' && (
               <p className="samples">
-                {st.why === 'badPath' && <span>{lang === 'vi' ? 'Ví dụ:' : 'For example:'}</span>}
+                {st.why === 'badPath' && <span>{'For example:'}</span>}
                 {suggestions.map((s) => (
                   <button key={s} className="chip" onClick={() => go(s)}>{s.replace(/^gno\.land\/r\/g1\w+\//, '…/')}</button>
                 ))}
@@ -222,7 +222,7 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
                 {done.a.result.findings.map((f) => (
                   <li key={f.code}>
                     {f.message[lang]}{pro && f.evidence ? <code> · {f.evidence}</code> : null}
-                    {pro && fixFor(f.code, lang) && <div className="fix">{lang === 'vi' ? 'Cách sửa: ' : 'How to fix: '}{fixFor(f.code, lang)}</div>}
+                    {pro && fixFor(f.code, lang) && <div className="fix">{'How to fix: '}{fixFor(f.code, lang)}</div>}
                   </li>
                 ))}
               </ul>
@@ -230,9 +230,9 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
             {done.sample && <p className="note">{t(lang, 'sampleNote')}</p>}
             {done.a.result.label !== 'HONEYPOT' && uncheckedPoints(done.a) > 0 && (
               <p className="note">
-                {uncheckedPoints(done.a)} {lang === 'vi' ? 'điểm chưa kiểm được.' : 'points not checked.'} {t(lang, 'unknownData')}
+                {uncheckedPoints(done.a)} {'points not checked.'} {t(lang, 'unknownData')}
                 {done.sample && live.length > 0 && (
-                  <> {lang === 'vi' ? 'Xem một token thật đủ dữ liệu: ' : 'See a live token with full data: '}
+                  <> {'See a live token with full data: '}
                     <button className="linkish" onClick={() => go(live[0].key)}>{live[0].label}</button></>
                 )}
               </p>
@@ -240,11 +240,9 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
             {done.registry && (
               <p className="note">
                 {done.registry === 'none'
-                  ? lang === 'vi'
-                    ? 'Registry on-chain: chưa có bản ghi cho gói này. Điểm ở trên là bản quét vừa chạy trong trình duyệt; registry chỉ có điểm khi scanner ghi kết quả lên chain.'
-                    : 'On-chain registry: no record for this package yet. The score above is the scan that just ran in your browser; the registry only has a score once the scanner records one on chain.'
+                  ? 'On-chain registry: no record for this package yet. The score above is the scan that just ran in your browser; the registry only has a score once the scanner records one on chain.'
                   : <>
-                      {lang === 'vi' ? 'Registry on-chain (điểm đã ghi lên chain): ' : 'On-chain registry (score recorded on chain): '}
+                      {'On-chain registry (score recorded on chain): '}
                       <code>{done.registry}</code>
                     </>}
               </p>
@@ -285,10 +283,10 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
                       <td>{f.unknown ? '?' : f.points === f.max ? '✓' : '–'}</td>
                       <td>
                         {f.message[lang]}
-                        {f.unknown && <div className="ev">{lang === 'vi' ? 'Chưa kiểm: cần dữ liệu on-chain' : 'Not checked: needs on-chain data'}</div>}
+                        {f.unknown && <div className="ev">{'Not checked: needs on-chain data'}</div>}
                         {f.evidence && <div className="ev">{t(lang, 'evidence')}: <code>{f.evidence}</code></div>}
                         {pro && !f.unknown && f.points < f.max && fixFor(f.code, lang) && (
-                          <div className="fix">{lang === 'vi' ? 'Cách sửa: ' : 'How to fix: '}{fixFor(f.code, lang)}</div>
+                          <div className="fix">{'How to fix: '}{fixFor(f.code, lang)}</div>
                         )}
                       </td>
                       <td className="pts">{f.points}/{f.max}</td>
@@ -298,12 +296,12 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
               </table>
             )}
             {done.onChain && (
-              <p className="note">{lang === 'vi' ? 'Điểm này do chính realm Tapster tính on-chain.' : 'This score is computed on-chain by the Tapster realm.'}</p>
+              <p className="note">{'This score is computed on-chain by the Tapster realm.'}</p>
             )}
             {pro && !done.sample && TAPSTER.registry && (
               <div className="actions">
                 <button className="btn" onClick={() => recordAttestation(done)}>
-                  {lang === 'vi' ? 'Ghi kết quả lên registry (ví scanner)' : 'Record on the registry (scanner wallet)'}
+                  {'Record on the registry (scanner wallet)'}
                 </button>
                 {attest && <span className="note" role="status">{attest}</span>}
               </div>

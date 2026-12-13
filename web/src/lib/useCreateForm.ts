@@ -17,7 +17,7 @@ export type ImgState =
   | { s: 'done'; preview: string; url: string; sha256: string; bytes: number; gif: boolean }
   | { s: 'error'; preview?: string; msg: Msg; processed?: Processed }
 
-const OOPS: Msg = { vi: 'Không xử lý được ảnh.', en: 'Could not process the image.' }
+const OOPS: Msg = { en: 'Could not process the image.' }
 
 export function useCreateForm(lang: Lang) {
   const [name, setName] = useState('')
@@ -154,13 +154,13 @@ export function useCreateForm(lang: Lang) {
     const stale = () => id !== reqId.current
     setAgentMsg(null)
     setThinking(true)
-    const ml: Lang = /[ăâđêôơưàáạảãèéẹẻẽìíịỉĩòóọỏõùúụủũỳýỵỷỹ]/i.test(asked) ? 'vi' : lang
+    const ml: Lang = lang
     const r = await runAgent(asked, ml)
     if (stale()) return
     const via = r.source === 'llm'
-      ? (ml === 'vi' ? ' (AI đề xuất, luật Tapster kiểm tra cuối · testnet Onyx)' : ' (suggested by AI, checked by Tapster rules · Onyx testnet)')
-      : (ml === 'vi' ? ' (bộ luật cố định · testnet Onyx)' : ' (fixed rules · Onyx testnet)')
-    const supplyNote = /tổng cung|nguồn cung|supply|tỷ token|billion/i.test(asked) ? ' ' + t(ml, 'supplyFixed') : ''
+      ? ' (suggested by AI, checked by Tapster rules · Onyx testnet)'
+      : ' (fixed rules · Onyx testnet)'
+    const supplyNote = /supply|billion/i.test(asked) ? ' ' + t(ml, 'supplyFixed') : ''
     if (!r.ok) {
       setThinking(false)
       setAgentMsg({ ok: false, text: `“${asked}” → ${r.reason[ml]}${via}` })
@@ -174,12 +174,10 @@ export function useCreateForm(lang: Lang) {
       if (taken) {
         const alt = await freeSymbol(s.symbol)
         if (stale()) return
-        symNote = ' ' + (ml === 'vi'
-          ? `Ký hiệu ${s.symbol} đã có trên Onyx${alt ? `, đổi sang ${alt}` : ', hãy chọn ký hiệu khác'}.`
-          : `${s.symbol} is already taken on Onyx${alt ? `; switched to ${alt}` : '; pick another symbol'}.`)
+        symNote = ' ' + `${s.symbol} is already taken on Onyx${alt ? `; switched to ${alt}` : '; pick another symbol'}.`
         if (alt) s.symbol = alt
       } else if (taken === false) {
-        symNote = ' ' + (ml === 'vi' ? `Ký hiệu ${s.symbol} còn trống trên Onyx.` : `${s.symbol} is free on Onyx.`)
+        symNote = ' ' + `${s.symbol} is free on Onyx.`
       }
     }
     const filled: Field[] = []
@@ -192,7 +190,7 @@ export function useCreateForm(lang: Lang) {
     if (s.website) setWebsite(s.website)
     touchAll(filled) // B23: whatever the agent filled is checked by the same rules, errors show at once
     setThinking(false)
-    setAgentMsg({ ok: true, text: `“${asked}” → ` + (ml === 'vi' ? 'Đã điền. Kiểm tra lại rồi ký.' : 'Filled in. Review, then sign.') + symNote + supplyNote + via })
+    setAgentMsg({ ok: true, text: `“${asked}” → ` + 'Filled in. Review, then sign.' + symNote + supplyNote + via })
   }
 
   // ---- sign ---------------------------------------------------------------------

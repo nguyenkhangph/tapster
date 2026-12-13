@@ -105,7 +105,7 @@ export default async function handler(req: Request): Promise<Response> {
   }
   const text = (body.text ?? '').toString().slice(0, 400).trim()
   if (!text) return json({ error: 'empty request' }, 400)
-  const replyLang = body.lang === 'vi' ? 'Vietnamese' : 'English'
+  const replyLang = 'English'
   const prompt = `${text}\n\n[reply in: ${replyLang}]`
 
   const ctl = new AbortController()

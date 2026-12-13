@@ -1,22 +1,22 @@
 #!/usr/bin/env python3
-"""Tính tham số đường cong Tapster (spec 8.1b / 8.1c / 8.1d).
+"""Compute the Tapster curve parameters (spec 8.1b / 8.1c / 8.1d).
 
-Chạy: python3 scripts/curve.py
-Đầu ra: hằng số nguyên (đơn vị cơ sở) dùng trong gno/p/tapster/curve/v0 và web/src/lib/curve.ts,
-cùng các bảng kiểm tra đối chiếu với spec.
+Run: python3 scripts/curve.py
+Output: integer constants (base units) used in gno/p/tapster/curve/v0 and web/src/lib/curve.ts,
+plus check tables to compare with the spec.
 
-Đơn vị: token có 6 chữ số thập phân (1 token = 1e6 đơn vị); WUGNOT 1 đơn vị = 1 ugnot (1 GNOT = 1e6).
+Units: tokens have 6 decimals (1 token = 1e6 units); 1 WUGNOT unit = 1 ugnot (1 GNOT = 1e6).
 """
 from decimal import Decimal as D, getcontext
 
 getcontext().prec = 60
 
-S = D(1_000_000_000)          # tổng cung (token)
-Q = D("0.35292")              # tỷ lệ kiểu pump.fun
+S = D(1_000_000_000)          # total supply (tokens)
+Q = D("0.35292")              # pump.fun-style ratio
 GNOT_USD = D("0.03776748")    # CoinGecko gno-land, 2026-12-09 16:12:56 UTC+7
-TARGET_USD = D(40_000)        # D25: FDV lúc đầy
-GNS_COST = D("24.658817")     # 100 GNS đo bằng DrySwapRoute, 9/12/2026
-BUF = D("1.05")               # đệm 5%
+TARGET_USD = D(40_000)        # D25: FDV when full
+GNS_COST = D("24.658817")     # 100 GNS measured with DrySwapRoute, 2026-12-09
+BUF = D("1.05")               # 5% buffer
 C = GNS_COST * BUF            # 25.89 GNOT
 TOK = D(10**6)
 UG = D(10**6)
@@ -41,7 +41,7 @@ def params(alpha, R):
 
 
 def simulate(p, net_target):
-    """Trả về (giá cuối GNOT/token, R thật) khi bán hết α·S."""
+    """Return (final price GNOT/token, real R) once α·S is sold."""
     xv0, yv0 = p["VirtualToken0"], p["VirtualWugnot0"]
     k = xv0 * yv0
     xv_end = xv0 - p["SoldOnCurve"]

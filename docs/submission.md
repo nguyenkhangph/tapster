@@ -67,7 +67,6 @@ Before recording: have a square PNG ready (the token picture), and check that `#
 
 If `tokenmeta/v1` is not deployed yet when recording, skip the words "and stores its description" at 1:50. The 1:50–2:30 scenes need a real launch and a real buy: record them only after those have been tried once on the preview.
 
-Vietnamese voice-over (if wanted): same scenes, read the lines above translated.
 
 ---
 

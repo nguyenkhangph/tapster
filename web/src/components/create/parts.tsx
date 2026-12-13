@@ -6,7 +6,7 @@ import { gnokeyCommands, type Call } from '../../lib/adena'
 import { DEMO_V1, GNOT, buyQuote, feeSplit, fmt } from '../../lib/curve'
 import { ONYX, TAPSTER, gnowebLink } from '../../lib/gno'
 import { ACCEPT } from '../../lib/image'
-import { fmtGnot, viNum, type Msg } from '../../lib/tokenmeta'
+import { fmtGnot, type Msg } from '../../lib/tokenmeta'
 import type { CreateForm } from '../../lib/useCreateForm'
 
 /** A labelled input with counter, error under it, aria-invalid and aria-describedby. No maxLength (B18). */
@@ -82,11 +82,10 @@ export function TokenImage({ f, size = 64 }: { f: CreateForm; size?: number }) {
 export function ImagePicker({ f, lang }: { f: CreateForm; lang: Lang }) {
   const [over, setOver] = useState(false)
   const id = useId()
-  const vi = lang === 'vi'
   const img = f.img
   return (
     <div className="imgpick">
-      <span className="lbl" id={`${id}-l`}>{vi ? 'Ảnh token' : 'Token image'} <span className="opt">{vi ? '(tuỳ chọn)' : '(optional)'}</span></span>
+      <span className="lbl" id={`${id}-l`}>{'Token image'} <span className="opt">{'(optional)'}</span></span>
       <div
         className={`dropzone${over ? ' over' : ''}`}
         onDragOver={(e) => { e.preventDefault(); setOver(true) }}
@@ -96,29 +95,29 @@ export function ImagePicker({ f, lang }: { f: CreateForm; lang: Lang }) {
         <div className="imgbox"><TokenImage f={f} size={88} /></div>
         <div className="imgctl">
           <label className="btn small filebtn">
-            {vi ? 'Chọn ảnh' : 'Choose image'}
+            {'Choose image'}
             <input id={id} type="file" accept={ACCEPT} className="sr-only" aria-labelledby={`${id}-l`} disabled={f.imgBusy}
               onChange={(e) => { f.pickImage(e.target.files?.[0]); e.target.value = '' }} />
           </label>
-          <span className="hint">{vi ? 'hoặc kéo-thả vào đây. Vuông, tối đa 5 MB (PNG, JPG, WebP, GIF).' : 'or drop it here. Square, max 5 MB (PNG, JPG, WebP, GIF).'}</span>
-          <div className="seg small" role="radiogroup" aria-label={vi ? 'Cách cắt ảnh' : 'Crop'}>
-            <button type="button" role="radio" aria-checked={f.fit === 'cover'} className={f.fit === 'cover' ? 'on' : ''} onClick={() => f.changeFit('cover')}>{vi ? 'Cắt giữa' : 'Crop center'}</button>
-            <button type="button" role="radio" aria-checked={f.fit === 'contain'} className={f.fit === 'contain' ? 'on' : ''} onClick={() => f.changeFit('contain')}>{vi ? 'Vừa khung' : 'Fit'}</button>
+          <span className="hint">{'or drop it here. Square, max 5 MB (PNG, JPG, WebP, GIF).'}</span>
+          <div className="seg small" role="radiogroup" aria-label={'Crop'}>
+            <button type="button" role="radio" aria-checked={f.fit === 'cover'} className={f.fit === 'cover' ? 'on' : ''} onClick={() => f.changeFit('cover')}>{'Crop center'}</button>
+            <button type="button" role="radio" aria-checked={f.fit === 'contain'} className={f.fit === 'contain' ? 'on' : ''} onClick={() => f.changeFit('contain')}>{'Fit'}</button>
           </div>
           <div aria-live="polite">
-            {img.s === 'none' && <span className="hint">{vi ? 'Không chọn ảnh thì dùng ảnh đại diện tự sinh.' : 'No image: a generated avatar is used.'}</span>}
-            {img.s === 'busy' && <span className="hint">{vi ? 'Đang xử lý và tải lên…' : 'Processing and uploading…'}</span>}
+            {img.s === 'none' && <span className="hint">{'No image: a generated avatar is used.'}</span>}
+            {img.s === 'busy' && <span className="hint">{'Processing and uploading…'}</span>}
             {img.s === 'done' && (
               <span className="hint ok">✓ 512×512 · {Math.round(img.bytes / 1024)} KB · SHA-256 <code title={img.sha256}>{img.sha256.slice(0, 10)}…</code>
-                {img.gif && (vi ? ' · GIF chỉ giữ khung đầu.' : ' · GIF keeps its first frame.')}</span>
+                {img.gif && ' · GIF keeps its first frame.'}</span>
             )}
           </div>
           {img.s === 'error' && (
             <p className="field-err" role="alert">{img.msg[lang]}{' '}
-              {img.processed && <button type="button" className="btn ghost small" onClick={f.retryImage}>{vi ? 'Thử lại' : 'Retry'}</button>}
+              {img.processed && <button type="button" className="btn ghost small" onClick={f.retryImage}>{'Retry'}</button>}
             </p>
           )}
-          {img.s !== 'none' && <button type="button" className="btn ghost small" onClick={f.removeImage}>{vi ? 'Bỏ ảnh' : 'Remove image'}</button>}
+          {img.s !== 'none' && <button type="button" className="btn ghost small" onClick={f.removeImage}>{'Remove image'}</button>}
         </div>
       </div>
     </div>
@@ -140,9 +139,8 @@ export function AiFillBar({ f, lang, withDescription }: { f: CreateForm; lang: L
 }
 
 export function FirstBuyField({ f, lang }: { f: CreateForm; lang: Lang }) {
-  const vi = lang === 'vi'
   // Rounded down, so the number shown is always accepted (the error message uses the same).
-  const max = viNum(fmtGnot(f.maxFirstBuy, 2), lang)
+  const max = fmtGnot(f.maxFirstBuy, 2)
   return (
     <>
       <TextField
@@ -155,7 +153,7 @@ export function FirstBuyField({ f, lang }: { f: CreateForm; lang: Lang }) {
         error={f.err('firstBuy')}
         hint={<>
           {t(lang, 'devBuyHelp')}{f.quote && <> ≈ {fmt(f.quote.tokens, 0)} token ({f.quote.pct}%).</>}{' '}
-          {vi ? 'Tối đa' : 'Max'} {max} GNOT{' '}
+          {'Max'} {max} GNOT{' '}
           <button type="button" className="btn ghost small" onClick={() => { f.setFirstBuy((Number(f.maxFirstBuy) / 1e6).toFixed(6).replace(/\.?0+$/, '')); f.touch('firstBuy') }}>Max</button>
         </>}
       />
@@ -168,9 +166,9 @@ export function TaxField({ f, lang }: { f: CreateForm; lang: Lang }) {
   const id = useId()
   return (
     <div className="field">
-      <label htmlFor={id}>{t(lang, 'step2')}: <strong>{viNum(f.taxPct.toFixed(f.taxPct % 1 ? 2 : 0), lang)}%</strong></label>
+      <label htmlFor={id}>{t(lang, 'step2')}: <strong>{f.taxPct.toFixed(f.taxPct % 1 ? 2 : 0)}%</strong></label>
       <input id={id} type="range" min={0} max={5} step={0.1} value={f.taxPct} onChange={(e) => f.setTaxPct(Number(e.target.value))} />
-      <p className="hint">{t(lang, 'taxHelp')} {lang === 'vi' ? 'Tổng' : 'Total'}: {viNum(((f.values.taxBps + 100) / 100).toFixed(2), lang)}%.</p>
+      <p className="hint">{t(lang, 'taxHelp')} {'Total'}: {((f.values.taxBps + 100) / 100).toFixed(2)}%.</p>
     </div>
   )
 }
@@ -191,7 +189,6 @@ export function SafetyBox({ lang }: { lang: Lang }) {
 
 /** Launch button, "missing / wrong" list, wallet result. */
 export function LaunchBlock({ f, lang, label }: { f: CreateForm; lang: Lang; label: string }) {
-  const vi = lang === 'vi'
   const missing = f.missing()
   return (
     <div className="sign">
@@ -200,9 +197,9 @@ export function LaunchBlock({ f, lang, label }: { f: CreateForm; lang: Lang; lab
         {f.signing ? '…' : label}
       </button>
       {f.submitTried && missing.length > 0 && (
-        <p className="field-err" role="alert">{vi ? 'Còn thiếu / sai' : 'Missing / wrong'}: {missing.join(', ')}</p>
+        <p className="field-err" role="alert">{'Missing / wrong'}: {missing.join(', ')}</p>
       )}
-      {f.imgBusy && <p className="hint">{vi ? 'Chờ ảnh tải lên xong.' : 'Waiting for the image upload.'}</p>}
+      {f.imgBusy && <p className="hint">{'Waiting for the image upload.'}</p>}
       <p className="hint">
         <a href={ONYX.faucet} target="_blank" rel="noreferrer">{t(lang, 'faucet')}</a>
         {' · '}
@@ -211,7 +208,7 @@ export function LaunchBlock({ f, lang, label }: { f: CreateForm; lang: Lang; lab
       {f.tx && (
         <p className={f.tx.ok ? 'status' : 'status error'} role="status">
           {f.tx.text}{' '}
-          {f.tx.retry && <button type="button" className="btn small" onClick={f.launch}>{vi ? 'Thử lại' : 'Retry'}</button>}
+          {f.tx.retry && <button type="button" className="btn small" onClick={f.launch}>{'Retry'}</button>}
         </p>
       )}
       {f.tx?.ok && f.deployed && (
@@ -221,7 +218,7 @@ export function LaunchBlock({ f, lang, label }: { f: CreateForm; lang: Lang; lab
   )
 }
 
-export function CopyButton({ text, lang }: { text: string; lang: Lang }) {
+export function CopyButton({ text }: { text: string; lang: Lang }) {
   const [done, setDone] = useState(false)
   return (
     <button type="button" className="btn small copy" onClick={async () => {
@@ -230,7 +227,7 @@ export function CopyButton({ text, lang }: { text: string; lang: Lang }) {
         setDone(true)
         setTimeout(() => setDone(false), 1500)
       } catch { /* clipboard blocked */ }
-    }}>{done ? (lang === 'vi' ? 'Đã chép' : 'Copied') : (lang === 'vi' ? 'Sao chép' : 'Copy')}</button>
+    }}>{done ? 'Copied' : 'Copy'}</button>
   )
 }
 
@@ -250,12 +247,12 @@ export function TxReview({ calls, lang, pro, open, img }: { calls: Call[]; lang:
       </ol>
       {pro && img?.s === 'done' && (
         <dl className="kv">
-          <dt>{lang === 'vi' ? 'URL ảnh' : 'Image URL'}</dt><dd><a href={img.url} target="_blank" rel="noreferrer">{img.url}</a></dd>
+          <dt>{'Image URL'}</dt><dd><a href={img.url} target="_blank" rel="noreferrer">{img.url}</a></dd>
           <dt>SHA-256</dt><dd><code>{img.sha256}</code></dd>
         </dl>
       )}
       {pro && !TAPSTER.tokenmeta && (
-        <p className="hint">{lang === 'vi' ? 'tokenmeta/v1 chưa triển khai trên Onyx: chưa có lời gọi SetMeta (mô tả, SHA-256 ảnh).' : 'tokenmeta/v1 is not deployed on Onyx yet: no SetMeta call (description, image SHA-256).'}</p>
+        <p className="hint">{'tokenmeta/v1 is not deployed on Onyx yet: no SetMeta call (description, image SHA-256).'}</p>
       )}
       {pro && (
         <>
@@ -263,7 +260,7 @@ export function TxReview({ calls, lang, pro, open, img }: { calls: Call[]; lang:
           <pre>{cmds}</pre>
         </>
       )}
-      <p className="hint">{lang === 'vi' ? 'Mua 1 GNOT ở giá đầu' : '1 GNOT at the start price'}: ≈ {fmt(taxNet(bps), 0)} token (demo-v1)</p>
+      <p className="hint">{'1 GNOT at the start price'}: ≈ {fmt(taxNet(bps), 0)} token (demo-v1)</p>
     </details>
   )
 }

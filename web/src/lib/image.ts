@@ -11,7 +11,7 @@ export const OUT_SIZE = 512
 export const TARGET_BYTES = 200 * 1024
 
 export type Fit = 'cover' | 'contain'
-export type Msg = { vi: string; en: string }
+export type Msg = { en: string }
 export type Processed = { blob: Blob; mime: 'image/webp' | 'image/png'; sha256: string; bytes: number; previewUrl: string; gifFirstFrame: boolean }
 export type Uploaded = { url: string; sha256: string; bytes: number }
 
@@ -26,8 +26,8 @@ export class ImageError extends Error {
 }
 
 export function checkFile(f: { type: string; size: number; name?: string }): Msg | null {
-  if (!ALLOWED.has(f.type) || /\.svgz?$/i.test(f.name ?? '')) return { vi: 'Chỉ nhận PNG, JPG, WebP, GIF.', en: 'Only PNG, JPG, WebP, GIF are accepted.' }
-  if (f.size > MAX_FILE_BYTES) return { vi: 'Ảnh lớn hơn 5 MB. Chọn ảnh nhỏ hơn.', en: 'Image is larger than 5 MB. Pick a smaller one.' }
+  if (!ALLOWED.has(f.type) || /\.svgz?$/i.test(f.name ?? '')) return { en: 'Only PNG, JPG, WebP, GIF are accepted.' }
+  if (f.size > MAX_FILE_BYTES) return { en: 'Image is larger than 5 MB. Pick a smaller one.' }
   return null
 }
 
@@ -48,11 +48,11 @@ export async function processImage(file: File, fit: Fit = 'cover'): Promise<Proc
   try {
     bmp = await createImageBitmap(file)
   } catch {
-    throw new ImageError({ vi: 'Không đọc được ảnh này. Chọn ảnh khác.', en: 'This image could not be read. Pick another one.' })
+    throw new ImageError({ en: 'This image could not be read. Pick another one.' })
   }
   if (bmp.width * bmp.height > MAX_PIXELS) {
     bmp.close()
-    throw new ImageError({ vi: 'Ảnh quá nhiều điểm ảnh (trên 40 megapixel).', en: 'Image has too many pixels (over 40 megapixels).' })
+    throw new ImageError({ en: 'Image has too many pixels (over 40 megapixels).' })
   }
   const c = document.createElement('canvas')
   c.width = c.height = OUT_SIZE
@@ -84,7 +84,7 @@ export async function processImage(file: File, fit: Fit = 'cover'): Promise<Proc
     mime = 'image/png'
     blob = await toBlob(c, 'image/png', 1)
   }
-  if (!blob) throw new ImageError({ vi: 'Trình duyệt không xuất được ảnh.', en: 'The browser could not encode the image.' })
+  if (!blob) throw new ImageError({ en: 'The browser could not encode the image.' })
   return {
     blob,
     mime,
@@ -106,14 +106,14 @@ export async function uploadImage(p: Processed, signal?: AbortSignal): Promise<U
       timeoutMs: UPLOAD_TIMEOUT_MS,
     })
   } catch (e) {
-    if (isTimeout(e)) throw new ImageError({ vi: 'Tải ảnh lên quá chậm.', en: 'Upload timed out.' })
-    throw new ImageError({ vi: 'Tải ảnh lên không được.', en: 'Upload failed.' })
+    if (isTimeout(e)) throw new ImageError({ en: 'Upload timed out.' })
+    throw new ImageError({ en: 'Upload failed.' })
   }
-  if (res.status === 503) throw new ImageError({ vi: 'Kho ảnh chưa được cấu hình. Có thể ra mắt không có ảnh.', en: 'Image storage is not configured. You can launch without an image.' })
-  if (res.status === 429) throw new ImageError({ vi: 'Tải ảnh quá nhiều lần. Thử lại sau.', en: 'Too many uploads. Try again later.' })
-  if (!res.ok) throw new ImageError({ vi: 'Tải ảnh lên không được.', en: 'Upload failed.' })
+  if (res.status === 503) throw new ImageError({ en: 'Image storage is not configured. You can launch without an image.' })
+  if (res.status === 429) throw new ImageError({ en: 'Too many uploads. Try again later.' })
+  if (!res.ok) throw new ImageError({ en: 'Upload failed.' })
   const j = (await res.json()) as Uploaded & { sha256: string }
-  if (j.sha256 !== p.sha256) throw new ImageError({ vi: 'Ảnh trên máy chủ không khớp mã băm.', en: 'The stored image does not match its hash.' })
+  if (j.sha256 !== p.sha256) throw new ImageError({ en: 'The stored image does not match its hash.' })
   return { url: j.url, sha256: j.sha256, bytes: j.bytes }
 }
 

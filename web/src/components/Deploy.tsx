@@ -33,13 +33,12 @@ async function addpkg(addr: string, p: DeployPkg): Promise<string> {
   return res.data?.hash ?? ''
 }
 
-export function Deploy({ lang }: { lang: Lang }) {
+export function Deploy(_props: { lang: Lang }) {
   const [addr, setAddr] = useState('')
   const [chain, setChain] = useState('')
   const [rows, setRows] = useState<Record<string, Row>>({})
   const [err, setErr] = useState('')
   const pkgs = addr ? deployPackages(addr) : []
-  const vi = lang === 'vi'
   const set = (rel: string, r: Row) => setRows((s) => ({ ...s, [rel]: r }))
 
   async function check(p: DeployPkg) {
@@ -67,11 +66,9 @@ export function Deploy({ lang }: { lang: Lang }) {
 
   return (
     <section className="create" aria-labelledby="deploy-h">
-      <h2 id="deploy-h">{vi ? 'Deploy Tapster lên Onyx' : 'Deploy Tapster to Onyx'}</h2>
+      <h2 id="deploy-h">{'Deploy Tapster to Onyx'}</h2>
       <p className="hint">
-        {vi
-          ? 'Mỗi gói là một lần ký Adena (/vm.m_addpkg), deploy dưới namespace địa chỉ của bạn, theo thứ tự /p trước /r. Onyx đỗ gói chờ duyệt ("inert"), nên chờ gói trước "live" rồi mới deploy gói sau.'
-          : 'One Adena signature per package (/vm.m_addpkg), under your address namespace, /p before /r. Onyx parks packages until enabled ("inert"), so wait for each to be live before the next.'}
+        {'One Adena signature per package (/vm.m_addpkg), under your address namespace, /p before /r. Onyx parks packages until enabled ("inert"), so wait for each to be live before the next.'}
       </p>
       {!addr ? (
         <button
@@ -87,13 +84,13 @@ export function Deploy({ lang }: { lang: Lang }) {
             }
           }}
         >
-          {vi ? 'Kết nối Adena' : 'Connect Adena'}
+          {'Connect Adena'}
         </button>
       ) : (
         <p>
           <code>{addr}</code> · {chain}
           {chain && chain !== ONYX.chainId && (
-            <strong className="status error"> {vi ? ' Đổi mạng Adena sang onyx-1.' : ' Switch Adena to onyx-1.'}</strong>
+            <strong className="status error"> {' Switch Adena to onyx-1.'}</strong>
           )}
         </p>
       )}
@@ -108,15 +105,15 @@ export function Deploy({ lang }: { lang: Lang }) {
                   <td>{i + 1}</td>
                   <td>
                     <code>{p.path}</code>
-                    {DEPS[p.rel] && <div className="ev">{vi ? 'Cần live trước: ' : 'Needs live first: '}{DEPS[p.rel]}</div>}
+                    {DEPS[p.rel] && <div className="ev">{'Needs live first: '}{DEPS[p.rel]}</div>}
                     <div className="ev">{p.files.map((f) => f.name).join(', ')}</div>
                     {r.info && <div className="ev">{r.state}: <code>{r.info}</code></div>}
                   </td>
                   <td className="pts">
                     <button className="btn small" disabled={r.state === 'sending' || r.state === 'live'} onClick={() => deploy(p)}>
-                      {r.state === 'error' ? (vi ? 'Thử lại' : 'Retry') : 'Deploy'}
+                      {r.state === 'error' ? 'Retry' : 'Deploy'}
                     </button>{' '}
-                    <button className="btn small ghost" onClick={() => check(p)}>{vi ? 'Kiểm tra' : 'Check'}</button>
+                    <button className="btn small ghost" onClick={() => check(p)}>{'Check'}</button>
                   </td>
                 </tr>
               )
@@ -126,12 +123,12 @@ export function Deploy({ lang }: { lang: Lang }) {
       )}
       {launchpad && (
         <>
-          <h3>{vi ? 'Sau khi deploy xong' : 'After deploying'}</h3>
-          <p className="hint">{vi ? 'Đặt hai biến này trong Vercel rồi redeploy để bật nút ký:' : 'Set these in Vercel and redeploy to enable signing:'}</p>
+          <h3>{'After deploying'}</h3>
+          <p className="hint">{'Set these in Vercel and redeploy to enable signing:'}</p>
           <pre>{`VITE_TAPSTER_LAUNCHPAD=${launchpad}\nVITE_TAPSTER_REGISTRY=${registry}\nVITE_TAPSTER_TOKENMETA=${tokenmeta}`}</pre>
         </>
       )}
-      <p className="hint"><a href={ONYX.faucet} target="_blank" rel="noreferrer">{vi ? 'Xin GNOT test' : 'Get test GNOT'}</a> · <a href="https://gpas.onyx.testnets.gno.land/" target="_blank" rel="noreferrer">{vi ? 'Trạng thái duyệt gói' : 'Package approval status'}</a></p>
+      <p className="hint"><a href={ONYX.faucet} target="_blank" rel="noreferrer">{'Get test GNOT'}</a> · <a href="https://gpas.onyx.testnets.gno.land/" target="_blank" rel="noreferrer">{'Package approval status'}</a></p>
     </section>
   )
 }

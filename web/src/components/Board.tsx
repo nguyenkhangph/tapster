@@ -60,6 +60,38 @@ function Sparkline({ data }: { data: number[] | null }) {
   )
 }
 
+/** Pons-style market cap chart: area under the line, green when up over 24 h, orange when down. */
+function CapChart({ data, up }: { data: number[] | null; up: boolean }) {
+  const W = 220
+  const H = 64
+  if (!data || data.length < 2) return <div className="cap-chart empty" aria-hidden="true" />
+  const min = Math.min(...data)
+  const max = Math.max(...data)
+  const span = max - min || 1
+  // Step line: the cap only moves at a trade.
+  const pts: string[] = []
+  data.forEach((v, i) => {
+    const x = (i / (data.length - 1)) * W
+    const y = H - 4 - ((v - min) / span) * (H - 10)
+    if (i > 0) pts.push(`${x.toFixed(1)},${pts[pts.length - 1].split(',')[1]}`)
+    pts.push(`${x.toFixed(1)},${y.toFixed(1)}`)
+  })
+  const line = pts.join(' ')
+  return (
+    <svg className={`cap-chart ${up ? 'up' : 'down'}`} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" aria-hidden="true">
+      <polygon points={`0,${H} ${line} ${W},${H}`} className="fill" />
+      <polyline points={line} fill="none" className="line" vectorEffect="non-scaling-stroke" />
+    </svg>
+  )
+}
+
+/** "+3.1%" / "-37%" in green / orange, like Pons. */
+function Change({ v }: { v: number | null }) {
+  if (v == null) return <span className="chg">–</span>
+  const txt = v === 0 ? '0%' : `${v > 0 ? '+' : ''}${Math.abs(v) >= 10 ? Math.round(v) : v.toFixed(1)}%`
+  return <span className={`chg ${v > 0 ? 'up' : v < 0 ? 'down' : ''}`} title="Market cap change over 24 h">{txt}</span>
+}
+
 export function ScoreChip({ tk, lang }: { tk: BoardToken; lang: Lang }) {
   const label = shownLabel(tk, MATURITY_ON)
   if (label == null) return <span className="score-chip">–</span>
@@ -97,7 +129,9 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
   const [window24h, setWindow24h] = useState(true)
   const [verifiedOnly, setVerifiedOnly] = useState(false)
   const [query, setQuery] = useState('')
-  const [grid, setGrid] = useState(false)
+  // Cards (Pons style) by default; the choice is remembered.
+  const [grid, setGridState] = useState<boolean>(() => readLS<boolean>('board-grid', true))
+  const setGrid = (g: boolean) => { setGridState(g); writeLS('board-grid', g) }
   const [pins, setPins] = useState<string[]>(() => readLS<string[]>(PINS_KEY, []))
   const [now, setNow] = useState(() => Date.now())
 
@@ -218,8 +252,48 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
         </div>
       )}
 
-      {rows.length > 0 && (
-        <ul className={grid ? 'board-grid' : 'board-list'}>
+      {rows.length > 0 && (grid ? (
+          <ul className="board-grid">
+            {rows.map((tk) => {
+              const pinned = pins.includes(tk.key)
+              return (
+                <li key={tk.key} className="card">
+                  <div className="card-head">
+                    <a className="br-main" href={tokenLink(tk)}>
+                      <TokenPic tk={tk} size={44} />
+                      <span className="br-id">
+                        <span className="card-title"><strong className="br-name">{label(tk)}</strong> <span className="card-sym">{tk.symbol}{dup.has(tk.symbol) ? ` ${tk.version}` : ''}</span></span>
+                        <span className="br-sym" title={`creator ${tk.creator} · launchpad ${tk.version}`}>{tk.creator.slice(0, 6)}…{tk.creator.slice(-3)} · {ago(tk.createdAt, now, lang)}</span>
+                      </span>
+                    </a>
+                    <span className="card-tools">
+                      <button className={`pin${pinned ? ' on' : ''}`} onClick={() => togglePin(tk.key)}
+                        aria-pressed={pinned} aria-label={(pinned ? 'Unpin ' : 'Pin ') + tk.symbol}>{pinned ? '★' : '☆'}</button>
+                    </span>
+                  </div>
+                  <a href={tokenLink(tk)} className="card-chart" tabIndex={-1} aria-hidden="true">
+                    <CapChart data={tk.spark} up={(tk.change24h ?? 0) >= 0} />
+                  </a>
+                  <div className="card-cap">
+                    <span className="muted">Market cap</span> <Change v={tk.change24h} />
+                  </div>
+                  <div className="card-cap-row">
+                    <strong className="card-cap-v">{gnot(tk.fdv, lang)}</strong>
+                    <ScoreChip tk={tk} lang={lang} />
+                  </div>
+                  <div className="card-progress" title={`Bonding fund: ${gnot(tk.reserve, lang)} / ${gnot(tk.fullFund, lang, 0)}`}>
+                    <span className="mini-bar"><span style={{ width: `${Math.max(tk.progressBps / 100, tk.progressBps > 0 ? 1.5 : 0)}%` }} /></span>
+                    <span>{tk.status === 'graduated' ? 'GnoSwap' : pct(tk.progressBps, lang)}</span>
+                  </div>
+                </li>
+              )
+            })}
+          </ul>
+        ) : (
+        <ul className="board-list">
+          <li className="board-row board-head" aria-hidden="true">
+            <span>Token</span><span>Chart</span><span>{TAB_LABEL[activeTab].en}</span><span>24h</span><span>Bonding</span><span>Score</span><span />
+          </li>
           {rows.map((tk) => (
             <li key={tk.key} className="board-row">
               <a className="br-main" href={tokenLink(tk)}>
@@ -231,6 +305,7 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
               </a>
               <Sparkline data={tk.spark} />
               <span className="br-metric">{metric(activeTab, tk, now, lang, window24h)}</span>
+              <Change v={tk.change24h} />
               <span className="br-progress" title={`Bonding fund: ${gnot(tk.reserve, lang)} / ${gnot(tk.fullFund, lang, 0)}`}>
                 <span className="mini-bar"><span style={{ width: `${Math.max(tk.progressBps / 100, tk.progressBps > 0 ? 2 : 0)}%` }} /></span>
                 {tk.status === 'graduated' ? 'GnoSwap' : pct(tk.progressBps, lang)}
@@ -248,7 +323,7 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
             </li>
           ))}
         </ul>
-      )}
+      ))}
 
       {data && (
         <p className="fine">

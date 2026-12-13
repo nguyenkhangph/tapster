@@ -6,7 +6,7 @@ const row = (o: Partial<BoardToken>): BoardToken => ({
   key: 'r/v3.X', realm: 'r/v3', version: 'v3', symbol: 'X', name: 'X', imageURI: '', creator: 'g1', curveVersion: 'demo-v1',
   status: 'bonding', fdv: '0', reserve: '0', fullFund: '200000000', progressBps: 0, holders: 1, trades: 0, feePot: '0',
   creatorTaxBps: 0, score: 90, label: 'VERIFIED', poolPath: '', graduatedHeight: 0, createdAt: null, lastTradeAt: null,
-  volume24h: '0', volumeAll: '0', trades24h: 0, spark: [], ...o,
+  volume24h: '0', volumeAll: '0', trades24h: 0, spark: [], change24h: null, ...o,
 })
 const NOW = 1_800_000_000_000
 const view = (tab: View['tab'], o: Partial<View> = {}): View => ({ tab, window24h: true, verifiedOnly: false, query: '', now: NOW, ...o })
@@ -67,7 +67,7 @@ describe('indexer events', () => {
     expect(s.volume24h).toBe('1000000')
     expect(s.trades24h).toBe(1)
     expect(s.lastTradeAt).toBe(NOW - 1000)
-    expect(s.spark!.length).toBe(2)
+    expect(s.tradesList.length).toBe(2)
   })
 })
 
@@ -107,5 +107,32 @@ describe('B03 maturity on the board (flag)', () => {
     expect(shownLabel({ ...pint, status: 'graduated' }, true)).toBe('VERIFIED')
     expect(shownLabel({ label: 'VERIFIED', progressBps: 1000, holders: 5, trades: 10, status: 'bonding' }, true)).toBe('VERIFIED')
     expect(shownLabel({ ...pint, label: 'HONEYPOT' }, true)).toBe('HONEYPOT')
+  })
+})
+
+describe('market cap series and 24h change (Pons "Market cap -37%")', () => {
+  it('MCAT: launch + 1 GNOT first buy → 67.599737 GNOT, matching GetInfo.FDV', async () => {
+    const { capSeries } = await import('./board')
+    const sr = capSeries('demo-v1', [{ t: 1, side: 'buy', gross: '1000000', tokens: '14546361441218', height: 1 }], 1)
+    expect(sr.length).toBe(2)
+    expect(sr[1].cap).toBe(67.599737)
+    expect(sr[0].cap).toBeLessThan(sr[1].cap)
+  })
+  it('PINT today: buy, buy, sell → cap after the sell equals GetInfo.FDV 68.51…; change vs launch > 0', async () => {
+    const { capSeries, change24h } = await import('./board')
+    const t0 = NOW - 3_600_000
+    const sr = capSeries('demo-v1', [
+      { t: t0, side: 'buy', gross: '1000000', tokens: '14546361441218', height: 1 },
+      { t: t0 + 1, side: 'buy', gross: '1000000', tokens: '14157249682408', height: 2 },
+      { t: t0 + 2, side: 'sell', gross: '0', tokens: '7078625000000', height: 3 },
+    ], t0)
+    expect(sr[3].cap).toBeGreaterThan(sr[1].cap)
+    expect(sr[3].cap).toBeLessThan(sr[2].cap)
+    expect(change24h(sr, NOW)!).toBeGreaterThan(0)
+  })
+  it('no trade in the last 24 h → 0%; a drop shows as negative', async () => {
+    const { change24h } = await import('./board')
+    expect(change24h([{ t: NOW - 3 * DAY_MS, cap: 60 }, { t: NOW - 2 * DAY_MS, cap: 67.6 }], NOW)).toBe(0)
+    expect(change24h([{ t: NOW - 2 * DAY_MS, cap: 100 }, { t: NOW - 1000, cap: 63 }], NOW)).toBe(-37)
   })
 })

@@ -109,7 +109,7 @@ async function indexerStats(realms: string[], now: number): Promise<Map<string, 
   return foldEvents(events, times, now)
 }
 
-const EMPTY: Stats = { createdAt: null, lastTradeAt: null, volume24h: '0', volumeAll: '0', trades24h: 0, spark: [], tradesList: [] }
+const EMPTY: Stats = { createdAt: null, lastTradeAt: null, volume24h: '0', volumeAll: '0', trades24h: 0, tradesList: [] }
 
 export default async function handler(req: Request): Promise<Response> {
   if (req.method !== 'GET') return json({ error: 'GET only' }, 405, false)
@@ -170,6 +170,7 @@ export default async function handler(req: Request): Promise<Response> {
   const tokens = perRealm.flat().filter((x) => x != null).map((x) => toRow(x.realm, x.info, {
     score: x.score, poolPath: x.poolPath, graduatedHeight: x.graduatedHeight,
     stats: stats ? (stats.get(`${x.realm}.${x.info.symbol}`) ?? EMPTY) : null,
+    now,
   }))
 
   if (m) {

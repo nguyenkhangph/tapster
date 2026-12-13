@@ -4,7 +4,7 @@
 //   progress = Info.Reserve / RealReserve(params, SoldOnCurve)
 // (200 GNOT on demo-v1, ≈ 219,124 GNOT on mainnet-v1). Info.ProgressBps is the share of
 // tokens sold, a different number (CAT/TAPX2/MCAT: 1.8% sold but ≈ 0.48% of the fund).
-import { DEMO_V1, MAINNET_V1, realReserve, type CurveParams } from './curve'
+import { DEMO_V1, MAINNET_V1, fdv, realReserve, type CurveParams } from './curve'
 import type { TokenInfo } from './qeval'
 
 export const CURVES: Record<string, CurveParams> = { 'demo-v1': DEMO_V1, 'mainnet-v1': MAINNET_V1 }
@@ -50,7 +50,8 @@ export type BoardToken = {
   volume24h: string | null // ugnot gross
   volumeAll: string | null
   trades24h: number | null
-  spark: number[] | null // price per trade (ugnot per whole token), oldest → newest
+  spark: number[] | null // market cap (FDV, GNOT) after each trade, from launch, oldest → newest
+  change24h: number | null // market cap change over 24 h, in % (Pons-style "Market cap -37%")
 }
 
 /** /api/board?token=v3.MCAT: one row plus its trades and graduation record. */
@@ -133,9 +134,8 @@ export function duplicateSymbols(tokens: BoardToken[]): Set<string> {
 
 export type RawEvent = { type: string; pkg: string; attrs: Record<string, string>; height: number }
 
-export type Stats = Pick<BoardToken, 'createdAt' | 'lastTradeAt' | 'volume24h' | 'volumeAll' | 'trades24h' | 'spark'> & { tradesList: Trade[] }
+export type Stats = Pick<BoardToken, 'createdAt' | 'lastTradeAt' | 'volume24h' | 'volumeAll' | 'trades24h'> & { tradesList: Trade[] }
 
-const TOKEN_UNIT = 1_000_000n // token decimals = 6
 
 /** Folds Launch/Buy/Sell events (any order) into stats per realm.SYMBOL. */
 export function foldEvents(events: RawEvent[], heightTime: Map<number, number>, now: number): Map<string, Stats> {
@@ -143,7 +143,7 @@ export function foldEvents(events: RawEvent[], heightTime: Map<number, number>, 
   const get = (k: string) => {
     let s = out.get(k)
     if (!s) {
-      s = { createdAt: null, lastTradeAt: null, volume24h: '0', volumeAll: '0', trades24h: 0, spark: [], tradesList: [] }
+      s = { createdAt: null, lastTradeAt: null, volume24h: '0', volumeAll: '0', trades24h: 0, tradesList: [] }
       out.set(k, s)
     }
     return s
@@ -170,11 +170,36 @@ export function foldEvents(events: RawEvent[], heightTime: Map<number, number>, 
         s.trades24h = (s.trades24h ?? 0) + 1
       }
     }
-    if (tokens > 0n) s.spark!.push(Number((gross * TOKEN_UNIT * 1_000_000n) / tokens) / 1e6)
     s.tradesList.push({ t: t ?? 0, side: e.type === 'Buy' ? 'buy' : 'sell', gross: gross.toString(), tokens: tokens.toString(), height: e.height })
   }
-  for (const s of out.values()) s.spark = s.spark!.slice(-30)
   return out
+}
+
+/** Market cap after each trade: the curve's FDV at the running amount sold (buys add, sells remove).
+ * Starts at the launch price (nothing sold). Exact, not an average of trade prices. */
+export function capSeries(curveVersion: string, trades: Trade[], createdAt: number | null): { t: number; cap: number }[] {
+  const p = CURVES[curveVersion] ?? DEMO_V1
+  let sold = 0n
+  const start = trades.length ? trades[0].t : 0
+  const out = [{ t: createdAt ?? start, cap: Number(fdv(p, 0n)) / 1e6 }]
+  for (const tr of trades) {
+    sold += tr.side === 'buy' ? BigInt(tr.tokens) : -BigInt(tr.tokens)
+    if (sold < 0n) sold = 0n
+    if (sold >= p.soldOnCurve) sold = p.soldOnCurve
+    out.push({ t: tr.t, cap: Number(fdv(p, sold)) / 1e6 })
+  }
+  return out
+}
+
+/** % change of the market cap over the last 24 h: now against the last value at or before
+ * now − 24 h (or the launch value for a younger token). 0 when nothing traded in 24 h. */
+export function change24h(series: { t: number; cap: number }[], now: number): number | null {
+  if (series.length === 0) return null
+  const last = series[series.length - 1].cap
+  let ref = series[0].cap
+  for (const pt of series) if (pt.t && pt.t <= now - DAY_MS) ref = pt.cap
+  if (ref <= 0) return null
+  return Math.round(((last - ref) / ref) * 10_000) / 100
 }
 
 /** Builds a board row from chain data (+ indexer stats when available). */
@@ -183,9 +208,11 @@ export function toRow(realm: string, info: TokenInfo, extra: {
   poolPath?: string
   graduatedHeight?: number
   stats?: Stats | null
+  now?: number
 }): BoardToken {
   const version = realm.match(/\/(v\d+)$/)?.[1] ?? ''
   const st = extra.stats
+  const series = st ? capSeries(info.curveVersion, st.tradesList, st.createdAt) : null
   return {
     key: `${realm}.${info.symbol}`,
     realm, version,
@@ -201,6 +228,7 @@ export function toRow(realm: string, info: TokenInfo, extra: {
     volume24h: st ? st.volume24h : null,
     volumeAll: st ? st.volumeAll : null,
     trades24h: st ? st.trades24h : null,
-    spark: st ? st.spark : null,
+    spark: series ? series.slice(-40).map((p) => p.cap) : null,
+    change24h: series && extra.now != null ? change24h(series, extra.now) : null,
   }
 }

@@ -62,7 +62,8 @@ export async function signAndSend(caller: string, calls: Call[], gasWanted = 50_
   if (!window.adena) throw new Error('ADENA_MISSING')
   const res = await window.adena.DoContract({
     messages: calls.map((c) => msgCall(caller, c)),
-    gasFee: 1_000_000,
+    // Same gas price as the default (0.02 ugnot per gas unit): 1 GNOT for 50 M gas.
+    gasFee: Math.max(1_000_000, Math.ceil(gasWanted / 50)),
     gasWanted,
   })
   if (res.status !== 'success') throw new Error(res.message || res.type)
@@ -119,6 +120,14 @@ export function sellCalls(realm: string, symbol: string, tokenUnits: bigint, min
   const calls: Call[] = [{ pkg: realm, func: 'Sell', args: [symbol, tokenUnits.toString(), minWugnotOut.toString()] }]
   if (minWugnotOut > 0n) calls.push({ pkg: WUGNOT, func: 'Withdraw', args: [minWugnotOut.toString()] })
   return calls
+}
+
+/** Graduation used 292,969,552 gas for $TAPX (swap 100 GNS + CreatePool + position.Mint): 400 M leaves room. */
+export const GRADUATE_GAS = 400_000_000
+
+/** Anyone can graduate a full curve; 0 = let the realm cap the GNS swap at the live quote + 5%. */
+export function graduateCalls(realm: string, symbol: string): Call[] {
+  return [{ pkg: realm, func: 'Graduate', args: [symbol, '0'] }]
 }
 
 /** 1% slippage floor. */

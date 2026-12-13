@@ -2,7 +2,7 @@
 // and a Buy/Sell box signed with Adena. Data: /api/board?token=…, live quotes from the chain.
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { type Lang } from '../i18n'
-import { buyCalls, connectOnyx, sellCalls, signAndSend, walletError, withSlippage } from '../lib/adena'
+import { GRADUATE_GAS, buyCalls, connectOnyx, graduateCalls, sellCalls, signAndSend, walletError, withSlippage } from '../lib/adena'
 import { realmAddress } from '../lib/address'
 import { type TokenDetail } from '../lib/board'
 import { CURVES, fullFund } from '../lib/board'
@@ -286,6 +286,7 @@ function TradeBox({ lang, tk, onDone }: { lang: Lang; tk: TokenDetail['token']; 
       </aside>
     )
   }
+  if (tk.status === 'full') return <GraduateBox lang={lang} tk={tk} onDone={onDone} />
 
   const overBal = bal && units > 0n && (side === 'buy' ? units > bal.gnot : units > bal.tok)
   return (
@@ -320,6 +321,40 @@ function TradeBox({ lang, tk, onDone }: { lang: Lang; tk: TokenDetail['token']; 
           </button>}
       {msg && <p className={msg.ok ? 'status' : 'status error'} role="status">{msg.text}</p>}
       <p className="fine">{vi ? 'Testnet Onyx. Một lần ký Adena.' : 'Onyx testnet. One Adena signature.'}</p>
+    </aside>
+  )
+}
+
+/** Curve full: anyone can move it to GnoSwap with one signature (D27 pays the 100 GNS pool fee). */
+function GraduateBox({ lang, tk, onDone }: { lang: Lang; tk: TokenDetail['token']; onDone: () => void }) {
+  const vi = lang === 'vi'
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [busy, setBusy] = useState(false)
+  if (tk.version === 'v1') {
+    return <aside className="tradebox"><p>{vi ? 'Đường cong đã đầy. Launchpad v1 không có tốt nghiệp.' : 'The curve is full. Launchpad v1 has no graduation.'}</p></aside>
+  }
+  async function graduate() {
+    setBusy(true)
+    setMsg(null)
+    try {
+      const a = (await connectOnyx()).address
+      const hash = await signAndSend(a, graduateCalls(tk.realm, tk.symbol), GRADUATE_GAS)
+      setMsg({ ok: true, text: `${vi ? 'Đã gửi giao dịch tốt nghiệp' : 'Graduation sent'}: ${hash}` })
+      setTimeout(onDone, 8000)
+    } catch (e) {
+      setMsg({ ok: false, text: walletError(e, lang) })
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <aside className="tradebox" aria-label={vi ? 'Tốt nghiệp' : 'Graduate'}>
+      <p><strong>{vi ? 'Đường cong đã đầy.' : 'The curve is full.'}</strong> {vi
+        ? 'Ai cũng có thể chuyển token lên GnoSwap: realm tự đổi 100 GNS phí tạo pool (trả từ hũ phí trước, phần thiếu từ quỹ bonding), tạo pool 1% đúng giá cuối của đường cong và khoá LP full-range trong realm.'
+        : 'Anyone can move it to GnoSwap: the realm swaps for the 100 GNS pool fee (fee pot first, then the bonding fund), creates a 1% pool at the curve’s final price and locks a full-range LP in the realm.'}</p>
+      <button className="btn primary" disabled={busy} onClick={graduate}>{busy ? '…' : (vi ? 'Tốt nghiệp lên GnoSwap' : 'Graduate to GnoSwap')}</button>
+      <p className="hint">{vi ? 'Một chữ ký Adena, gas tối đa 400 triệu (khoảng 8 GNOT phí). $TAPX tốn 293 triệu gas.' : 'One Adena signature, up to 400 M gas (about 8 GNOT fee). $TAPX used 293 M gas.'}</p>
+      {msg && <p className={msg.ok ? 'status' : 'status error'} role="status">{msg.text}</p>}
     </aside>
   )
 }

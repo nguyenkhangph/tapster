@@ -75,4 +75,15 @@ describe('GET /api/board under a slow chain', () => {
     expect(body.stale).toBe(true)
     expect(body.tokens.length).toBe(2)
   })
+  it('reuses a slow indexer answer on the next request', async () => {
+    const slowIndexer = () => new Promise<Response>((r) => setTimeout(() => r(new Response(JSON.stringify({ data: { getTransactions: [], getBlocks: [] } }))), 1_700))
+    vi.stubGlobal('fetch', vi.fn((url: string) => (url.includes('graphql') ? slowIndexer() : Promise.resolve(answer(url)))))
+    const { default: handler } = await import('./board')
+    const first = await (await handler(new Request('https://x/api/board'))).json() as { indexer: boolean }
+    expect(first.indexer).toBe(false)
+    await new Promise((r) => setTimeout(r, 800)) // the indexer answer lands after the response
+    const second = await (await handler(new Request('https://x/api/board'))).json() as { indexer: boolean; errors: string[] }
+    expect(second.indexer).toBe(true)
+    expect(second.errors.join(' ')).toMatch(/used its answer from/)
+  })
 })

@@ -8,6 +8,7 @@
 // Cached at the edge for 45 s (stale-while-revalidate 5 min); 10 s when partial or stale.
 
 import { foldEvents, toRow, type BoardData, type RawEvent, type Stats, type TokenDetail } from '../src/lib/board'
+import { waitUntil } from '@vercel/functions'
 import { parseGraduation, parseInfo, parseScore, parseSymbols, type Graduation } from '../src/lib/qeval'
 
 const RPCS = [
@@ -129,33 +130,51 @@ async function gql<T>(d: Deadline, query: string): Promise<T> {
 
 type TxRow = { block_height: number; response: { events: ({ type?: string; pkg_path?: string; attrs?: { key: string; value: string }[] } | null)[] | null } }
 
-async function indexerStats(d: Deadline, realms: string[], now: number): Promise<Map<string, Stats>> {
-  const or = realms.map((r) => `{ pkg_path: { eq: ${JSON.stringify(r)} } }`).join(', ')
+type IndexerData = { events: RawEvent[]; times: Map<number, number> }
+
+// Launch/Buy/Sell events of one realm (one smaller query per realm, run in parallel).
+async function realmEvents(d: Deadline, realm: string): Promise<{ rows: TxRow[]; realm: string }> {
   const q = `{ getTransactions(
       where: { success: { eq: true }, block_height: { gt: ${FROM_HEIGHT} },
-               response: { events: { GnoEvent: { _or: [ ${or} ] } } } },
+               response: { events: { GnoEvent: { pkg_path: { eq: ${JSON.stringify(realm)} } } } } },
       order: { heightAndIndex: ASC }, limit: 10000
     ) { block_height response { events { ... on GnoEvent { type pkg_path attrs { key value } } } } } }`
   const txs = await gql<{ getTransactions: TxRow[] | null }>(d, q)
+  return { rows: txs.getTransactions ?? [], realm }
+}
+
+async function indexerData(d: Deadline, realms: string[]): Promise<IndexerData> {
+  const parts = await Promise.all(realms.map((r) => realmEvents(d, r)))
   const set = new Set(realms)
   const events: RawEvent[] = []
-  for (const tx of txs.getTransactions ?? []) {
-    for (const e of tx.response?.events ?? []) {
-      if (!e?.type || !e.pkg_path || !set.has(e.pkg_path)) continue
-      if (e.type !== 'Launch' && e.type !== 'Buy' && e.type !== 'Sell') continue
-      events.push({ type: e.type, pkg: e.pkg_path, height: tx.block_height, attrs: Object.fromEntries((e.attrs ?? []).map((a) => [a.key, a.value])) })
+  for (const { rows } of parts) {
+    for (const tx of rows) {
+      for (const e of tx.response?.events ?? []) {
+        if (!e?.type || !e.pkg_path || !set.has(e.pkg_path)) continue
+        if (e.type !== 'Launch' && e.type !== 'Buy' && e.type !== 'Sell') continue
+        events.push({ type: e.type, pkg: e.pkg_path, height: tx.block_height, attrs: Object.fromEntries((e.attrs ?? []).map((a) => [a.key, a.value])) })
+      }
     }
   }
-  // Block times for the heights we saw.
+  events.sort((x, y) => x.height - y.height)
+  // Block times for the heights we saw, in parallel chunks.
   const heights = [...new Set(events.map((e) => e.height))]
   const times = new Map<number, number>()
-  for (let i = 0; i < heights.length; i += 200) {
-    const part = heights.slice(i, i + 200).map((h) => `{ height: { eq: ${h} } }`).join(', ')
+  const chunks: number[][] = []
+  for (let i = 0; i < heights.length; i += 200) chunks.push(heights.slice(i, i + 200))
+  await Promise.all(chunks.map(async (chunk) => {
+    const part = chunk.map((h) => `{ height: { eq: ${h} } }`).join(', ')
     const b = await gql<{ getBlocks: { height: number; time: string }[] | null }>(d, `{ getBlocks(where: { _or: [ ${part} ] }) { height time } }`)
     for (const x of b.getBlocks ?? []) times.set(x.height, Date.parse(x.time))
-  }
-  return foldEvents(events, times, now)
+  }))
+  return { events, times }
 }
+
+// Indexer answers kept per instance: the board folds them again with the current time when
+// the indexer is slower than the request budget (it is from Vercel's hkg1 region).
+const indexerCache = new Map<string, { at: number; data: IndexerData }>()
+const INDEXER_CACHE_MAX_AGE_MS = 15 * 60_000
+const INDEXER_BACKGROUND_MS = 20_000 // a slow indexer answer still lands in the cache
 
 // The last good full board this instance served, returned when the chain is too slow.
 let lastGood: { at: number; body: BoardData } | null = null
@@ -177,7 +196,13 @@ export default async function handler(req: Request): Promise<Response> {
   const dl: Deadline = { at: now + BUDGET_MS }
   const errors: string[] = []
 
-  const statsP = indexerStats(dl, realms, now).catch((e) => {
+  const key = realms.join(',')
+  const freshP = indexerData({ at: now + INDEXER_BACKGROUND_MS }, realms).then((data) => {
+    indexerCache.set(key, { at: Date.now(), data })
+    return data
+  })
+  waitUntil(freshP.catch(() => undefined)) // let it finish after the response, for the next one
+  const statsP: Promise<Map<string, Stats> | null> = freshP.then((data) => foldEvents(data.events, data.times, now), (e) => {
     errors.push(`indexer: ${(e as Error).message}`)
     return null
   })
@@ -218,11 +243,23 @@ export default async function handler(req: Request): Promise<Response> {
     }))
   }))
 
-  // The board is useful without the indexer: give it what is left of the budget, no more.
-  const stats = await Promise.race([
+  // The board is useful without the indexer: wait for it at most 2.5 s more, inside the
+  // budget, then use this instance's last indexer answer (≤ 15 min old) if there is one.
+  const TOO_SLOW = Symbol('slow')
+  let stats = await Promise.race([
     statsP,
-    new Promise<null>((r) => setTimeout(() => { errors.push('indexer: too slow, skipped'); r(null) }, Math.max(0, leftOf(dl) - 300))),
+    new Promise<typeof TOO_SLOW>((r) => setTimeout(() => r(TOO_SLOW), Math.max(0, Math.min(2_500, leftOf(dl) - 300)))),
   ])
+  if (stats === TOO_SLOW) {
+    const cached = indexerCache.get(key)
+    if (cached && now - cached.at < INDEXER_CACHE_MAX_AGE_MS) {
+      stats = foldEvents(cached.data.events, cached.data.times, now)
+      errors.push(`indexer: slow, used its answer from ${Math.round((now - cached.at) / 1000)} s ago`)
+    } else {
+      stats = null
+      errors.push('indexer: too slow, skipped')
+    }
+  }
   const tokens = perRealm.flat().filter((x) => x != null).map((x) => toRow(x.realm, x.info, {
     score: x.score, poolPath: x.poolPath, graduatedHeight: x.graduatedHeight,
     stats: stats ? (stats.get(`${x.realm}.${x.info.symbol}`) ?? EMPTY) : null,

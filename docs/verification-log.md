@@ -99,3 +99,11 @@ Wallet `g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj`, Adena on `onyx-1`, preview `t
 
 - Onyx GPAS resumed reviews on Monday 14/12 (announced by the Gnome Tavern team). By 23:13 UTC+7 `https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/tokenmeta/v1` renders "Tapster token profiles"; the package from tx `e7f53f01…` (block 1,815,468) is live, no redeploy was needed.
 - `VITE_TAPSTER_TOKENMETA` set for the d28 preview only; launches there now end with `tokenmeta.SetMeta(symbol, description, imageSHA256)` in the same signature. Production waits for one signed test launch.
+
+## First launch with tokenmeta SetMeta, d28 preview (14/12/2026)
+
+Wallet `g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj`, Adena on `onyx-1`, preview `tapster-qhmplwhbs-nguyenkhangphs-projects.vercel.app` (commit 43a7718). Signed by Khang in Adena.
+
+- Pro form, uploaded 900×900 PNG cropped in the browser to 512×512 WebP and stored as `tokens/56fb1467e689f29e2d875f4ee94e00604563ef52438468478b4e3b38c08a694f.webp`. One signature, four calls: `wugnot.Deposit` 1 GNOT → `wugnot.Approve` → `v3.LaunchToken("Tapster Foam", "FOAM", <blob url>, "", "", "", 200, 1000000, true)` → `tokenmeta/v1.SetMeta("FOAM", <description>, "56fb1467…694f")`.
+- Tx `55126779849e469836445e59c643f31c04a76059c721537a0d702a49a0f1a84f`, block 1,858,454, no error, gas used 57,458,837.
+- On chain: `tokenmeta.Description("FOAM")` = "First Tapster token with its description and image hash stored on chain by tokenmeta v1"; `tokenmeta.ImageSHA256("FOAM")` = `56fb1467e689f29e2d875f4ee94e00604563ef52438468478b4e3b38c08a694f`, the same hash as in the image URL from `v3.GetInfo("FOAM")`.

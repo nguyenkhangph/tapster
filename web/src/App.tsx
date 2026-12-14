@@ -62,8 +62,8 @@ export default function App() {
   ]
 
   return (
-    <div className="app">
-      {bg3D && (
+    <div className="app" data-mode={pro ? 'pro' : 'newbie'} data-page={route.page}>
+      {bg3D && !pro && route.page === 'scan' && (
         <Suspense fallback={null}>
           <Bubbles />
         </Suspense>
@@ -102,7 +102,7 @@ export default function App() {
         </div>
       </header>
       {err && <p className="status error banner" role="alert">{err}</p>}
-      <main>
+      <main key={route.page}>
         {route.page === 'scan' && <Scanner lang={lang} pro={pro} initial={route.arg} />}
         {route.page === 'board' && <Board lang={lang} pro={pro} />}
         {route.page === 'token' && <TokenPage key={route.arg} lang={lang} pro={pro} arg={route.arg} />}

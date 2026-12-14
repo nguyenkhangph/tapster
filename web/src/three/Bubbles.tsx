@@ -21,7 +21,7 @@ export default function Bubbles() {
     camera.position.set(0, 0, 18)
 
     const small = innerWidth < 700
-    const N = small ? 28 : 64
+    const N = small ? 16 : 36 // U6: fewer bubbles, calmer background
     const geo = new THREE.SphereGeometry(1, 32, 16)
     const mk = (color: THREE.Color, opacity: number) =>
       new THREE.MeshPhysicalMaterial({

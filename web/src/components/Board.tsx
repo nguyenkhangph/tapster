@@ -65,7 +65,8 @@ function Sparkline({ data }: { data: number[] | null }) {
 function CapChart({ data, up }: { data: number[] | null; up: boolean }) {
   const W = 220
   const H = 64
-  if (!data || data.length < 2) return <div className="cap-chart empty" aria-hidden="true" />
+  // ≤ 2 points means launch + first buy only: a faint baseline beats a flat line that fills the card.
+  if (!data || data.length <= 2) return <div className="cap-chart flat"><span>No trades yet</span></div>
   const min = Math.min(...data)
   const max = Math.max(...data)
   const span = max - min || 1
@@ -86,6 +87,16 @@ function CapChart({ data, up }: { data: number[] | null; up: boolean }) {
   )
 }
 
+/** The Tapster pint, for empty and error states. */
+function GlassIcon({ empty = false }: { empty?: boolean }) {
+  return (
+    <svg className="state-icon" viewBox="0 0 26 30" aria-hidden="true">
+      <path d="M3 3h20l-2 24H5z" fill={empty ? 'none' : 'var(--accent)'} stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+      <path d="M3 3h20v5H3z" fill={empty ? 'none' : '#fffdf7'} stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
+    </svg>
+  )
+}
+
 /** "+3.1%" / "-37%" in green / orange, like Pons. */
 function Change({ v }: { v: number | null }) {
   if (v == null) return <span className="chg">–</span>
@@ -93,11 +104,11 @@ function Change({ v }: { v: number | null }) {
   return <span className={`chg ${v > 0 ? 'up' : v < 0 ? 'down' : ''}`} title="Market cap change over 24 h">{txt}</span>
 }
 
-export function ScoreChip({ tk, lang }: { tk: BoardToken; lang: Lang }) {
+export function ScoreChip({ tk, lang, long = false }: { tk: BoardToken; lang: Lang; long?: boolean }) {
   const label = shownLabel(tk, MATURITY_ON)
   if (label == null) return <span className="score-chip">–</span>
   const cls = label === 'VERIFIED' ? 'ok' : label === 'HONEYPOT' ? 'bad' : label === 'BASIC' || label === 'BASIC_NEW' ? 'basic' : ''
-  const text = label === 'VERIFIED' ? '✓' : label === 'HONEYPOT' ? 'HONEYPOT' : label === 'BASIC' ? 'Basic'
+  const text = label === 'VERIFIED' ? (long ? '✓ Verified' : '✓') : label === 'HONEYPOT' ? 'HONEYPOT' : label === 'BASIC' ? 'Basic'
     : label === 'BASIC_NEW' ? 'Basic · new' : label
   const title = label === 'BASIC_NEW'
     ? 'Clean code (on-chain score ≥ 80) but a new token: ✓ shows once the fund is ≥ 10%, with ≥ 5 holders and ≥ 10 trades, or after graduation.'
@@ -212,7 +223,8 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
 
       <div className="board-tabs" role="tablist" aria-label={'Tabs'}>
         {tabs.map((x) => (
-          <button key={x} role="tab" aria-selected={x === activeTab} className={x === activeTab ? 'on' : ''} onClick={() => setTab(x)}>
+          <button key={x} role="tab" aria-selected={x === activeTab} className={x === activeTab ? 'on' : ''}
+            onClick={(e) => { setTab(x); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }) }}>
             {TAB_LABEL[x][lang]}
           </button>
         ))}
@@ -234,22 +246,52 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
       </div>
 
       <div aria-live="polite">
-        {state === 'loading' && !data && <p className="status">{'Loading…'}</p>}
-        {state === 'error' && (
-          <p className="status error" role="alert">
-            {errMsg}{data && ` ${'Showing older data, updated at'} ${updated}.`}{' '}
-            <button className="btn small" onClick={() => { setState('loading'); load() }}>{'Retry'}</button>
+        {state === 'error' && !data && (
+          <div className="state-card error" role="alert">
+            <GlassIcon />
+            <h3>Couldn't load the board</h3>
+            <p>{errMsg === 'The network is slow: over 12 seconds.' ? errMsg : 'The Onyx network is slow right now.'}</p>
+            <div className="state-actions">
+              <button className="btn primary" onClick={() => { setState('loading'); load() }}>Retry</button>
+              <a className="btn" href="#/scan">Check a token instead</a>
+            </div>
+          </div>
+        )}
+        {state === 'error' && data && (
+          <p className="stale-note" role="alert">
+            <span>{errMsg} {`Showing the board from ${updated}.`}</span>
+            <button className="btn small primary" onClick={() => { setState('loading'); load() }}>Retry</button>
           </p>
         )}
+        {data?.stale && <p className="note">{'The chain is slow: showing the last good board.'}</p>}
         {data && !indexerUp && (
-          <p className="note">{'The Onyx indexer is down: tabs that need times (Volume, New, Active) are hidden for now.'}</p>
+          <p className="note">{'The Onyx indexer is slow: tabs that need times (Volume, New, Active) are hidden for now.'}</p>
         )}
       </div>
 
+      {state === 'loading' && !data && (
+        <ul className="board-grid" aria-busy="true" aria-label="Loading tokens">
+          {Array.from({ length: 6 }, (_, i) => (
+            <li key={i} className="card skeleton" aria-hidden="true">
+              <div className="sk-row"><span className="skel" style={{ width: 44, height: 44, borderRadius: 12 }} /><span style={{ display: 'grid', gap: 6, flex: 1 }}><span className="skel" style={{ height: 14, width: '70%' }} /><span className="skel" style={{ height: 11, width: '45%' }} /></span></div>
+              <span className="skel" style={{ height: 40 }} />
+              <span className="skel" style={{ height: 12, width: '40%' }} />
+              <div className="sk-row"><span className="skel" style={{ height: 18, width: '50%' }} /><span className="skel" style={{ height: 22, width: 70, marginLeft: 'auto', borderRadius: 999 }} /></div>
+              <span className="skel" style={{ height: 6, borderRadius: 999 }} />
+            </li>
+          ))}
+        </ul>
+      )}
+
       {data && rows.length === 0 && (
-        <div className="board-empty">
-          <p>{'No tokens in this tab yet.'}</p>
-          <a className="btn primary" href="#/create">{'Create a token'}</a>
+        <div className="state-card">
+          <GlassIcon empty />
+          {query.trim()
+            ? <><h3>No token matches “{query.trim()}”</h3><p>Try another name or ticker, or clear the search.</p>
+                <div className="state-actions"><button className="btn" onClick={() => setQuery('')}>Clear search</button></div></>
+            : <><h3>No tokens in this tab yet</h3>
+                <p>{verifiedOnly ? 'No ✓ Verified token here yet. Untick “Verified only” to see every token.' : 'Tokens show up here as soon as they are launched.'}</p>
+                <div className="state-actions"><a className="btn primary" href="#/create">Create a token</a></div></>}
         </div>
       )}
 
@@ -280,11 +322,13 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
                   </div>
                   <div className="card-cap-row">
                     <strong className="card-cap-v">{gnot(tk.fdv, lang)}</strong>
-                    <ScoreChip tk={tk} lang={lang} />
+                    <ScoreChip tk={tk} lang={lang} long />
                   </div>
                   <div className="card-progress" title={`Bonding fund: ${gnot(tk.reserve, lang)} / ${gnot(tk.fullFund, lang, 0)}`}>
-                    <span className="mini-bar"><span style={{ width: `${Math.max(tk.progressBps / 100, tk.progressBps > 0 ? 1.5 : 0)}%` }} /></span>
-                    <span>{tk.status === 'graduated' ? 'GnoSwap' : pct(tk.progressBps, lang)}</span>
+                    <span className="mini-bar" role="progressbar" aria-label="bonding fund" aria-valuemin={0} aria-valuemax={100} aria-valuenow={tk.progressBps / 100}>
+                      <span style={{ width: tk.progressBps > 0 ? `max(3px, ${tk.progressBps / 100}%)` : 0 }} />
+                    </span>
+                    <span className="pct-label">{tk.status === 'graduated' ? 'Live on GnoSwap' : `${pct(tk.progressBps, lang)} bonding fund`}</span>
                   </div>
                 </li>
               )
@@ -308,7 +352,7 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
               <span className="br-metric">{metric(activeTab, tk, now, lang, window24h)}</span>
               <Change v={tk.change24h} />
               <span className="br-progress" title={`Bonding fund: ${gnot(tk.reserve, lang)} / ${gnot(tk.fullFund, lang, 0)}`}>
-                <span className="mini-bar"><span style={{ width: `${Math.max(tk.progressBps / 100, tk.progressBps > 0 ? 2 : 0)}%` }} /></span>
+                <span className="mini-bar"><span style={{ width: tk.progressBps > 0 ? `max(3px, ${tk.progressBps / 100}%)` : 0 }} /></span>
                 {tk.status === 'graduated' ? 'GnoSwap' : pct(tk.progressBps, lang)}
               </span>
               <ScoreChip tk={tk} lang={lang} />

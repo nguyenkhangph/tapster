@@ -61,15 +61,38 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
   }, [load])
 
   if (state === 'missing') {
-    return <section className="token-page"><p className="status error">{'No such token.'}</p><a className="btn" href="#/board">Board</a></section>
+    return (
+      <section className="token-page" data-mode={pro ? 'pro' : 'newbie'}>
+        <a href="#/board" className="back">← Board</a>
+        <div className="state-card">
+          <h3>No such token</h3>
+          <p>{`There is no $${symbol || '?'} on launchpad ${ver || '?'}.`}</p>
+          <div className="state-actions"><a className="btn primary" href="#/board">Back to the board</a></div>
+        </div>
+      </section>
+    )
   }
   if (!d) {
     return (
       <section className="token-page" data-mode={pro ? 'pro' : 'newbie'}>
         <a href="#/board" className="back">← Board</a>
-        {state === 'error'
-          ? <p className="status error" role="alert">{err} <button className="btn small" onClick={() => { setState('loading'); load() }}>{'Retry'}</button></p>
-          : <p className="status">{'Loading…'}</p>}
+        {state === 'error' ? (
+          <div className="state-card error" role="alert">
+            <h3>Couldn't load this token</h3>
+            <p>{err === 'The network is slow: over 12 seconds.' ? err : 'The Onyx network is slow right now.'}</p>
+            <div className="state-actions">
+              <button className="btn primary" onClick={() => { setState('loading'); load() }}>Retry</button>
+              <a className="btn" href="#/board">Back to the board</a>
+            </div>
+          </div>
+        ) : (
+          <div className="tp-skeleton" aria-busy="true" aria-label="Loading token">
+            <div className="tp-head"><span className="skel" style={{ width: 64, height: 64, borderRadius: 14 }} /><span style={{ display: 'grid', gap: 8, flex: 1 }}><span className="skel" style={{ height: 26, width: '40%' }} /><span className="skel" style={{ height: 14, width: '25%' }} /></span></div>
+            <span className="skel" style={{ height: 14, borderRadius: 999 }} />
+            <div className="tp-stats">{Array.from({ length: 8 }, (_, i) => <span key={i} className="skel" style={{ height: 58 }} />)}</div>
+            <span className="skel" style={{ height: 180 }} />
+          </div>
+        )}
       </section>
     )
   }

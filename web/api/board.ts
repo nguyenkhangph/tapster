@@ -287,7 +287,7 @@ export default async function handler(req: Request): Promise<Response> {
   const body: BoardData = { updatedAt: now, indexer: stats != null, rpc: RPCS[rpcIdx], tokens, errors }
   if (complete) lastGood = { at: now, body }
   console.log(`board: ${tokens.length}/${expected} tokens, indexer=${stats != null}, ${Date.now() - now} ms, rpc=${RPCS[rpcIdx]}${errors.length ? `, errors=${errors.slice(0, 3).join(' | ')}` : ''}`)
-  return json(body, 200, true, complete ? 45 : 10)
+  return json(body, 200, true, complete && stats != null ? 45 : 10)
 }
 
 export const config = { runtime: 'edge' }

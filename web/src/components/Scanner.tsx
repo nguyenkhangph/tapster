@@ -1,5 +1,7 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { toast } from './Toast'
 import { IS_MAINNET, NETWORK } from '../lib/network'
+import { SafetyCard } from './Newbie'
 import { t, type Lang } from '../i18n'
 import { analyze, uncheckedPoints, withMarket, type Analysis } from '../lib/analyzer'
 import { SAMPLES } from '../lib/fixtures'
@@ -177,6 +179,10 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
           />
           <button type="submit" className="btn primary">{t(lang, 'scanBtn')}</button>
         </form>
+        <div className="hero-ctas">
+          <a className="btn" href="#/board">Explore board</a>
+          <a className="btn" href="#/create">Create a token</a>
+        </div>
         {live.length > 0 && (
           <div className="samples">
             <span>{t(lang, 'liveTokens')}</span>
@@ -193,6 +199,11 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
             </button>
           ))}
         </div>
+        <ul className="hero-points">
+          <li>No blacklist, no pause, no sell block</li>
+          <li>Liquidity locked at graduation on GnoSwap</li>
+          <li>Score any Gno token 0–100</li>
+        </ul>
         {st.kind === 'loading' && <p className="status" role="status">{t(lang, 'scanning')}</p>}
         {st.kind === 'error' && (
           <div className="status error" role="alert">
@@ -211,9 +222,13 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
           </div>
         )}
 
+        {done && !pro && (
+          <SafetyCard shown={shownLabel} onDetails={() => { setOpen(true); document.getElementById('verdict')?.scrollIntoView({ behavior: 'smooth', block: 'start' }) }} />
+        )}
         {done && (
-          <div className={`verdict v-${shownLabel === 'BASIC_NEW' ? 'BASIC' : done.a.result.label}`} role="status">
+          <div id="verdict" className={`verdict v-${shownLabel === 'BASIC_NEW' ? 'BASIC' : done.a.result.label}`} role="status">
             <p className="verdict-line">
+              {shownLabel === 'VERIFIED' && <span className="big-check" aria-hidden="true">✓</span>}
               <strong>{t(lang, `label${shownLabel}`)}</strong>
               <span className="score-num">{done.a.result.score}/100</span>
             </p>
@@ -262,6 +277,7 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
                 onClick={() => {
                   navigator.clipboard?.writeText(shareUrl)
                   setCopied(true)
+                  toast('Link copied')
                   setTimeout(() => setCopied(false), 1500)
                 }}
               >

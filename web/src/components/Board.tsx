@@ -8,6 +8,7 @@ import { RPC_TIMEOUT_MS, fetchWithTimeout, isTimeout } from '../lib/net'
 import { MATURITY_ON } from '../lib/maturity'
 import { TokenAvatar } from './create/parts'
 import { gnowebLink } from '../lib/gno'
+import { FirstGuide } from './Newbie'
 
 const TAB_LABEL: Record<TabId, { en: string }> = {
   mcap: { en: 'Market cap' },
@@ -141,6 +142,10 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
   const [window24h, setWindow24h] = useState(true)
   const [verifiedOnly, setVerifiedOnly] = useState(false)
   const [query, setQuery] = useState('')
+  // Pro filters (P1-13)
+  const [minProgress, setMinProgress] = useState(false)
+  const [minHolders, setMinHolders] = useState('')
+  const [minVol, setMinVol] = useState('')
   // Cards (Pons style) by default; the choice is remembered.
   const [grid, setGridState] = useState<boolean>(() => readLS<boolean>('board-grid', true))
   const setGrid = (g: boolean) => { setGridState(g); writeLS('board-grid', g) }
@@ -180,10 +185,15 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
   const tokens = useMemo(() => data?.tokens ?? [], [data])
   const dup = useMemo(() => duplicateSymbols(tokens), [tokens])
   const rows = useMemo(() => {
-    const r = tabRows(tokens, { tab: activeTab, window24h, verifiedOnly, query, now, maturity: MATURITY_ON })
+    const filters = pro ? {
+      minProgressBps: minProgress ? 5_000 : undefined,
+      minHolders: /^\d+$/.test(minHolders) ? Number(minHolders) : undefined,
+      minVolume24h: /^\d+(\.\d{0,6})?$/.test(minVol) ? BigInt(Math.round(Number(minVol) * 1e6)) : undefined,
+    } : undefined
+    const r = tabRows(tokens, { tab: activeTab, window24h, verifiedOnly, query, now, maturity: MATURITY_ON, filters })
     // Pinned first, keeping the tab order inside each group.
     return [...r.filter((x) => pins.includes(x.key)), ...r.filter((x) => !pins.includes(x.key))]
-  }, [tokens, activeTab, window24h, verifiedOnly, query, now, pins])
+  }, [tokens, activeTab, window24h, verifiedOnly, query, now, pins, pro, minProgress, minHolders, minVol])
   const trend = useMemo(() => (indexerUp ? trending(tokens) : []), [tokens, indexerUp])
 
   function togglePin(key: string) {
@@ -205,6 +215,7 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
         <h2 id="board-h">Board</h2>
         <span className="tag-testnet">TESTNET</span>
       </div>
+      {!pro && <FirstGuide />}
 
       {trend.length > 0 && (
         <div className="trending" aria-label="Trending">
@@ -233,6 +244,13 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
       <div className="board-controls">
         <input type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder={'Search name or ticker'} aria-label={'Search tokens'} />
         <label className="check"><input type="checkbox" checked={verifiedOnly} onChange={(e) => setVerifiedOnly(e.target.checked)} /> {'Verified only'}</label>
+        {pro && (
+          <div className="pro-filters" role="group" aria-label="Filters">
+            <label className="check"><input type="checkbox" checked={minProgress} onChange={(e) => setMinProgress(e.target.checked)} /> Progress ≥ 50%</label>
+            <label className="mini-field">Holders ≥<input type="text" inputMode="numeric" value={minHolders} placeholder="0" onChange={(e) => setMinHolders(e.target.value.replace(/\D/g, ''))} /></label>
+            <label className="mini-field" title={indexerUp ? '' : 'Needs the indexer'}>Vol 24h ≥<input type="text" inputMode="decimal" value={minVol} placeholder="0" disabled={!indexerUp} onChange={(e) => setMinVol(e.target.value)} /> GNOT</label>
+          </div>
+        )}
         {activeTab === 'volume' && (
           <div className="seg small" role="radiogroup" aria-label="volume window">
             <button role="radio" aria-checked={window24h} className={window24h ? 'on' : ''} onClick={() => setWindow24h(true)}>24h</button>

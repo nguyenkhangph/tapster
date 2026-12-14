@@ -1,5 +1,6 @@
 // State and rules of the create form, shared by the Newbie (3 steps) and Pro (one page)
 // views. Create.tsx owns one instance, so switching Newbie ↔ Pro keeps what was typed.
+import { toast } from '../components/Toast'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Lang } from '../i18n'
 import { t } from '../i18n'
@@ -204,6 +205,7 @@ export function useCreateForm(lang: Lang) {
       setAddr(a.address)
       const hash = await signAndSend(a.address, calls)
       setTx({ ok: true, text: `${t(lang, 'sent')}: ${hash}`, hash })
+      toast('Launch sent')
     } catch (e) {
       const m = (e as Error).message ?? ''
       setTx({ ok: false, text: walletError(e, lang), retry: m.startsWith('WRONG_CHAIN') })

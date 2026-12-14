@@ -1,4 +1,5 @@
 // Small building blocks of the create form (Newbie and Pro share them).
+import { toast } from '../Toast'
 import { useId, useState, type ReactNode } from 'react'
 import type { Lang } from '../../i18n'
 import { t } from '../../i18n'
@@ -100,10 +101,12 @@ export function ImagePicker({ f, lang }: { f: CreateForm; lang: Lang }) {
               onChange={(e) => { f.pickImage(e.target.files?.[0]); e.target.value = '' }} />
           </label>
           <span className="hint">{'or drop it here. Square, max 5 MB (PNG, JPG, WebP, GIF).'}</span>
-          <div className="seg small" role="radiogroup" aria-label={'Crop'}>
-            <button type="button" role="radio" aria-checked={f.fit === 'cover'} className={f.fit === 'cover' ? 'on' : ''} onClick={() => f.changeFit('cover')}>{'Crop center'}</button>
-            <button type="button" role="radio" aria-checked={f.fit === 'contain'} className={f.fit === 'contain' ? 'on' : ''} onClick={() => f.changeFit('contain')}>{'Fit'}</button>
-          </div>
+          {img.s !== 'none' && (
+            <div className="seg small" role="radiogroup" aria-label={'Crop'}>
+              <button type="button" role="radio" aria-checked={f.fit === 'cover'} className={f.fit === 'cover' ? 'on' : ''} onClick={() => f.changeFit('cover')}>{'Crop center'}</button>
+              <button type="button" role="radio" aria-checked={f.fit === 'contain'} className={f.fit === 'contain' ? 'on' : ''} onClick={() => f.changeFit('contain')}>{'Fit'}</button>
+            </div>
+          )}
           <div aria-live="polite">
             {img.s === 'none' && <span className="hint">{'No image: a generated avatar is used.'}</span>}
             {img.s === 'busy' && <span className="hint">{'Processing and uploading…'}</span>}
@@ -225,6 +228,7 @@ export function CopyButton({ text }: { text: string; lang: Lang }) {
       try {
         await navigator.clipboard?.writeText(text)
         setDone(true)
+        toast('Copied')
         setTimeout(() => setDone(false), 1500)
       } catch { /* clipboard blocked */ }
     }}>{done ? 'Copied' : 'Copy'}</button>

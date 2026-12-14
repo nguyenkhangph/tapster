@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
+import { Toaster, toast } from './components/Toast'
 import { IS_MAINNET, NETWORK } from './lib/network'
 import { About } from './components/About'
 import { Board } from './components/Board'
@@ -92,6 +93,7 @@ export default function App() {
               setErr('')
               try {
                 setAddr((await connectOnyx()).address)
+                toast('Wallet connected')
               } catch (e) {
                 setErr(walletError(e, lang))
               }
@@ -111,6 +113,7 @@ export default function App() {
         {route.page === 'about' && <About lang={lang} />}
         {route.page === 'deploy' && <Deploy lang={lang} />}
       </main>
+      <Toaster />
       <footer>
         <span>Tapster · Gnome Tavern hackathon · {IS_MAINNET ? `Gno.land mainnet (${NETWORK.chainId})` : `${NETWORK.name} testnet (${NETWORK.chainId})`}</span>
         <a href="https://github.com/nguyenkhangph/tapster" target="_blank" rel="noreferrer">GitHub</a>

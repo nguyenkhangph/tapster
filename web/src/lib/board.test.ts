@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { DAY_MS, foldEvents, fundProgressBps, tabRows, trending, duplicateSymbols, type BoardToken, type View } from './board'
+import { DAY_MS, foldEvents, foldHolders, fundProgressBps, tabRows, trending, duplicateSymbols, type BoardToken, type View } from './board'
 import { parseGraduation, parseScore, parseSymbols } from './qeval'
 
 const row = (o: Partial<BoardToken>): BoardToken => ({
@@ -134,5 +134,48 @@ describe('market cap series and 24h change (Pons "Market cap -37%")', () => {
     const { change24h } = await import('./board')
     expect(change24h([{ t: NOW - 3 * DAY_MS, cap: 60 }, { t: NOW - 2 * DAY_MS, cap: 67.6 }], NOW)).toBe(0)
     expect(change24h([{ t: NOW - 2 * DAY_MS, cap: 100 }, { t: NOW - 1000, cap: 63 }], NOW)).toBe(-37)
+  })
+})
+
+describe('Pro filters (P1-13)', () => {
+  const toks = [
+    row({ symbol: 'A', fdv: '3', progressBps: 6_000, holders: 12, volume24h: '5000000' }),
+    row({ symbol: 'B', fdv: '2', progressBps: 4_999, holders: 40, volume24h: '0' }),
+    row({ symbol: 'C', fdv: '1', progressBps: 9_000, holders: 2, volume24h: '20000000' }),
+  ]
+  const syms = (f: View['filters']) => tabRows(toks, view('mcap', { filters: f })).map((t) => t.symbol)
+  it('progress ≥ 50% uses the bonding-fund progress', () => expect(syms({ minProgressBps: 5_000 })).toEqual(['A', 'C']))
+  it('holders ≥ N', () => expect(syms({ minHolders: 10 })).toEqual(['A', 'B']))
+  it('24h volume ≥ X GNOT', () => expect(syms({ minVolume24h: 10_000_000n })).toEqual(['C']))
+  it('filters combine with each other and with Verified only', () => {
+    expect(syms({ minProgressBps: 5_000, minHolders: 10 })).toEqual(['A'])
+    expect(tabRows([...toks, row({ symbol: 'D', progressBps: 7_000, holders: 50, label: 'BASIC' })], view('mcap', { verifiedOnly: true, filters: { minProgressBps: 5_000 } })).map((t) => t.symbol)).toEqual(['A', 'C'])
+  })
+  it('no filters, no change', () => expect(syms(undefined)).toEqual(['A', 'B', 'C']))
+})
+
+describe('holders and trade history (P1-12)', () => {
+  it('PINT: two buys and one sell by the same wallet leave one holder', () => {
+    const w = 'g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj'
+    const h = foldHolders([
+      { from: '', to: w, value: '14546361441218' },
+      { from: '', to: w, value: '14157249682408' },
+      { from: w, to: '', value: '7078625000000' },
+    ], 1_000_000_000_000_000n)
+    expect(h).toEqual([{ address: w, balance: '21624986123626', pctBps: 216 }])
+  })
+  it('transfers between wallets move balances; top N by balance; zero balances dropped', () => {
+    const h = foldHolders([
+      { from: '', to: 'a', value: '600' }, { from: '', to: 'b', value: '300' }, { from: 'a', to: 'c', value: '100' },
+      { from: 'b', to: 'd', value: '300' }, { from: '', to: 'e', value: 'x' },
+    ], 1_000n, 2)
+    expect(h.map((x) => [x.address, x.balance, x.pctBps])).toEqual([['a', '500', 5000], ['d', '300', 3000]])
+  })
+  it('trades carry the buyer/seller and the tx hash', () => {
+    const m = foldEvents([
+      { type: 'Buy', pkg: 'r/v3', height: 5, hash: 'abc', attrs: { symbol: 'P', buyer: 'g1b', gross: '10', tokens: '7' } },
+      { type: 'Sell', pkg: 'r/v3', height: 6, attrs: { symbol: 'P', seller: 'g1s', gross: '3', tokens: '2' } },
+    ], new Map(), NOW)
+    expect(m.get('r/v3.P')!.tradesList.map((t) => [t.side, t.who, t.hash])).toEqual([['buy', 'g1b', 'abc'], ['sell', 'g1s', undefined]])
   })
 })

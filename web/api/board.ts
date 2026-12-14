@@ -7,7 +7,7 @@
 // time-based tabs are hidden on the page.
 // Cached at the edge for 45 s (stale-while-revalidate 5 min); 10 s when partial or stale.
 
-import { foldEvents, toRow, type BoardData, type RawEvent, type Stats, type TokenDetail } from '../src/lib/board'
+import { foldEvents, foldHolders, toRow, type BoardData, type Holder, type RawEvent, type Stats, type TokenDetail, type TransferEv } from '../src/lib/board'
 import { waitUntil } from '@vercel/functions'
 import { parseGraduation, parseInfo, parseScore, parseSymbols, type Graduation } from '../src/lib/qeval'
 
@@ -130,9 +130,37 @@ async function gql<T>(d: Deadline, query: string, ms = INDEXER_TIMEOUT_MS): Prom
   return j.data
 }
 
-type TxRow = { block_height: number; response: { events: ({ type?: string; pkg_path?: string; attrs?: { key: string; value: string }[] } | null)[] | null } }
+type TxRow = { hash?: string; block_height: number; response: { events: ({ type?: string; pkg_path?: string; attrs?: { key: string; value: string }[] } | null)[] | null } }
 
 type IndexerData = { events: RawEvent[]; times: Map<number, number> }
+const GRC20 = 'gno.land/p/nt/grc20/v0'
+const b64hex = (s: string) => {
+  try {
+    return Array.from(atob(s), (c) => c.charCodeAt(0).toString(16).padStart(2, '0')).join('')
+  } catch {
+    return ''
+  }
+}
+
+/** Every grc20 Transfer of one token (by its exact grc20 key), including wallet-to-wallet ones. */
+async function tokenTransfers(d: Deadline, tokenKey: string): Promise<TransferEv[]> {
+  const q = `{ getTransactions(
+      where: { success: { eq: true }, block_height: { gt: ${FROM_HEIGHT} },
+               response: { events: { GnoEvent: { pkg_path: { eq: ${JSON.stringify(GRC20)} },
+                 attrs: { key: { eq: "token" }, value: { eq: ${JSON.stringify(tokenKey)} } } } } } },
+      order: { heightAndIndex: ASC }, limit: 10000
+    ) { response { events { ... on GnoEvent { type pkg_path attrs { key value } } } } } }`
+  const res = await gql<{ getTransactions: TxRow[] | null }>(d, q)
+  const out: TransferEv[] = []
+  for (const tx of res.getTransactions ?? []) {
+    for (const e of tx.response?.events ?? []) {
+      if (e?.type !== 'Transfer' || e.pkg_path !== GRC20) continue
+      const a = Object.fromEntries((e.attrs ?? []).map((x) => [x.key, x.value]))
+      if (a.token === tokenKey) out.push({ from: a.from ?? '', to: a.to ?? '', value: a.value ?? '0' })
+    }
+  }
+  return out
+}
 
 // Launch/Buy/Sell events of one realm (one smaller query per realm, run in parallel).
 async function realmEvents(d: Deadline, realm: string): Promise<{ rows: TxRow[]; realm: string }> {
@@ -140,7 +168,7 @@ async function realmEvents(d: Deadline, realm: string): Promise<{ rows: TxRow[];
       where: { success: { eq: true }, block_height: { gt: ${FROM_HEIGHT} },
                response: { events: { GnoEvent: { pkg_path: { eq: ${JSON.stringify(realm)} } } } } },
       order: { heightAndIndex: ASC }, limit: 10000
-    ) { block_height response { events { ... on GnoEvent { type pkg_path attrs { key value } } } } } }`
+    ) { hash block_height response { events { ... on GnoEvent { type pkg_path attrs { key value } } } } } }`
   const txs = await gql<{ getTransactions: TxRow[] | null }>(d, q, d.at - Date.now())
   return { rows: txs.getTransactions ?? [], realm }
 }
@@ -149,12 +177,20 @@ async function indexerData(d: Deadline, realms: string[]): Promise<IndexerData> 
   const parts = await Promise.all(realms.map((r) => realmEvents(d, r)))
   const set = new Set(realms)
   const events: RawEvent[] = []
-  for (const { rows } of parts) {
+  for (const { rows, realm } of parts) {
     for (const tx of rows) {
+      const hash = tx.hash ? b64hex(tx.hash) : undefined
       for (const e of tx.response?.events ?? []) {
-        if (!e?.type || !e.pkg_path || !set.has(e.pkg_path)) continue
+        if (!e?.type || !e.pkg_path) continue
+        const attrs = Object.fromEntries((e.attrs ?? []).map((a) => [a.key, a.value]))
+        // grc20 Transfer of one of this realm's tokens: tells us the token's grc20 key.
+        if (e.type === 'Transfer' && e.pkg_path === GRC20 && attrs.token?.startsWith(`${realm}.`)) {
+          events.push({ type: 'Transfer', pkg: realm, height: tx.block_height, attrs, hash })
+          continue
+        }
+        if (!set.has(e.pkg_path)) continue
         if (e.type !== 'Launch' && e.type !== 'Buy' && e.type !== 'Sell') continue
-        events.push({ type: e.type, pkg: e.pkg_path, height: tx.block_height, attrs: Object.fromEntries((e.attrs ?? []).map((a) => [a.key, a.value])) })
+        events.push({ type: e.type, pkg: e.pkg_path, height: tx.block_height, attrs, hash })
       }
     }
   }
@@ -276,7 +312,16 @@ export default async function handler(req: Request): Promise<Response> {
     const x = perRealm.flat().find((y) => y != null)
     if (!x || tokens.length === 0) return json({ error: errors.length ? 'chain unreachable' : 'token not found', errors }, errors.length ? 502 : 404, false)
     const st = stats?.get(`${x.realm}.${x.info.symbol}`)
-    const detail: TokenDetail = { updatedAt: now, indexer: stats != null, token: tokens[0], trades: stats ? (st?.tradesList ?? []) : null, graduation: x.grad }
+    // Top holders: find the token's grc20 key in its own trades, then read every Transfer of it.
+    let holders: Holder[] | null = null
+    const data = indexerCache.get(key)?.data
+    const keyEv = data?.events.find((e) => e.type === 'Transfer' && e.attrs.token?.startsWith(`${x.realm}.${x.info.symbol}.`))
+    if (keyEv && leftOf(dl) > 1_500) {
+      holders = await tokenTransfers({ at: Math.min(dl.at, Date.now() + 4_000) }, keyEv.attrs.token)
+        .then((tr) => foldHolders(tr, 1_000_000_000_000_000n))
+        .catch((e) => { errors.push(`holders: ${(e as Error).message}`); return null })
+    }
+    const detail: TokenDetail = { updatedAt: now, indexer: stats != null, token: tokens[0], trades: stats ? (st?.tradesList ?? []) : null, graduation: x.grad, holders }
     return json(detail, 200, true, 5) // token page: fresh after a buy/sell
   }
   const expected = lists.reduce((n, [, syms]) => n + syms.length, 0)

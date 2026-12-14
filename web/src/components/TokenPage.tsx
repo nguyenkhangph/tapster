@@ -1,37 +1,64 @@
 // #/token/<version>/<SYMBOL> — one token: curve progress, stats, trades, graduation (D27),
 // and a Buy/Sell box signed with Adena. Data: /api/board?token=…, live quotes from the chain.
+import { toast } from './Toast'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { type Lang } from '../i18n'
 import { GRADUATE_GAS, buyCalls, connectOnyx, gnokeyCommands, graduateCalls, sellCalls, signAndSend, walletError, withSlippage, type Call } from '../lib/adena'
 import { realmAddress } from '../lib/address'
 import { type TokenDetail } from '../lib/board'
-import { CURVES, fullFund } from '../lib/board'
+import { CURVES, fullFund, shownLabel } from '../lib/board'
 import { DEMO_V1, EST_GRADUATION_COST, feePotWhenFull, fmt, planGraduation, realReserve } from '../lib/curve'
 import { gnotBalance, gnowebLink, quoteBuy, quoteSell, tokenBalance } from '../lib/gno'
 import { isSafeImageUrl } from '../lib/image'
 import { RPC_TIMEOUT_MS, fetchWithTimeout, isTimeout } from '../lib/net'
-import { IS_MAINNET, NETWORK } from '../lib/network'
+import { IS_MAINNET, NETWORK, txLink } from '../lib/network'
+import { MATURITY_ON } from '../lib/maturity'
+import { Journey, SafetyCard } from './Newbie'
 import { parseGnotAmount } from '../lib/tokenmeta'
 import { TokenAvatar } from './create/parts'
 import { ScoreChip } from './Board'
 
 const GAS_RESERVE = 2_000_000n // keep 2 GNOT for gas
 
-function Chart({ points }: { points: number[] }) {
-  if (points.length < 2) return null
-  const W = 520
-  const H = 140
-  const min = Math.min(...points)
-  const max = Math.max(...points)
+/** Market cap (FDV, GNOT) after each trade, from /api/board's series: SVG, no chart library. */
+function CapChart({ series }: { series: number[] }) {
+  if (series.length <= 2) {
+    return (
+      <div className="tp-chart-empty">
+        <p><strong>No trades yet</strong> since the first buy.</p>
+        <p className="hint">The chart starts once people buy or sell on the curve.</p>
+      </div>
+    )
+  }
+  const W = 640
+  const H = 220
+  const PAD = { l: 56, r: 10, t: 12, b: 22 }
+  const min = Math.min(...series)
+  const max = Math.max(...series)
   const span = max - min || 1
-  const d = points.map((v, i) => `${i ? 'L' : 'M'}${(i / (points.length - 1)) * W} ${H - 6 - ((v - min) / span) * (H - 12)}`).join(' ')
+  const x = (i: number) => PAD.l + (i / (series.length - 1)) * (W - PAD.l - PAD.r)
+  const y = (v: number) => PAD.t + (1 - (v - min) / span) * (H - PAD.t - PAD.b)
+  const d = series.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ')
+  const up = series[series.length - 1] >= series[0]
+  const ticks = [max, (max + min) / 2, min]
   return (
-    <svg className="tp-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="price per trade">
-      <path d={`${d} L${W} ${H} L0 ${H} Z`} fill="var(--amber)" opacity="0.12" />
-      <path d={d} fill="none" stroke="var(--amber)" strokeWidth="2" />
+    <svg className={`tp-chart ${up ? 'up' : 'down'}`} viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Market cap from ${series[0].toFixed(2)} to ${series[series.length - 1].toFixed(2)} GNOT over ${series.length - 1} trades`}>
+      {ticks.map((t) => (
+        <g key={t}>
+          <line x1={PAD.l} x2={W - PAD.r} y1={y(t)} y2={y(t)} className="grid" />
+          <text x={PAD.l - 6} y={y(t) + 4} textAnchor="end" className="tick">{t.toFixed(t >= 100 ? 0 : 2)}</text>
+        </g>
+      ))}
+      <text x={PAD.l} y={H - 4} className="tick">launch</text>
+      <text x={W - PAD.r} y={H - 4} textAnchor="end" className="tick">latest trade</text>
+      <path d={`${d} L${x(series.length - 1)} ${H - PAD.b} L${PAD.l} ${H - PAD.b} Z`} className="fill" />
+      <path d={d} className="line" fill="none" />
+      {series.map((v, i) => <circle key={i} cx={x(i)} cy={y(v)} r="3" className="pt"><title>{`${v.toFixed(2)} GNOT`}</title></circle>)}
     </svg>
   )
 }
+
+const short = (a: string) => (a.length > 12 ? `${a.slice(0, 6)}…${a.slice(-4)}` : a)
 
 export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: string }) {
   const [ver, symbol] = (arg ?? '').split('/')
@@ -104,7 +131,6 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
   const pctText = (tk.progressBps / 100).toFixed(2)
   const fundText = fmt(full, 0)
   const g = (u: string | bigint, digits = 2) => `${fmt(BigInt(u), digits)} GNOT`
-  const prices = (d.trades ?? []).filter((x) => BigInt(x.tokens) > 0n).map((x) => Number((BigInt(x.gross) * 1_000_000n * 1_000_000n) / BigInt(x.tokens)) / 1e6)
   // D27 preview for a token still on the curve: pot projected as if the rest were bought at once.
   const R = realReserve(params, params.soldOnCurve)
   const potProjected = BigInt(tk.feePot) + (R - BigInt(tk.reserve)) / 99n
@@ -126,24 +152,38 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
     <section className="token-page" data-mode={pro ? 'pro' : 'newbie'} aria-labelledby="tp-h">
       <a href="#/board" className="back">← Board</a>
       <div className="tp-head">
-        {isSafeImageUrl(tk.imageURI) ? <img className="avatar" src={tk.imageURI} width={72} height={72} alt="" /> : <TokenAvatar symbol={tk.symbol} name={tk.name} size={72} />}
-        <div>
-          <h2 id="tp-h">{tk.name} <span className="br-sym">${tk.symbol} · {tk.version}</span></h2>
+        {isSafeImageUrl(tk.imageURI) ? <img className="avatar" src={tk.imageURI} width={64} height={64} alt="" /> : <TokenAvatar symbol={tk.symbol} name={tk.name} size={64} />}
+        <div className="tp-title">
+          <h2 id="tp-h">{tk.name} <span className="br-sym">${tk.symbol}</span></h2>
           <p className="tp-tags">
-            <ScoreChip tk={tk} lang={lang} />
-            <span className="tag-testnet">TESTNET</span>
+            <ScoreChip tk={tk} lang={lang} long />
+            {!IS_MAINNET && <span className="tag-testnet">TESTNET</span>}
+            <span className="tag-testnet">launchpad {tk.version}</span>
+            <span className="muted" title={tk.creator}>by {short(tk.creator)}</span>
             <a href={gnowebLink(tk.realm, `token/${tk.symbol}`)} target="_blank" rel="noreferrer">gnoweb</a>
             <a href={`#/scan/${tk.realm}.${tk.symbol}`}>{'See the score'}</a>
           </p>
         </div>
       </div>
 
-      {onCurve && (
-        <div className="tp-curve">
-          <div className="bar"><span style={{ width: `${Math.max(tk.progressBps / 100, tk.progressBps > 0 ? 1 : 0)}%` }} /></div>
-          <p>{`${pctText}% of ${fundText} GNOT`}{tk.curveVersion === 'demo-v1' && ' (demo, symbolic)'} · {'bonding fund'} {g(tk.reserve)}</p>
-        </div>
-      )}
+      {!pro && <SafetyCard shown={shownLabel(tk, MATURITY_ON)} detailsHref={`#/scan/${tk.realm}.${tk.symbol}`} />}
+      {!pro && <Journey status={tk.status} toGraduate={onCurve && BigInt(tk.reserve) < full ? fmt(full - BigInt(tk.reserve), 2) : null} />}
+
+      <div className="tp-curve">
+        {onCurve ? (
+          <>
+            <div className="bar tall" role="progressbar" aria-label="bonding fund" aria-valuemin={0} aria-valuemax={100} aria-valuenow={tk.progressBps / 100}>
+              <span style={{ width: tk.progressBps > 0 ? `max(4px, ${tk.progressBps / 100}%)` : 0 }} />
+            </div>
+            <p><strong>{`${pctText}%`}</strong>{` of the bonding fund (${fundText} GNOT`}{tk.curveVersion === 'demo-v1' && ', demo, symbolic'}{')'} · {g(tk.reserve)} raised</p>
+          </>
+        ) : (
+          <>
+            <div className="bar tall done"><span style={{ width: '100%' }} /></div>
+            <p><strong>Graduated · Live on GnoSwap</strong></p>
+          </>
+        )}
+      </div>
 
       <div className="tp-grid">
         <div className="tp-main">
@@ -161,24 +201,29 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
               ? <p className="note">{'The Onyx indexer is down: no trade history right now.'}</p>
               : (
                 <>
-                  <Chart points={prices} />
+                  <CapChart series={tk.spark ?? []} />
                   {d.trades.length === 0 ? <p className="note">{'No trades yet.'}</p> : (
-                    <table className="tp-trades">
-                      <thead><tr><th>{'Time'}</th><th>{'Side'}</th><th>GNOT</th><th>Token</th><th>{'Block'}</th></tr></thead>
-                      <tbody>
-                        {[...d.trades].reverse().slice(0, 50).map((x, i) => (
-                          <tr key={i}>
-                            <td>{x.t ? new Date(x.t).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' }) : '–'}</td>
-                            <td className={x.side}>{x.side === 'buy' ? 'Buy' : 'Sell'}</td>
-                            <td>{fmt(BigInt(x.gross), 2)}</td>
-                            <td>{fmt(BigInt(x.tokens), 0)}</td>
-                            <td>{x.height}</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                    <div className="table-scroll">
+                      <table className="tp-trades">
+                        <thead><tr><th>{'Time'}</th><th>{'Side'}</th><th>GNOT</th><th>Token</th>{pro && <th>{'Wallet'}</th>}<th>{'Block'}</th>{pro && <th>Tx</th>}</tr></thead>
+                        <tbody>
+                          {[...d.trades].reverse().slice(0, 50).map((x, i) => (
+                            <tr key={i}>
+                              <td>{x.t ? new Date(x.t).toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' }) : '–'}</td>
+                              <td className={x.side}>{x.side === 'buy' ? 'Buy' : 'Sell'}</td>
+                              <td>{fmt(BigInt(x.gross), 2)}</td>
+                              <td>{fmt(BigInt(x.tokens), 0)}</td>
+                              {pro && <td title={x.who}>{x.who ? short(x.who) : '–'}</td>}
+                              <td>{x.height}</td>
+                              {pro && <td>{x.hash ? <a href={txLink(x.hash)} target="_blank" rel="noreferrer">gnoscope</a> : '–'}</td>}
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
                   )}
-                  <p className="fine">{'Line = average price per trade (GNOT per token), not candles. Holders are shown as a count only.'}</p>
+                  <p className="fine">{'Chart: market cap (FDV in GNOT) after each trade, from the curve. Symbolic testnet numbers.'}</p>
+                  {pro && <Holders holders={d.holders} />}
                 </>
               )
           )}
@@ -282,6 +327,7 @@ function TradeBox({ lang, tk, onDone, pro = false }: { lang: Lang; tk: TokenDeta
         : sellCalls(tk.realm, tk.symbol, units, withSlippage(quote.out))
       const hash = await signAndSend(addr, calls)
       setMsg({ ok: true, text: `${'Transaction sent'}: ${hash}` })
+      toast('Transaction sent')
       setAmount('')
       setQuote(null)
       // The tx is in the mempool when Adena answers: read balances and trades again once
@@ -366,6 +412,7 @@ function GraduateBox({ lang, tk, onDone, pro = false }: { lang: Lang; tk: TokenD
       const a = (await connectOnyx()).address
       const hash = await signAndSend(a, graduateCalls(tk.realm, tk.symbol), GRADUATE_GAS)
       setMsg({ ok: true, text: `${'Graduation sent'}: ${hash}` })
+      toast('Graduation sent')
       setTimeout(onDone, 8000)
     } catch (e) {
       setMsg({ ok: false, text: walletError(e, lang) })
@@ -392,10 +439,37 @@ function GnokeyCopy({ calls, gasWanted, disabled = false }: { calls: () => Promi
       try {
         await navigator.clipboard.writeText(gnokeyCommands(await calls(), 'mykey', NETWORK.chainId, NETWORK.gnokeyRemote, gasWanted))
         setState('copied')
+        toast('gnokey command copied')
       } catch {
         setState('error')
       }
       setTimeout(() => setState('idle'), 1800)
     }}>{state === 'copied' ? 'Copied' : state === 'error' ? 'Copy failed' : 'Copy gnokey command'}</button>
+  )
+}
+
+/** Pro: top 10 holders from grc20 Transfer events (hidden when the indexer could not answer). */
+function Holders({ holders }: { holders: TokenDetail['holders'] }) {
+  if (!holders) return null
+  return (
+    <div className="tp-holders">
+      <h3>Top holders</h3>
+      {holders.length === 0 ? <p className="note">No holders yet.</p> : (
+        <table className="tp-trades">
+          <thead><tr><th>#</th><th>Wallet</th><th>Tokens</th><th>% of supply</th></tr></thead>
+          <tbody>
+            {holders.map((h, i) => (
+              <tr key={h.address}>
+                <td>{i + 1}</td>
+                <td title={h.address}><a href={gnowebLink(`gno.land/u/${h.address}`)} target="_blank" rel="noreferrer">{short(h.address)}</a></td>
+                <td>{fmt(BigInt(h.balance), 0)}</td>
+                <td>{(h.pctBps / 100).toFixed(2)}%</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <p className="fine">From grc20 Transfer events on the indexer, wallet-to-wallet transfers included.</p>
+    </div>
   )
 }

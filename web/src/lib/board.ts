@@ -19,7 +19,9 @@ export function fundProgressBps(reserve: bigint, curveVersion: string, status: s
   return Math.max(0, Math.min(10_000, bps))
 }
 
-export type Trade = { t: number; side: 'buy' | 'sell'; gross: string; tokens: string; height: number }
+export type Trade = { t: number; side: 'buy' | 'sell'; gross: string; tokens: string; height: number; who?: string; hash?: string }
+/** One holder of a token, from the indexer's grc20 Transfer events (P1-12). */
+export type Holder = { address: string; balance: string; pctBps: number }
 
 /** One row of the board, as /api/board returns it (bigints as decimal strings). */
 export type BoardToken = {
@@ -61,6 +63,8 @@ export type TokenDetail = {
   token: BoardToken
   trades: Trade[] | null // oldest → newest
   graduation: import('./qeval').Graduation | null
+  /** Top 10 holders from grc20 Transfer events; null when the indexer could not answer. */
+  holders?: Holder[] | null
 }
 
 export type BoardData = {
@@ -83,7 +87,18 @@ const big = (s: string | null | undefined) => BigInt(s || '0')
 const cmpBig = (a: bigint, b: bigint) => (a > b ? -1 : a < b ? 1 : 0)
 export const onCurve = (t: BoardToken) => t.status !== 'graduated'
 
-export type View = { tab: TabId; window24h: boolean; verifiedOnly: boolean; query: string; now: number; maturity?: boolean }
+/** Pro filters (P1-13): all optional, applied on top of the tab and "Verified only". */
+export type Filters = { minProgressBps?: number; minHolders?: number; minVolume24h?: bigint }
+export type View = { tab: TabId; window24h: boolean; verifiedOnly: boolean; query: string; now: number; maturity?: boolean; filters?: Filters }
+
+/** True when a token passes the Pro filters (progress on the bonding fund, holders, 24h volume). */
+export function passesFilters(t: Pick<BoardToken, 'progressBps' | 'holders' | 'volume24h'>, f?: Filters): boolean {
+  if (!f) return true
+  if (f.minProgressBps != null && t.progressBps < f.minProgressBps) return false
+  if (f.minHolders != null && t.holders < f.minHolders) return false
+  if (f.minVolume24h != null && f.minVolume24h > 0n && (t.volume24h == null || BigInt(t.volume24h) < f.minVolume24h)) return false
+  return true
+}
 
 /** Label shown on the board. With the B03 maturity layer on, a VERIFIED token without
  * market evidence (fund ≥ 10%, ≥ 5 holders, ≥ 10 trades, or graduated) shows BASIC_NEW.
@@ -98,7 +113,8 @@ export function shownLabel(t: Pick<BoardToken, 'label' | 'progressBps' | 'holder
 export function tabRows(tokens: BoardToken[], v: View): BoardToken[] {
   const q = v.query.trim().toLowerCase()
   let rows = tokens.filter((t) => (!v.verifiedOnly || shownLabel(t, v.maturity) === 'VERIFIED')
-    && (!q || t.symbol.toLowerCase().includes(q) || t.name.toLowerCase().includes(q)))
+    && (!q || t.symbol.toLowerCase().includes(q) || t.name.toLowerCase().includes(q))
+    && passesFilters(t, v.filters))
   switch (v.tab) {
     case 'mcap':
       return rows.sort((a, b) => cmpBig(big(a.fdv), big(b.fdv)))
@@ -134,7 +150,7 @@ export function duplicateSymbols(tokens: BoardToken[]): Set<string> {
 
 // ---- indexer events → per-token stats -------------------------------------------
 
-export type RawEvent = { type: string; pkg: string; attrs: Record<string, string>; height: number }
+export type RawEvent = { type: string; pkg: string; attrs: Record<string, string>; height: number; hash?: string }
 
 export type Stats = Pick<BoardToken, 'createdAt' | 'lastTradeAt' | 'volume24h' | 'volumeAll' | 'trades24h'> & { tradesList: Trade[] }
 
@@ -172,7 +188,8 @@ export function foldEvents(events: RawEvent[], heightTime: Map<number, number>, 
         s.trades24h = (s.trades24h ?? 0) + 1
       }
     }
-    s.tradesList.push({ t: t ?? 0, side: e.type === 'Buy' ? 'buy' : 'sell', gross: gross.toString(), tokens: tokens.toString(), height: e.height })
+    const who = e.type === 'Buy' ? e.attrs.buyer : e.attrs.seller
+    s.tradesList.push({ t: t ?? 0, side: e.type === 'Buy' ? 'buy' : 'sell', gross: gross.toString(), tokens: tokens.toString(), height: e.height, ...(who ? { who } : {}), ...(e.hash ? { hash: e.hash } : {}) })
   }
   return out
 }
@@ -233,4 +250,30 @@ export function toRow(realm: string, info: TokenInfo, extra: {
     spark: series ? series.slice(-40).map((p) => p.cap) : null,
     change24h: series && extra.now != null ? change24h(series, extra.now) : null,
   }
+}
+
+// ---- holders from grc20 Transfer events (P1-12) -----------------------------------
+
+export type TransferEv = { from: string; to: string; value: string }
+
+/** Balances from Transfer events (mint: from = "", burn: to = ""), top `max` by balance,
+ *  with each holder's share of `supply` in basis points. Zero balances are dropped. */
+export function foldHolders(transfers: TransferEv[], supply: bigint, max = 10): Holder[] {
+  const bal = new Map<string, bigint>()
+  for (const t of transfers) {
+    let v: bigint
+    try {
+      v = BigInt(t.value)
+    } catch {
+      continue
+    }
+    if (v <= 0n) continue
+    if (t.from) bal.set(t.from, (bal.get(t.from) ?? 0n) - v)
+    if (t.to) bal.set(t.to, (bal.get(t.to) ?? 0n) + v)
+  }
+  return [...bal]
+    .filter(([, b]) => b > 0n)
+    .sort((a, b) => (a[1] === b[1] ? a[0].localeCompare(b[0]) : a[1] > b[1] ? -1 : 1))
+    .slice(0, max)
+    .map(([address, b]) => ({ address, balance: b.toString(), pctBps: supply > 0n ? Number((b * 10_000n) / supply) : 0 }))
 }

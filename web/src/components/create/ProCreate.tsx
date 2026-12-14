@@ -1,7 +1,7 @@
 // Pro: Pons-style single page (Identity + Economics), dark theme, live "On the board" card.
 import type { Lang } from '../../i18n'
 import { t } from '../../i18n'
-import { DEMO_V1, fmt, realReserve } from '../../lib/curve'
+import { DEMO_V1, fdv, fmt, realReserve } from '../../lib/curve'
 import { DESC_MAX_CP, UI_NAME_MAX, byteLen, cpLen } from '../../lib/tokenmeta'
 import type { CreateForm } from '../../lib/useCreateForm'
 import { AiFillBar, FirstBuyField, ImagePicker, LaunchBlock, SafetyBox, TaxField, TextField, TokenImage, TxReview } from './parts'
@@ -28,6 +28,12 @@ export function TokenPreviewCard({ f }: { f: CreateForm; lang: Lang }) {
         </div>
       </div>
       <p className="bc-desc">{v.description || <span className="muted">{'No description yet.'}</span>}</p>
+      <div className="bc-market">
+        <span className="muted">Market cap at launch</span>
+        <strong>{fmt(fdv(DEMO_V1, 0n), 2)} GNOT</strong>
+        <span className="mini-bar"><span style={{ width: 0 }} /></span>
+        <span className="muted">0% bonding fund · score after launch</span>
+      </div>
       <dl className="bc-stats">
         {rows.map(([k, val]) => (
           <div key={k}><dt>{k}</dt><dd>{val}</dd></div>

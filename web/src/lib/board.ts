@@ -69,6 +69,8 @@ export type BoardData = {
   rpc: string
   tokens: BoardToken[]
   errors: string[]
+  /** true when the API served its last good board because the chain was too slow */
+  stale?: boolean
 }
 
 export type TabId = 'mcap' | 'volume' | 'new' | 'active' | 'near' | 'live'

@@ -5,7 +5,7 @@
 // Indexer (GraphQL): Launch/Buy/Sell events → creation time, 24h volume, last trade,
 // sparkline. If the indexer fails, the board still answers with indexer:false and the
 // time-based tabs are hidden on the page.
-// Cached at the edge for 45 s (stale-while-revalidate 5 min).
+// Cached at the edge for 45 s (stale-while-revalidate 5 min); 10 s when partial or stale.
 
 import { foldEvents, toRow, type BoardData, type RawEvent, type Stats, type TokenDetail } from '../src/lib/board'
 import { parseGraduation, parseInfo, parseScore, parseSymbols, type Graduation } from '../src/lib/qeval'
@@ -15,8 +15,13 @@ const RPCS = [
   process.env.ONYX_RPC_FALLBACK || 'https://gno-onyx-rpc.bonynode.online',
 ]
 const INDEXER = process.env.ONYX_INDEXER || 'https://indexer.onyx.testnets.gno.land/graphql/query'
-const RPC_TIMEOUT_MS = 12_000
-const INDEXER_TIMEOUT_MS = 12_000
+// Vercel stops a function that has not answered within 25 s (504). Every network call
+// below shares one 10 s deadline, inside that and inside the page's own 12 s wait, so the board always answers: with partial
+// data, or with the last good board this instance served.
+const BUDGET_MS = Number(process.env.BOARD_BUDGET_MS) || 10_000 // the page gives up after 12 s (RPC_TIMEOUT_MS in src/lib/net.ts)
+const RPC_TIMEOUT_MS = 7_000
+const INDEXER_TIMEOUT_MS = 8_000
+const HEDGE_MS = 1_200 // ask the second RPC if the first has not answered by then
 const FROM_HEIGHT = Number(process.env.BOARD_FROM_HEIGHT) || 1_739_000 // first Tapster package on Onyx
 
 function json(obj: unknown, status = 200, cache = true, sMaxAge = 45): Response {
@@ -30,49 +35,92 @@ function json(obj: unknown, status = 200, cache = true, sMaxAge = 45): Response 
   })
 }
 
-async function withTimeout(url: string, init: RequestInit, ms: number): Promise<Response> {
+/** Each request carries its own deadline (several requests can share one instance). */
+type Deadline = { at: number }
+const leftOf = (d: Deadline) => d.at - Date.now()
+
+async function withTimeout(url: string, init: RequestInit, ms: number, d: Deadline, outer?: AbortSignal): Promise<Response> {
+  const budget = Math.min(ms, leftOf(d))
+  if (budget <= 50) throw new Error('time budget spent')
   const ac = new AbortController()
-  const timer = setTimeout(() => ac.abort(), ms)
+  const timer = setTimeout(() => ac.abort(), budget)
+  const onOuter = () => ac.abort()
+  outer?.addEventListener('abort', onOuter)
   try {
     return await fetch(url, { ...init, signal: ac.signal })
+  } catch (e) {
+    if (ac.signal.aborted) throw new Error(`timeout after ${budget} ms`)
+    throw e
   } finally {
     clearTimeout(timer)
+    outer?.removeEventListener('abort', onOuter)
   }
 }
 
 const hex = (s: string) => Array.from(new TextEncoder().encode(s), (b) => b.toString(16).padStart(2, '0')).join('')
 const b64 = (s: string) => new TextDecoder().decode(Uint8Array.from(atob(s), (c) => c.charCodeAt(0)))
 
-// The RPC that answered last is tried first; each try gets half of the 12 s budget.
-let rpcIdx = 0
-async function qeval(realm: string, expr: string): Promise<string> {
-  const data = `${realm}.${expr}`
-  let lastErr: unknown
-  for (let n = 0; n < RPCS.length; n++) {
-    const rpc = RPCS[(rpcIdx + n) % RPCS.length]
-    try {
-      const res = await withTimeout(`${rpc}/abci_query?path=${encodeURIComponent('"vm/qeval"')}&data=0x${hex(data)}`, {}, RPC_TIMEOUT_MS / RPCS.length)
-      if (res.status >= 500) throw new Error(`RPC HTTP ${res.status}`)
-      const j = await res.json() as { result?: { response?: { ResponseBase?: { Error?: unknown; Log?: string; Data?: string } } } }
-      const r = j?.result?.response?.ResponseBase
-      if (r?.Error) throw Object.assign(new Error(r.Log || 'query error'), { query: true })
-      if (r?.Data == null) throw new Error('empty response')
-      rpcIdx = (rpcIdx + n) % RPCS.length
-      return b64(r.Data)
-    } catch (e) {
-      lastErr = e
-      if ((e as { query?: boolean }).query) throw e // the realm answered; another RPC won't change it
-    }
-  }
-  throw lastErr
+// One query to one RPC. A query error means the realm answered: no other RPC will change it.
+async function qevalOn(rpc: string, data: string, d: Deadline, signal: AbortSignal): Promise<string> {
+  const res = await withTimeout(`${rpc}/abci_query?path=${encodeURIComponent('"vm/qeval"')}&data=0x${hex(data)}`, {}, RPC_TIMEOUT_MS, d, signal)
+  if (res.status >= 500) throw new Error(`RPC HTTP ${res.status}`)
+  const j = await res.json() as { result?: { response?: { ResponseBase?: { Error?: unknown; Log?: string; Data?: string } } } }
+  const r = j?.result?.response?.ResponseBase
+  if (r?.Error) throw Object.assign(new Error(r.Log || 'query error'), { query: true })
+  if (r?.Data == null) throw new Error('empty response')
+  return b64(r.Data)
 }
 
-async function gql<T>(query: string): Promise<T> {
+// Hedged read: the RPC that answered last goes first; if it has not answered within
+// HEDGE_MS (or fails), the other one is asked too, and the first good answer wins.
+let rpcIdx = 0
+function qeval(d: Deadline, realm: string, expr: string): Promise<string> {
+  const data = `${realm}.${expr}`
+  const order = RPCS.map((_, n) => (rpcIdx + n) % RPCS.length)
+  const ac = new AbortController()
+  return new Promise<string>((resolve, reject) => {
+    let pending = 0
+    let started = 0
+    let settled = false
+    let lastErr: unknown = new Error('no RPC')
+    let hedge: ReturnType<typeof setTimeout> | undefined
+    const start = () => {
+      if (settled || started >= order.length) return
+      const i = order[started++]
+      pending++
+      qevalOn(RPCS[i], data, d, ac.signal).then((v) => {
+        if (settled) return
+        settled = true
+        rpcIdx = i
+        clearTimeout(hedge)
+        ac.abort()
+        resolve(v)
+      }, (e) => {
+        pending--
+        if (settled) return
+        lastErr = e
+        if ((e as { query?: boolean }).query) {
+          settled = true
+          clearTimeout(hedge)
+          ac.abort()
+          reject(e)
+          return
+        }
+        if (started < order.length) start()
+        else if (pending === 0) { settled = true; clearTimeout(hedge); reject(lastErr) }
+      })
+    }
+    start()
+    hedge = setTimeout(start, HEDGE_MS)
+  })
+}
+
+async function gql<T>(d: Deadline, query: string): Promise<T> {
   const res = await withTimeout(INDEXER, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ query }),
-  }, INDEXER_TIMEOUT_MS)
+  }, INDEXER_TIMEOUT_MS, d)
   if (!res.ok) throw new Error(`indexer HTTP ${res.status}`)
   const j = await res.json() as { data?: T; errors?: { message: string }[] }
   if (!j.data) throw new Error(j.errors?.[0]?.message || 'indexer: no data')
@@ -81,17 +129,17 @@ async function gql<T>(query: string): Promise<T> {
 
 type TxRow = { block_height: number; response: { events: ({ type?: string; pkg_path?: string; attrs?: { key: string; value: string }[] } | null)[] | null } }
 
-async function indexerStats(realms: string[], now: number): Promise<Map<string, Stats>> {
+async function indexerStats(d: Deadline, realms: string[], now: number): Promise<Map<string, Stats>> {
   const or = realms.map((r) => `{ pkg_path: { eq: ${JSON.stringify(r)} } }`).join(', ')
   const q = `{ getTransactions(
       where: { success: { eq: true }, block_height: { gt: ${FROM_HEIGHT} },
                response: { events: { GnoEvent: { _or: [ ${or} ] } } } },
       order: { heightAndIndex: ASC }, limit: 10000
     ) { block_height response { events { ... on GnoEvent { type pkg_path attrs { key value } } } } } }`
-  const d = await gql<{ getTransactions: TxRow[] | null }>(q)
+  const txs = await gql<{ getTransactions: TxRow[] | null }>(d, q)
   const set = new Set(realms)
   const events: RawEvent[] = []
-  for (const tx of d.getTransactions ?? []) {
+  for (const tx of txs.getTransactions ?? []) {
     for (const e of tx.response?.events ?? []) {
       if (!e?.type || !e.pkg_path || !set.has(e.pkg_path)) continue
       if (e.type !== 'Launch' && e.type !== 'Buy' && e.type !== 'Sell') continue
@@ -103,11 +151,15 @@ async function indexerStats(realms: string[], now: number): Promise<Map<string, 
   const times = new Map<number, number>()
   for (let i = 0; i < heights.length; i += 200) {
     const part = heights.slice(i, i + 200).map((h) => `{ height: { eq: ${h} } }`).join(', ')
-    const b = await gql<{ getBlocks: { height: number; time: string }[] | null }>(`{ getBlocks(where: { _or: [ ${part} ] }) { height time } }`)
+    const b = await gql<{ getBlocks: { height: number; time: string }[] | null }>(d, `{ getBlocks(where: { _or: [ ${part} ] }) { height time } }`)
     for (const x of b.getBlocks ?? []) times.set(x.height, Date.parse(x.time))
   }
   return foldEvents(events, times, now)
 }
+
+// The last good full board this instance served, returned when the chain is too slow.
+let lastGood: { at: number; body: BoardData } | null = null
+const LAST_GOOD_MAX_AGE_MS = 30 * 60_000
 
 const EMPTY: Stats = { createdAt: null, lastTradeAt: null, volume24h: '0', volumeAll: '0', trades24h: 0, tradesList: [] }
 
@@ -122,29 +174,29 @@ export default async function handler(req: Request): Promise<Response> {
   if (one && !m) return json({ error: 'token must look like v3.MCAT' }, 400, false)
   const realms = m ? [`${base}/${m[1]}`] : ['v1', 'v2', 'v3'].map((v) => `${base}/${v}`)
   const now = Date.now()
+  const dl: Deadline = { at: now + BUDGET_MS }
   const errors: string[] = []
 
-  const statsP = indexerStats(realms, now).catch((e) => {
+  const statsP = indexerStats(dl, realms, now).catch((e) => {
     errors.push(`indexer: ${(e as Error).message}`)
     return null
   })
 
-  // Symbols first, one realm after another: the first call finds a working RPC,
-  // so the fan-out below doesn't wait on a hung one for every token.
-  const lists: [string, string[]][] = []
-  for (const realm of realms) {
+  // Symbols for every realm at once; each read is hedged across both RPCs.
+  const lists: [string, string[]][] = (await Promise.all(realms.map(async (realm): Promise<[string, string[]] | null> => {
     try {
-      lists.push([realm, m ? [m[2]] : parseSymbols(await qeval(realm, 'Symbols()'))])
+      return [realm, m ? [m[2]] : parseSymbols(await qeval(dl, realm, 'Symbols()'))]
     } catch (e) {
       errors.push(`${realm}: ${(e as Error).message}`)
+      return null
     }
-  }
+  }))).filter((x): x is [string, string[]] => x != null)
   const perRealm = await Promise.all(lists.map(async ([realm, symbols]) => {
     return Promise.all(symbols.map(async (sym) => {
       try {
         const [infoRaw, scoreRaw] = await Promise.all([
-          qeval(realm, `GetInfo("${sym}")`),
-          qeval(realm, `Score("${sym}")`).catch(() => ''),
+          qeval(dl, realm, `GetInfo("${sym}")`),
+          qeval(dl, realm, `Score("${sym}")`).catch(() => ''),
         ])
         const info = parseInfo(infoRaw)
         if (!info) return null
@@ -152,7 +204,7 @@ export default async function handler(req: Request): Promise<Response> {
         let graduatedHeight = 0
         let grad: Graduation | null = null
         if (info.status === 'graduated' && !realm.endsWith('/v1')) {
-          grad = parseGraduation(await qeval(realm, `GetGraduation("${sym}")`).catch(() => ''))
+          grad = parseGraduation(await qeval(dl, realm, `GetGraduation("${sym}")`).catch(() => ''))
           if (grad?.done) {
             poolPath = grad.poolPath
             graduatedHeight = grad.height
@@ -166,7 +218,11 @@ export default async function handler(req: Request): Promise<Response> {
     }))
   }))
 
-  const stats = await statsP
+  // The board is useful without the indexer: give it what is left of the budget, no more.
+  const stats = await Promise.race([
+    statsP,
+    new Promise<null>((r) => setTimeout(() => { errors.push('indexer: too slow, skipped'); r(null) }, Math.max(0, leftOf(dl) - 300))),
+  ])
   const tokens = perRealm.flat().filter((x) => x != null).map((x) => toRow(x.realm, x.info, {
     score: x.score, poolPath: x.poolPath, graduatedHeight: x.graduatedHeight,
     stats: stats ? (stats.get(`${x.realm}.${x.info.symbol}`) ?? EMPTY) : null,
@@ -180,9 +236,17 @@ export default async function handler(req: Request): Promise<Response> {
     const detail: TokenDetail = { updatedAt: now, indexer: stats != null, token: tokens[0], trades: stats ? (st?.tradesList ?? []) : null, graduation: x.grad }
     return json(detail, 200, true, 5) // token page: fresh after a buy/sell
   }
+  const expected = lists.reduce((n, [, syms]) => n + syms.length, 0)
+  const complete = lists.length === realms.length && tokens.length === expected
+  if (!complete && lastGood && now - lastGood.at < LAST_GOOD_MAX_AGE_MS && lastGood.body.tokens.length > tokens.length) {
+    // Serve the last good board rather than a gap; short cache so it heals quickly.
+    return json({ ...lastGood.body, stale: true, errors: [...errors, 'served the last good board'] }, 200, true, 10)
+  }
   if (tokens.length === 0 && errors.length > 0) return json({ error: 'chain unreachable', errors }, 502, false)
   const body: BoardData = { updatedAt: now, indexer: stats != null, rpc: RPCS[rpcIdx], tokens, errors }
-  return json(body)
+  if (complete) lastGood = { at: now, body }
+  console.log(`board: ${tokens.length}/${expected} tokens, indexer=${stats != null}, ${Date.now() - now} ms, rpc=${RPCS[rpcIdx]}${errors.length ? `, errors=${errors.slice(0, 3).join(' | ')}` : ''}`)
+  return json(body, 200, true, complete ? 45 : 10)
 }
 
 export const config = { runtime: 'edge' }

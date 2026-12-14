@@ -37,3 +37,25 @@ describe('B04: RPC fallback', () => {
     expect(shouldFailover(new Error('query error'))).toBe(false)
   })
 })
+
+import { gnokeyCommands as gk, graduateCalls as gradCalls } from './adena'
+import { NETWORK as NET, b64ToHex, txLink } from './network'
+describe('P0-14: gnokey commands follow the network config', () => {
+  it('graduate uses 400M gas, an 8 GNOT fee, and the configured chain/remote', () => {
+    const cmd = gk(gradCalls('gno.land/r/x/tapster/launchpad/v3', 'PINT'), 'mykey', NET.chainId, NET.gnokeyRemote, 400_000_000)
+    expect(cmd).toContain('-func "Graduate"')
+    expect(cmd).toContain('-gas-wanted 400000000')
+    expect(cmd).toContain('-gas-fee 8000000ugnot')
+    expect(cmd).toContain(`-chainid ${NET.chainId} -remote ${NET.gnokeyRemote}`)
+  })
+  it('defaults stay on Onyx', () => {
+    expect(NET.chainId).toBe('onyx-1')
+    expect(gk([{ pkg: 'gno.land/r/x', func: 'F', args: [] }])).toContain('-gas-fee 1000000ugnot -gas-wanted 50000000 -broadcast -chainid onyx-1')
+  })
+  it('tx links: base64 hash from the indexer → hex gnoscope link', () => {
+    const hex = '8b1f1db2f4d328d2ffd4eb8bbcebfd1f75a83e6d3c432003700602075a45001b'
+    const b64 = btoa(String.fromCharCode(...hex.match(/../g)!.map((h) => parseInt(h, 16))))
+    expect(b64ToHex(b64)).toBe(hex)
+    expect(txLink(hex)).toBe(`https://gnoscope.com/tx/${hex}?network=onyx`)
+  })
+})

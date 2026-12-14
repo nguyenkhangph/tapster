@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   DEMO_V1, GNOT, MAINNET_V1, MEASURED_GNS_COST, buyQuote, fdv, feePotWhenFull, feeSplit,
-  lpAllocation, planGraduation, realReserve, sellQuote,
+  lpAllocation, planGraduation, realReserve, sellQuote, simulateBuy, simulateSell, grossForNet, grossToFill, SAMPLE_15USD, exact,
 } from './curve'
 import { evaluate, labelFor } from './score'
 import { analyze } from './analyzer'
@@ -42,13 +42,15 @@ describe('curve (matches scripts/curve.py and curve.gno)', () => {
     expect(f.lpWugnot).toBe(R)
     expect(f.lpTokensBurned).toBe(0n)
   })
-  it('D27 demo: pot ≈2.02, fund pays ≈22.64, LP ≈177.36, option (a) burn', () => {
+  it('D27 demo with the cost $TAPX paid: pot 2.020202, fund pays 23.016903, LP 176.983097', () => {
     const R = realReserve(DEMO_V1, DEMO_V1.soldOnCurve)
     const f = planGraduation(DEMO_V1, R, feePotWhenFull(DEMO_V1), MEASURED_GNS_COST)
+    expect(f.costTotal).toBe(25_037_105n)
     expect(f.fromFeePot).toBe(2_020_202n)
-    expect(f.fromBondingFund).toBe(22_638_615n)
-    expect(f.lpWugnot).toBe(177_361_385n)
-    expect(f.lpTokensPaired / GNOT).toBe(183_475_326n)
+    expect(f.fromBondingFund).toBe(23_016_903n)
+    expect(f.lpWugnot).toBe(176_983_097n)
+    expect(f.lpTokensPaired / GNOT).toBe(183_083_998n)
+    expect(f.lpTokensBurned / GNOT).toBe(23_785_887n)
     expect(f.lpTokensPaired + f.lpTokensBurned).toBe(lpAllocation(DEMO_V1))
   })
   it('fees: 1% + creator, snipe 99% never to creator', () => {
@@ -201,5 +203,53 @@ describe('pro fix hints', () => {
     for (const c of ['TAX_GE_50', 'UNBOUNDED_TAX', 'CANNOT_SELL', 'BLACKLIST', 'EDIT_BALANCES', 'UNLIMITED_MINT', 'LP_WITHDRAW']) {
       expect(_FIXES[c]?.en).toBeTruthy()
     }
+  })
+})
+
+describe('Curve page simulators (P0-5, P0-11, P1-4)', () => {
+  it('a 10 GNOT buy at 2% tax: fees split exactly and tokens match buyQuote', () => {
+    const s = simulateBuy(DEMO_V1, 0n, 10n * GNOT, 200n)!
+    expect([s.split.platform, s.split.creator, s.split.net]).toEqual([100_000n, 200_000n, 9_700_000n])
+    expect(s.tokensOut).toBe(buyQuote(DEMO_V1, 0n, 9_700_000n).tokensOut)
+    expect(s.fills).toBe(false)
+    expect(s.charged).toBe(10n * GNOT)
+    expect(s.fdvAfter > s.fdvBefore).toBe(true)
+  })
+  it('a buy that fills the curve is charged only what it needs', () => {
+    const s = simulateBuy(DEMO_V1, 0n, 1_000n * GNOT, 0n)!
+    expect(s.fills).toBe(true)
+    expect(s.tokensOut).toBe(DEMO_V1.soldOnCurve)
+    expect(s.charged).toBe(grossToFill(DEMO_V1, 0n))
+    expect(s.split.net >= realReserve(DEMO_V1, DEMO_V1.soldOnCurve)).toBe(true)
+  })
+  it('inside the anti-snipe window 99% is taken and the creator gets nothing', () => {
+    const s = simulateBuy(DEMO_V1, 0n, 10n * GNOT, 500n, true)!
+    expect(s.split.creator).toBe(0n)
+    expect(s.split.platform + s.split.snipe).toBe(9_900_000n)
+    expect(s.split.net).toBe(100_000n)
+  })
+  it('grossForNet nets enough, as fees.GrossForNet does in the realm', () => {
+    for (const bps of [0n, 200n, 500n]) {
+      const g = grossForNet(1_234_567n, bps)
+      const keep = 10_000n - 100n - bps
+      expect(feeSplit(g, bps).net >= 1_234_567n).toBe(true)
+      expect(g >= (1_234_567n * 10_000n + keep - 1n) / keep).toBe(true)
+      expect(g - (1_234_567n * 10_000n + keep - 1n) / keep <= 2n).toBe(true)
+    }
+  })
+  it('a sell pays the curve gross minus 1% and the creator tax', () => {
+    const sold = DEMO_V1.soldOnCurve / 2n
+    const s = simulateSell(DEMO_V1, sold, 1_000_000n * GNOT, 300n)!
+    expect(s.gross).toBe(sellQuote(DEMO_V1, sold, 1_000_000n * GNOT))
+    expect(s.split.net).toBe(s.gross - s.split.platform - s.split.creator)
+  })
+  it('the ≈15 USD sample fills at ≈400 GNOT', () => {
+    const full = realReserve(SAMPLE_15USD, SAMPLE_15USD.soldOnCurve)
+    expect(full > 399n * GNOT && full < 401n * GNOT).toBe(true)
+    expect(Math.round((Number(full) / 1e6) * 0.03776748 * 100) / 100).toBe(15.11)
+  })
+  it('exact units keep every digit', () => {
+    expect(exact(25_037_105n)).toBe('25.037105')
+    expect(exact(1_000_000n)).toBe('1.000000')
   })
 })

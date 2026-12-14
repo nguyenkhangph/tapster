@@ -1,5 +1,6 @@
 // Adena wallet (https://docs.adena.app). The user always signs; Tapster never
 // holds keys. Several MsgCalls are bundled in one DoContract signature.
+import { NETWORK } from './network'
 
 type AdenaResponse<T = unknown> = { status: string; type: string; message?: string; data?: T }
 
@@ -31,7 +32,7 @@ export async function connect(): Promise<{ address: string; chainId: string }> {
 }
 
 /** B09: Tapster only signs on Onyx. */
-export const EXPECTED_CHAIN = 'onyx-1'
+export const EXPECTED_CHAIN = NETWORK.chainId
 export async function connectOnyx(): Promise<{ address: string; chainId: string }> {
   const a = await connect()
   if (a.chainId !== EXPECTED_CHAIN) throw new Error(`WRONG_CHAIN:${a.chainId}`)
@@ -44,7 +45,7 @@ export function walletError(e: unknown, _lang: 'en' = 'en'): string {
   if (m === 'ADENA_MISSING') return 'Adena wallet not found. Install the Adena extension and reload.'
   if (m.startsWith('WRONG_CHAIN:')) {
     const c = m.slice(12) || '?'
-    return `Your wallet is on ${c}. Switch Adena to Onyx (${EXPECTED_CHAIN}), then press Retry.`
+    return `Your wallet is on ${c}. Switch Adena to ${NETWORK.name} (${EXPECTED_CHAIN}), then press Retry.`
   }
   return m
 }
@@ -89,14 +90,14 @@ export function launchCalls(launchpad: string, launchpadAddr: string, o: {
 }
 
 /** The same bundle as a gnokey command list for Pro users. */
-export function gnokeyCommands(calls: Call[], key = 'mykey', chainId = 'onyx-1', remote = 'https://gno-onyx-rpc.bonynode.online' /* main Onyx RPC hangs on queries since 11/12 */) {
+export function gnokeyCommands(calls: Call[], key = 'mykey', chainId = NETWORK.chainId, remote = NETWORK.gnokeyRemote, gasWanted = 50_000_000) {
   return calls
     .map((c) =>
       [
         `gnokey maketx call -pkgpath "${c.pkg}" -func "${c.func}"`,
         ...c.args.map((a) => `-args "${a.replace(/"/g, '\\"')}"`),
         c.send ? `-send "${c.send}"` : '',
-        `-gas-fee 1000000ugnot -gas-wanted 50000000 -broadcast -chainid ${chainId} -remote ${remote} ${key}`,
+        `-gas-fee ${Math.max(1_000_000, Math.ceil(gasWanted / 50))}ugnot -gas-wanted ${gasWanted} -broadcast -chainid ${chainId} -remote ${remote} ${key}`,
       ]
         .filter(Boolean)
         .join(' \\\n  '),

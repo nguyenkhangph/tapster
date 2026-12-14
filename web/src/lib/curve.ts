@@ -28,7 +28,8 @@ export const DEMO_V1: CurveParams = {
 
 export const GNOT = 1_000_000n
 export const EST_GRADUATION_COST = 25_891_758n // 100 GNS + 5% buffer, measured 2026-12-09
-export const MEASURED_GNS_COST = 24_658_817n
+/** What 100 GNS actually cost the $TAPX graduation on Onyx (block 1,747,176): 25.037105 WUGNOT. */
+export const MEASURED_GNS_COST = 25_037_105n
 
 const ceilDiv = (a: bigint, b: bigint) => (a + b - 1n) / b
 const k = (p: CurveParams) => p.virtualToken0 * p.virtualWugnot0
@@ -139,4 +140,69 @@ export function firstBuyPct(p: CurveParams, gross: bigint, taxBps: number): numb
   } catch {
     return null
   }
+}
+
+/** Symbolic sample (P1-4): demo-v1 with twice the virtual WUGNOT, so a full curve holds
+ *  ≈ 400 GNOT (≈ 15 USD). Simulation only: no realm accepts it, mainnet uses mainnet-v1. */
+export const SAMPLE_15USD: CurveParams = {
+  ...DEMO_V1,
+  version: 'demo-v1',
+  virtualWugnot0: 141_168_000n,
+}
+
+/** Smallest gross whose net (after fees) reaches `net`: fees.GrossForNet / grossFor in the realm. */
+export function grossForNet(net: bigint, creatorBps: bigint, snipe = false): bigint {
+  const keep = snipe ? 10_000n - 9_900n : 10_000n - PLATFORM_BPS - creatorBps
+  let g = (net * 10_000n + keep - 1n) / keep
+  while (feeSplit(g, creatorBps, snipe).net < net) g++
+  return g
+}
+
+export type BuySim = {
+  split: ReturnType<typeof feeSplit>
+  tokensOut: bigint
+  /** gross actually charged: less than asked when the buy fills the curve */
+  charged: bigint
+  fills: boolean
+  fdvBefore: bigint
+  fdvAfter: bigint
+  /** price change in basis points (FDV moves with the price) */
+  changeBps: bigint
+}
+
+/** One buy on the curve, the way QuoteBuy computes it (BigInt, no float). Null if nothing is left. */
+export function simulateBuy(p: CurveParams, sold: bigint, gross: bigint, creatorBps: bigint, snipe = false): BuySim | null {
+  if (gross <= 0n || sold >= p.soldOnCurve) return null
+  const asked = feeSplit(gross, creatorBps, snipe)
+  if (asked.net <= 0n) return null
+  let q: { tokensOut: bigint; used: bigint }
+  try {
+    q = buyQuote(p, sold, asked.net)
+  } catch {
+    return null
+  }
+  const fills = sold + q.tokensOut >= p.soldOnCurve && q.used < asked.net
+  let charged = gross
+  if (fills) {
+    const g = grossForNet(q.used, creatorBps, snipe)
+    if (g < gross) charged = g
+  }
+  const split = charged === gross ? asked : feeSplit(charged, creatorBps, snipe)
+  const fdvBefore = fdv(p, sold)
+  const fdvAfter = fdv(p, sold + q.tokensOut)
+  return { split, tokensOut: q.tokensOut, charged, fills, fdvBefore, fdvAfter, changeBps: ((fdvAfter - fdvBefore) * 10_000n) / fdvBefore }
+}
+
+/** One sell: the curve pays `gross`, then the 1% platform fee and the creator tax come off. */
+export function simulateSell(p: CurveParams, sold: bigint, tokens: bigint, creatorBps: bigint) {
+  if (tokens <= 0n || tokens > sold) return null
+  const gross = sellQuote(p, sold, tokens)
+  return { gross, split: feeSplit(gross, creatorBps, false), fdvAfter: fdv(p, sold - tokens) }
+}
+
+/** Exact units: 1234567 ugnot → "1.234567". */
+export function exact(units: bigint): string {
+  const neg = units < 0n
+  const v = neg ? -units : units
+  return `${neg ? '-' : ''}${(v / 1_000_000n).toLocaleString('en-US')}.${(v % 1_000_000n).toString().padStart(6, '0')}`
 }

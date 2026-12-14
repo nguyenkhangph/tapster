@@ -90,7 +90,7 @@ export function Deploy(_props: { lang: Lang }) {
         <p>
           <code>{addr}</code> · {chain}
           {chain && chain !== ONYX.chainId && (
-            <strong className="status error"> {' Switch Adena to onyx-1.'}</strong>
+            <strong className="status error"> {` Switch Adena to ${ONYX.chainId}.`}</strong>
           )}
         </p>
       )}

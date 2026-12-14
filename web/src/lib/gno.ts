@@ -2,15 +2,10 @@
 // Used from the browser; nothing here signs or sends transactions.
 // Every request has a timeout (B04): see lib/net.ts.
 import { RPC_TIMEOUT_MS, fetchWithTimeout, isTimeout } from './net'
+import { NETWORK } from './network'
 
-export const ONYX = {
-  chainId: 'onyx-1',
-  rpc: 'https://rpc.onyx.testnets.gno.land:443',
-  /** Used when the main RPC answers 5xx or cannot be reached (it returned 502 on 11/12). */
-  rpcFallback: (import.meta.env?.VITE_RPC_FALLBACK as string | undefined) || 'https://gno-onyx-rpc.bonynode.online',
-  gnoweb: 'https://onyx.testnets.gno.land',
-  faucet: 'https://faucet.gno.land',
-}
+/** The network this build talks to (Onyx by default; see lib/network.ts). */
+export const ONYX = NETWORK
 
 /** Realm paths after deployment (set at build time; empty until deployed). */
 export const TAPSTER = {

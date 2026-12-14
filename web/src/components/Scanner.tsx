@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useRef, useState } from 'react'
+import { IS_MAINNET, NETWORK } from '../lib/network'
 import { t, type Lang } from '../i18n'
 import { analyze, uncheckedPoints, withMarket, type Analysis } from '../lib/analyzer'
 import { SAMPLES } from '../lib/fixtures'
@@ -156,7 +157,7 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
   return (
     <section className="scanner" aria-labelledby="scan-h">
       <div className="scan-main">
-        <p className="badge-demo" role="note">{'TESTNET DEMO – runs on Onyx (onyx-1), not mainnet'}</p>
+        {!IS_MAINNET && <p className="badge-demo" role="note">{`TESTNET DEMO – runs on ${NETWORK.name} (${NETWORK.chainId}), not mainnet`}</p>}
         <h1 id="scan-h" className="display">{t(lang, 'tagline')}</h1>
         <form
           className="scan-form"

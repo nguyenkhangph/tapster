@@ -1,4 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
+import { IS_MAINNET, NETWORK } from './lib/network'
 import { About } from './components/About'
 import { Board } from './components/Board'
 import { TokenPage } from './components/TokenPage'
@@ -111,7 +112,7 @@ export default function App() {
         {route.page === 'deploy' && <Deploy lang={lang} />}
       </main>
       <footer>
-        <span>Tapster · Gnome Tavern hackathon · Onyx testnet (onyx-1)</span>
+        <span>Tapster · Gnome Tavern hackathon · {IS_MAINNET ? `Gno.land mainnet (${NETWORK.chainId})` : `${NETWORK.name} testnet (${NETWORK.chainId})`}</span>
         <a href="https://github.com/nguyenkhangph/tapster" target="_blank" rel="noreferrer">GitHub</a>
       </footer>
     </div>

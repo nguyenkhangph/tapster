@@ -2,7 +2,7 @@
 // and a Buy/Sell box signed with Adena. Data: /api/board?token=…, live quotes from the chain.
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { type Lang } from '../i18n'
-import { GRADUATE_GAS, buyCalls, connectOnyx, graduateCalls, sellCalls, signAndSend, walletError, withSlippage } from '../lib/adena'
+import { GRADUATE_GAS, buyCalls, connectOnyx, gnokeyCommands, graduateCalls, sellCalls, signAndSend, walletError, withSlippage, type Call } from '../lib/adena'
 import { realmAddress } from '../lib/address'
 import { type TokenDetail } from '../lib/board'
 import { CURVES, fullFund } from '../lib/board'
@@ -10,6 +10,7 @@ import { DEMO_V1, EST_GRADUATION_COST, feePotWhenFull, fmt, planGraduation, real
 import { gnotBalance, gnowebLink, quoteBuy, quoteSell, tokenBalance } from '../lib/gno'
 import { isSafeImageUrl } from '../lib/image'
 import { RPC_TIMEOUT_MS, fetchWithTimeout, isTimeout } from '../lib/net'
+import { IS_MAINNET, NETWORK } from '../lib/network'
 import { parseGnotAmount } from '../lib/tokenmeta'
 import { TokenAvatar } from './create/parts'
 import { ScoreChip } from './Board'
@@ -164,7 +165,7 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
               {gr?.done ? (
                 <>
                   <p><strong>{'Graduated to GnoSwap'}</strong> · {'block'} {gr.height} · position #{gr.positionId}</p>
-                  <p className="kv-line">Pool: <code>{gr.poolPath}</code> · <a href="https://onyx.testnets.gno.land/r/gnoswap/pool" target="_blank" rel="noreferrer">GnoSwap pool realm</a></p>
+                  <p className="kv-line">Pool: <code>{gr.poolPath}</code> · <a href={gnowebLink('gno.land/r/gnoswap/pool')} target="_blank" rel="noreferrer">GnoSwap pool realm</a></p>
                   <table className="funding"><tbody>
                     <tr><td>{'100 GNS cost'}</td><td>{g(gr.costTotal)}</td></tr>
                     <tr><td>{'Paid from fee pot'}</td><td>{g(gr.fromFeePot)}</td></tr>
@@ -189,13 +190,13 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
           )}
         </div>
 
-        <TradeBox lang={lang} tk={tk} onDone={load} />
+        <TradeBox lang={lang} tk={tk} onDone={load} pro={pro} />
       </div>
     </section>
   )
 }
 
-function TradeBox({ lang, tk, onDone }: { lang: Lang; tk: TokenDetail['token']; onDone: () => void }) {
+function TradeBox({ lang, tk, onDone, pro = false }: { lang: Lang; tk: TokenDetail['token']; onDone: () => void; pro?: boolean }) {
   const [side, setSide] = useState<'buy' | 'sell'>('buy')
   const [amount, setAmount] = useState('')
   const [addr, setAddr] = useState('')
@@ -284,7 +285,7 @@ function TradeBox({ lang, tk, onDone }: { lang: Lang; tk: TokenDetail['token']; 
       </aside>
     )
   }
-  if (tk.status === 'full') return <GraduateBox lang={lang} tk={tk} onDone={onDone} />
+  if (tk.status === 'full') return <GraduateBox lang={lang} tk={tk} onDone={onDone} pro={pro} />
 
   const overBal = bal && units > 0n && (side === 'buy' ? units > bal.gnot : units > bal.tok)
   return (
@@ -318,13 +319,18 @@ function TradeBox({ lang, tk, onDone }: { lang: Lang; tk: TokenDetail['token']; 
             {busy ? '…' : side === 'buy' ? 'Buy' : 'Sell'}
           </button>}
       {msg && <p className={msg.ok ? 'status' : 'status error'} role="status">{msg.text}</p>}
-      <p className="fine">{'Onyx testnet. One Adena signature.'}</p>
+      {pro && (
+        <GnokeyCopy disabled={units <= 0n || !quote || quote.out <= 0n} calls={async () => side === 'buy'
+          ? buyCalls(tk.realm, await realmAddress(tk.realm), tk.symbol, quote?.charged ?? units, withSlippage(quote?.out ?? 0n))
+          : sellCalls(tk.realm, tk.symbol, units, withSlippage(quote?.out ?? 0n))} />
+      )}
+      <p className="fine">{`${NETWORK.name} ${IS_MAINNET ? 'mainnet' : 'testnet'}. One Adena signature.`}</p>
     </aside>
   )
 }
 
 /** Curve full: anyone can move it to GnoSwap with one signature (D27 pays the 100 GNS pool fee). */
-function GraduateBox({ lang, tk, onDone }: { lang: Lang; tk: TokenDetail['token']; onDone: () => void }) {
+function GraduateBox({ lang, tk, onDone, pro = false }: { lang: Lang; tk: TokenDetail['token']; onDone: () => void; pro?: boolean }) {
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
   const [busy, setBusy] = useState(false)
   if (tk.version === 'v1') {
@@ -350,6 +356,23 @@ function GraduateBox({ lang, tk, onDone }: { lang: Lang; tk: TokenDetail['token'
       <button className="btn primary" disabled={busy} onClick={graduate}>{busy ? '…' : 'Graduate to GnoSwap'}</button>
       <p className="hint">{'One Adena signature, up to 400 M gas (about 8 GNOT fee). $TAPX used 293 M gas.'}</p>
       {msg && <p className={msg.ok ? 'status' : 'status error'} role="status">{msg.text}</p>}
+      {pro && <GnokeyCopy calls={async () => graduateCalls(tk.realm, tk.symbol)} gasWanted={GRADUATE_GAS} />}
     </aside>
+  )
+}
+
+/** Pro: the same transaction as gnokey commands, for the network this build targets. */
+function GnokeyCopy({ calls, gasWanted, disabled = false }: { calls: () => Promise<Call[]>; gasWanted?: number; disabled?: boolean }) {
+  const [state, setState] = useState<'idle' | 'copied' | 'error'>('idle')
+  return (
+    <button type="button" className="btn small copy" disabled={disabled} onClick={async () => {
+      try {
+        await navigator.clipboard.writeText(gnokeyCommands(await calls(), 'mykey', NETWORK.chainId, NETWORK.gnokeyRemote, gasWanted))
+        setState('copied')
+      } catch {
+        setState('error')
+      }
+      setTimeout(() => setState('idle'), 1800)
+    }}>{state === 'copied' ? 'Copied' : state === 'error' ? 'Copy failed' : 'Copy gnokey command'}</button>
   )
 }

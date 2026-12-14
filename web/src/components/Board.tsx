@@ -7,6 +7,7 @@ import { isSafeImageUrl } from '../lib/image'
 import { RPC_TIMEOUT_MS, fetchWithTimeout, isTimeout } from '../lib/net'
 import { MATURITY_ON } from '../lib/maturity'
 import { TokenAvatar } from './create/parts'
+import { gnowebLink } from '../lib/gno'
 
 const TAB_LABEL: Record<TabId, { en: string }> = {
   mcap: { en: 'Market cap' },
@@ -317,7 +318,7 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
               </button>
               {tk.status === 'graduated' && tk.poolPath && (
                 <span className="br-pool">
-                  <a href={`https://onyx.testnets.gno.land/r/gnoswap/pool`} target="_blank" rel="noreferrer" title={tk.poolPath}>{'GnoSwap pool'}</a>
+                  <a href={gnowebLink('gno.land/r/gnoswap/pool')} target="_blank" rel="noreferrer" title={tk.poolPath}>{'GnoSwap pool'}</a>
                 </span>
               )}
             </li>

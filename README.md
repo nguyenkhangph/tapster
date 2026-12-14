@@ -23,7 +23,7 @@ Built for the Gnome Tavern hackathon (Gno.land, DoraHacks).
 |---|---|---|
 | ![mooncat scanned as HONEYPOT](docs/img/scan-honeypot.jpg) | ![$TAPX scanned as Tapster Verified 85/100](docs/img/scan-verified.jpg) | ![The agent fills the launch form](docs/img/create-agent.jpg) |
 
-**Status (2026-12-13):** 12 packages and realms live on Onyx (a 13th, `tokenmeta/v1`, is submitted and waiting for Onyx to enable it); `gno test` in CI passes for 12/12 packages (55 tests including 4 filetests) against `gnolang/gno` and GnoSwap `chain/mainnet`, plus 123 web tests. $TAPX **graduated to GnoSwap** on Onyx; $TAPX2, $MCAT and $PINT were **launched from the web UI** with one Adena signature each, $PINT with an uploaded picture, then bought and sold from its token page. A Pons-style **board** lists every Tapster token on Onyx. Evidence with transaction hashes: [docs/verification-log.md](docs/verification-log.md). Submission drafts: [docs/submission.md](docs/submission.md).
+**Status (2026-12-13):** 13 packages and realms live on Onyx (`tokenmeta/v1`, the 13th, enabled by Onyx GPAS on 2026-12-14); `gno test` in CI passes for 12/12 packages (55 tests including 4 filetests) against `gnolang/gno` and GnoSwap `chain/mainnet`, plus 123 web tests. $TAPX **graduated to GnoSwap** on Onyx; $TAPX2, $MCAT and $PINT were **launched from the web UI** with one Adena signature each, $PINT with an uploaded picture, then bought and sold from its token page. A Pons-style **board** lists every Tapster token on Onyx. Evidence with transaction hashes: [docs/verification-log.md](docs/verification-log.md). Submission drafts: [docs/submission.md](docs/submission.md).
 
 ---
 

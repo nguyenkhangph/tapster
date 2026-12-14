@@ -94,3 +94,8 @@ Wallet `g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj`, Adena on `onyx-1`, preview `t
 - **Buy from the token page.** Quote for 1 GNOT: ≈ 14,157,249 PINT. One signature (Deposit → Approve → `Buy("PINT", 1000000, min)` with a 1% floor), tx `b384643395ae108e8dd34e841efb2342fc004ccaf1a44b8f8133b1f77ff0884c`. Balance went from 14,546,361.441218 to 28,703,611.123626 PINT (+14,157,249.68); fund 1.94 GNOT, 2 trades.
 - **Sell from the token page.** 7,078,625 PINT, quote ≈ 0.4736 WUGNOT. One signature (`Sell("PINT", 7078625000000, min)` → `wugnot.Withdraw(min)`), tx `c6ee524774188c03b29bec2cb33e27a1528083824576121e80136834bd075cac`. Balance 21,624,986.123626 PINT (−7,078,625 exactly), fund 1.451735 GNOT, fee pot 0.024882 GNOT, 3 trades; the wallet's GNOT went back up by the unwrapped amount less gas.
 - Found while testing and fixed in the same session: balances on the token page were read again before the transaction was in a block, and `/api/board?token=` kept trades for 45 s; it now re-reads after the next blocks and caches the token page for 5 s.
+
+## tokenmeta/v1 enabled (14/12/2026)
+
+- Onyx GPAS resumed reviews on Monday 14/12 (announced by the Gnome Tavern team). By 23:13 UTC+7 `https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/tokenmeta/v1` renders "Tapster token profiles"; the package from tx `e7f53f01…` (block 1,815,468) is live, no redeploy was needed.
+- `VITE_TAPSTER_TOKENMETA` set for the d28 preview only; launches there now end with `tokenmeta.SetMeta(symbol, description, imageSHA256)` in the same signature. Production waits for one signed test launch.

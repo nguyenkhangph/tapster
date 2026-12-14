@@ -116,12 +116,12 @@ function qeval(d: Deadline, realm: string, expr: string): Promise<string> {
   })
 }
 
-async function gql<T>(d: Deadline, query: string): Promise<T> {
+async function gql<T>(d: Deadline, query: string, ms = INDEXER_TIMEOUT_MS): Promise<T> {
   const res = await withTimeout(INDEXER, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ query }),
-  }, INDEXER_TIMEOUT_MS, d)
+  }, ms, d)
   if (!res.ok) throw new Error(`indexer HTTP ${res.status}`)
   const j = await res.json() as { data?: T; errors?: { message: string }[] }
   if (!j.data) throw new Error(j.errors?.[0]?.message || 'indexer: no data')
@@ -139,7 +139,7 @@ async function realmEvents(d: Deadline, realm: string): Promise<{ rows: TxRow[];
                response: { events: { GnoEvent: { pkg_path: { eq: ${JSON.stringify(realm)} } } } } },
       order: { heightAndIndex: ASC }, limit: 10000
     ) { block_height response { events { ... on GnoEvent { type pkg_path attrs { key value } } } } } }`
-  const txs = await gql<{ getTransactions: TxRow[] | null }>(d, q)
+  const txs = await gql<{ getTransactions: TxRow[] | null }>(d, q, d.at - Date.now())
   return { rows: txs.getTransactions ?? [], realm }
 }
 
@@ -164,7 +164,7 @@ async function indexerData(d: Deadline, realms: string[]): Promise<IndexerData> 
   for (let i = 0; i < heights.length; i += 200) chunks.push(heights.slice(i, i + 200))
   await Promise.all(chunks.map(async (chunk) => {
     const part = chunk.map((h) => `{ height: { eq: ${h} } }`).join(', ')
-    const b = await gql<{ getBlocks: { height: number; time: string }[] | null }>(d, `{ getBlocks(where: { _or: [ ${part} ] }) { height time } }`)
+    const b = await gql<{ getBlocks: { height: number; time: string }[] | null }>(d, `{ getBlocks(where: { _or: [ ${part} ] }) { height time } }`, d.at - Date.now())
     for (const x of b.getBlocks ?? []) times.set(x.height, Date.parse(x.time))
   }))
   return { events, times }
@@ -174,7 +174,7 @@ async function indexerData(d: Deadline, realms: string[]): Promise<IndexerData> 
 // the indexer is slower than the request budget (it is from Vercel's hkg1 region).
 const indexerCache = new Map<string, { at: number; data: IndexerData }>()
 const INDEXER_CACHE_MAX_AGE_MS = 15 * 60_000
-const INDEXER_BACKGROUND_MS = 20_000 // a slow indexer answer still lands in the cache
+const INDEXER_BACKGROUND_MS = 22_000 // a slow indexer answer still lands in the cache
 
 // The last good full board this instance served, returned when the chain is too slow.
 let lastGood: { at: number; body: BoardData } | null = null

@@ -50,6 +50,22 @@ describe('GET /api/board under a slow chain', () => {
     expect(body.indexer).toBe(false)
   })
 
+  it('always tries both public RPCs, even when ONYX_RPC is set to one of them', async () => {
+    process.env.ONYX_RPC = 'https://gno-onyx-rpc.bonynode.online'
+    delete process.env.ONYX_RPC_FALLBACK
+    const seen = new Set<string>()
+    vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
+      if (url.includes('graphql')) return hang(init)
+      seen.add(new URL(url).host)
+      if (url.startsWith('https://gno-onyx-rpc.bonynode.online')) return hang(init)
+      return Promise.resolve(answer(url))
+    }))
+    const { default: handler } = await import('./board')
+    const res = await handler(new Request('https://x/api/board'))
+    expect(res.status).toBe(200)
+    expect([...seen].sort()).toEqual(['gno-onyx-rpc.bonynode.online', 'rpc.onyx.testnets.gno.land'])
+  })
+
   it('answers before the budget runs out when every RPC hangs', async () => {
     vi.stubGlobal('fetch', vi.fn((_url: string, init?: RequestInit) => hang(init)))
     const { default: handler } = await import('./board')

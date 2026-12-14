@@ -11,10 +11,12 @@ import { foldEvents, toRow, type BoardData, type RawEvent, type Stats, type Toke
 import { waitUntil } from '@vercel/functions'
 import { parseGraduation, parseInfo, parseScore, parseSymbols, type Graduation } from '../src/lib/qeval'
 
-const RPCS = [
-  process.env.ONYX_RPC || 'https://rpc.onyx.testnets.gno.land:443',
-  process.env.ONYX_RPC_FALLBACK || 'https://gno-onyx-rpc.bonynode.online',
-]
+// Env RPCs first, then both public Onyx RPCs, without duplicates: production had ONYX_RPC set to
+// the bonynode RPC, so the old "env or default" pair was bonynode twice (502 on 15/12).
+const RPCS = [...new Set([
+  process.env.ONYX_RPC, process.env.ONYX_RPC_FALLBACK,
+  'https://rpc.onyx.testnets.gno.land:443', 'https://gno-onyx-rpc.bonynode.online',
+].filter((x): x is string => !!x && x.startsWith('https://')))]
 const INDEXER = process.env.ONYX_INDEXER || 'https://indexer.onyx.testnets.gno.land/graphql/query'
 // Vercel stops a function that has not answered within 25 s (504). Every network call
 // below shares one 10 s deadline, inside that and inside the page's own 12 s wait, so the board always answers: with partial
@@ -283,7 +285,10 @@ export default async function handler(req: Request): Promise<Response> {
     // Serve the last good board rather than a gap; short cache so it heals quickly.
     return json({ ...lastGood.body, stale: true, errors: [...errors, 'served the last good board'] }, 200, true, 10)
   }
-  if (tokens.length === 0 && errors.length > 0) return json({ error: 'chain unreachable', errors }, 502, false)
+  if (tokens.length === 0 && errors.length > 0) {
+    console.log(`board: chain unreachable after ${Date.now() - now} ms via ${RPCS.join(' , ')}: ${errors.slice(0, 3).join(' | ')}`)
+    return json({ error: 'chain unreachable', errors }, 502, false)
+  }
   const body: BoardData = { updatedAt: now, indexer: stats != null, rpc: RPCS[rpcIdx], tokens, errors }
   if (complete) lastGood = { at: now, body }
   console.log(`board: ${tokens.length}/${expected} tokens, indexer=${stats != null}, ${Date.now() - now} ms, rpc=${RPCS[rpcIdx]}${errors.length ? `, errors=${errors.slice(0, 3).join(' | ')}` : ''}`)

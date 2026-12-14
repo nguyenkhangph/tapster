@@ -199,7 +199,11 @@ export default async function handler(req: Request): Promise<Response> {
   const key = realms.join(',')
   const freshP = indexerData({ at: now + INDEXER_BACKGROUND_MS }, realms).then((data) => {
     indexerCache.set(key, { at: Date.now(), data })
+    console.log(`indexer: ${data.events.length} events in ${Date.now() - now} ms (${realms.length} realms)`)
     return data
+  }, (e) => {
+    console.log(`indexer failed after ${Date.now() - now} ms: ${(e as Error).message}`)
+    throw e
   })
   waitUntil(freshP.catch(() => undefined)) // let it finish after the response, for the next one
   const statsP: Promise<Map<string, Stats> | null> = freshP.then((data) => foldEvents(data.events, data.times, now), (e) => {

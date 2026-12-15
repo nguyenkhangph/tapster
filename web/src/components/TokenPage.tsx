@@ -198,7 +198,7 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
 
           {tab === 'trades' && (
             d.trades == null
-              ? <p className="note">{'The Onyx indexer is down: no trade history right now.'}</p>
+              ? <p className="note">{'The Onyx indexer is slow: trade history will show on the next refresh.'}</p>
               : (
                 <>
                   <CapChart series={tk.spark ?? []} />

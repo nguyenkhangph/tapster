@@ -63,7 +63,9 @@ function Sparkline({ data }: { data: number[] | null }) {
 }
 
 /** Pons-style market cap chart: area under the line, green when up over 24 h, orange when down. */
-function CapChart({ data, up }: { data: number[] | null; up: boolean }) {
+function CapChart({ data, up, known = true }: { data: number[] | null; up: boolean; known?: boolean }) {
+  // Without the indexer we do not know the trades: an empty box, not 'No trades yet'.
+  if (!known) return <div className="cap-chart empty" aria-hidden="true" />
   const W = 220
   const H = 64
   // ≤ 2 points means launch + first buy only: a faint baseline beats a flat line that fills the card.
@@ -333,7 +335,7 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
                     </span>
                   </div>
                   <a href={tokenLink(tk)} className="card-chart" tabIndex={-1} aria-hidden="true">
-                    <CapChart data={tk.spark} up={(tk.change24h ?? 0) >= 0} />
+                    <CapChart data={tk.spark} up={(tk.change24h ?? 0) >= 0} known={indexerUp} />
                   </a>
                   <div className="card-cap">
                     <span className="muted">Market cap</span> <Change v={tk.change24h} />

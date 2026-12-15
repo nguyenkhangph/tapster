@@ -705,7 +705,7 @@ main { animation: page-in 120ms ease-out; }
 .scanner .safe-card { margin-top: 1.4rem; max-width: 64ch; }
 .verdict { border-radius: var(--r-lg); box-shadow: var(--shadow-1); }
 .verdict-line strong { font-size: clamp(1.7rem, 3vw, 2.3rem); }
-.big-check { font: 800 2.4rem/1 var(--display); color: var(--accent); margin-right: -0.4rem; }
+.big-check { font: 800 1em/1 var(--display); color: var(--accent); margin-right: 0.3rem; }
 .verdict.v-VERIFIED { border-color: var(--accent); }
 .verdict.v-HONEYPOT { border-width: 2.5px; }
 @media (max-width: 760px) {

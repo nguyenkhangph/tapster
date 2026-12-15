@@ -228,8 +228,9 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
         {done && (
           <div id="verdict" className={`verdict v-${shownLabel === 'BASIC_NEW' ? 'BASIC' : done.a.result.label}`} role="status">
             <p className="verdict-line">
-              {shownLabel === 'VERIFIED' && <span className="big-check" aria-hidden="true">✓</span>}
-              <strong>{t(lang, `label${shownLabel}`)}</strong>
+              <strong>{shownLabel === 'VERIFIED'
+                ? <><span className="big-check" aria-hidden="true">✓</span>{t(lang, 'labelVERIFIED').replace(/^✓\s*/, '')}</>
+                : t(lang, `label${shownLabel}`)}</strong>
               <span className="score-num">{done.a.result.score}/100</span>
             </p>
             <p>{t(lang, `oneLine${shownLabel}`)}</p>

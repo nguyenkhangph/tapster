@@ -88,21 +88,21 @@ func (p *Policy) Request(newBps int, now int64) error {
 	if p.lastRequest != 0 && now-p.lastRequest < ChangeCooldown {
 		return ErrCooldown
 	}
-	cur := p.bps
-	if newBps == cur && p.pendingAt == 0 {
+	oldBps := p.bps
+	if newBps == oldBps && p.pendingAt == 0 {
 		return ErrSame
 	}
 	p.lastRequest = now
-	if newBps <= cur {
+	if newBps <= oldBps {
 		// A decrease (or cancelling a pending increase back to <= current).
 		p.pendingAt, p.pendingBps = 0, 0
 		p.bps = newBps
-		p.history = append(p.history, Change{At: now, Kind: "decrease", FromBps: cur, ToBps: newBps, Effective: now})
+		p.history = append(p.history, Change{At: now, Kind: "decrease", FromBps: oldBps, ToBps: newBps, Effective: now})
 		return nil
 	}
 	p.pendingBps = newBps
 	p.pendingAt = now + IncreaseDelay
-	p.history = append(p.history, Change{At: now, Kind: "request-increase", FromBps: cur, ToBps: newBps, Effective: p.pendingAt})
+	p.history = append(p.history, Change{At: now, Kind: "request-increase", FromBps: oldBps, ToBps: newBps, Effective: p.pendingAt})
 	return nil
 }
 

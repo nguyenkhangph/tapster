@@ -35,15 +35,23 @@ On new chains, buyers cannot tell a fair token from a trap. Code scanners exist 
 - $CAT 96/100 verified. `mooncat`, a deliberately dangerous sample, recorded as HONEYPOT with the exact lines.
 - $PINT launched from the Pro form with a picture uploaded from the computer (cropped to 512×512, its SHA-256 in the stored URL), 100/100; then bought with 1 GNOT and partly sold from its token page with live quotes, three Adena signatures in total.
 - The board lists every Tapster token across launchpad v1–v3 like Pons, with progress measured on the bonding fund (MCAT 0.48% of 200 GNOT, TAPX 100%).
-- CI runs `gno test` against `gnolang/gno` and `gnoswap` `chain/mainnet`, 12/12 packages, 55 tests, plus 123 web unit tests.
+- CI runs `gno test` against `gnolang/gno` and `gnoswap` `chain/mainnet`, 12/12 packages, 55 tests, plus 154 web unit tests and a mainnet dry run on a local `chain/mainnet` node.
+
+### Proof on Gno.land mainnet (`gnoland-1`)
+- 8 packages and realms live since 2026-12-17, enabled by mainnet GPAS: `p/…/tapster/{curve,fees,taxpolicy,antisnipe,score}` and `r/…/tapster/{registry/v1,launchpad/v3,tokenmeta/v1}` under `g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj`. Same logic as on Onyx; only the namespace and the gnoweb text (English only) differ.
+- Deployed from the app's Deploy page with Adena, one `addpkg` per package: 8 transactions, blocks 2,328,171–2,328,269, 0.13 GNOT gas. Storage deposit 15.05 GNOT (150,506 bytes), the same figure the CI dry run measured. Hashes in `docs/MAINNET.md`.
+- The web app at https://tapster-three.vercel.app now reads gnoland-1.
 
 ### Links
 - App: https://tapster-three.vercel.app (board: https://tapster-three.vercel.app/#/board)
 - Code: https://github.com/nguyenkhangph/tapster
-- $TAPX on gnoweb: https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2:token/TAPX
+- Mainnet launchpad: https://gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v3
+- Mainnet registry: https://gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/registry/v1
+- Mainnet demo video (93 s): https://youtu.be/5935tZS7piU · testnet demo (84 s): https://youtu.be/_F90fXc3lOw
+- $TAPX on gnoweb (Onyx): https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2:token/TAPX
 
 ### What's next
-Mainnet curve parameters are ready (`mainnet-v1`, full at ≈ $40,000 FDV). Open decisions: who receives LP trading fees after graduation, and what happens to any fee-pot remainder.
+Tapster is live on mainnet with the `demo-v1` curve (fills at 200 GNOT); the `mainnet-v1` parameters (full at ≈ $40,000 FDV) are ready for a later switch. Open decisions: who receives LP trading fees after graduation, and what happens to any fee-pot remainder.
 
 ---
 

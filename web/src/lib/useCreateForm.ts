@@ -160,8 +160,8 @@ export function useCreateForm(lang: Lang) {
     const r = await runAgent(asked, ml)
     if (stale()) return
     const via = r.source === 'llm'
-      ? ' (suggested by AI, checked by Tapster rules · Onyx testnet)'
-      : ' (fixed rules · Onyx testnet)'
+      ? ` (suggested by AI, checked by Tapster rules · ${NETWORK.name})`
+      : ` (fixed rules · ${NETWORK.name})`
     const supplyNote = /supply|billion/i.test(asked) ? ' ' + t(ml, 'supplyFixed') : ''
     if (!r.ok) {
       setThinking(false)

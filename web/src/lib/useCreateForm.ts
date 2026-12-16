@@ -8,7 +8,8 @@ import { t } from '../i18n'
 import { connectOnyx, launchCalls, signAndSend, walletError, type Call } from './adena'
 import { realmAddress } from './address'
 import { runAgent } from './agent'
-import { DEMO_V1, buyQuote, feeSplit, firstBuyPct, grossToFill } from './curve'
+import { buyQuote, feeSplit, firstBuyPct, grossToFill } from './curve'
+import { LAUNCH_CURVE } from './launchCurve'
 import { TAPSTER, freeSymbol, symbolTaken } from './gno'
 import { ImageError, processImage, uploadImage, type Fit, type Processed } from './image'
 import { FIELD_LABEL, FIELD_ORDER, parseCreateForm, type Field, type Msg } from './tokenmeta'
@@ -46,23 +47,23 @@ export function useCreateForm(lang: Lang) {
   }, [deployed])
 
   const taxBps = Number.isFinite(taxPct) ? Math.round(taxPct * 100) : 0
-  /** B05: one buy may not overfill the demo-v1 curve (≈ 202.02 GNOT at 0% tax, 212.77 at 5%). */
-  const maxFirstBuy = useMemo(() => grossToFill(DEMO_V1, BigInt(taxBps)), [taxBps])
+  /** B05: one buy may not overfill the launch curve (demo-v1: ≈ 202.02 GNOT at 0% tax, 212.77 at 5%). */
+  const maxFirstBuy = useMemo(() => grossToFill(LAUNCH_CURVE, BigInt(taxBps)), [taxBps])
 
   const parsed = useMemo(() => parseCreateForm(
     {
       name, symbol, description, x, telegram, website, taxPct, firstBuy,
       imageUrl: img.s === 'done' ? img.url : '', imageSha256: img.s === 'done' ? img.sha256 : '',
     },
-    { maxFirstBuyUgnot: maxFirstBuy, firstBuyPct: (g, bps) => firstBuyPct(DEMO_V1, g, bps) },
+    { maxFirstBuyUgnot: maxFirstBuy, firstBuyPct: (g, bps) => firstBuyPct(LAUNCH_CURVE, g, bps) },
   ), [name, symbol, description, x, telegram, website, taxPct, firstBuy, img, maxFirstBuy])
   const v = parsed.values
 
   const quote = useMemo(() => {
     if (parsed.errors.firstBuy || v.devBuyUgnot <= 0n) return null
     try {
-      const { tokensOut } = buyQuote(DEMO_V1, 0n, feeSplit(v.devBuyUgnot, BigInt(v.taxBps)).net)
-      return { tokens: tokensOut, pct: Number((tokensOut * 10_000n) / DEMO_V1.supply) / 100 }
+      const { tokensOut } = buyQuote(LAUNCH_CURVE, 0n, feeSplit(v.devBuyUgnot, BigInt(v.taxBps)).net)
+      return { tokens: tokensOut, pct: Number((tokensOut * 10_000n) / LAUNCH_CURVE.supply) / 100 }
     } catch {
       return null
     }
@@ -71,7 +72,7 @@ export function useCreateForm(lang: Lang) {
   const calls: Call[] = useMemo(() => {
     const c = launchCalls(launchpadPath, lpAddr || '<launchpad-realm-address>', {
       name: v.name, symbol: v.symbol, image: v.imageUrl, x: v.x, telegram: v.telegram, website: v.website,
-      taxBps: v.taxBps, devBuyUgnot: v.devBuyUgnot, demo: true,
+      taxBps: v.taxBps, devBuyUgnot: v.devBuyUgnot, demo: LAUNCH_CURVE.isDemo,
     })
     // tokenmeta/v1: description + image hash, last message of the same signature (creator only, once).
     if (TAPSTER.tokenmeta && (v.description || v.imageSha256)) {

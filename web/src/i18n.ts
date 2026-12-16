@@ -66,7 +66,7 @@ const dict = {
   describe: { en: 'Or describe it' },
   describePh: { en: 'e.g. a cat token called Cat Coin, symbol CAT, 2% tax' },
   fill: { en: 'Fill it in' },
-  demoBadge: { en: IS_MAINNET ? 'DEMO CURVE – the curve fills at 200 GNOT; symbolic numbers, not a real market cap' : 'TESTNET DEMO – symbolic numbers, not a real market cap' },
+  demoBadge: { en: IS_MAINNET ? 'MAINNET – real GNOT; the mainnet-v1 curve fills at ≈ 219,124 GNOT, then the token moves to GnoSwap' : 'TESTNET DEMO – symbolic numbers, not a real market cap' },
 }
 
 export type Key = keyof typeof dict

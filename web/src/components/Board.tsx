@@ -393,8 +393,8 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
 
       {data && (
         <p className="fine">
-          {`Updated at ${updated}. % is the bonding fund against the full fund (200 GNOT on demo-v1), not the share of tokens sold. Times come from the ${NETWORK.name} indexer.`}
-          {' '}{IS_MAINNET ? 'Demo curve: symbolic numbers.' : 'Symbolic testnet numbers.'}
+          {`Updated at ${updated}. % is the bonding fund against the full fund (200 GNOT on demo-v1, ≈ 219,124 GNOT on mainnet-v1), not the share of tokens sold. Times come from the ${NETWORK.name} indexer.`}
+          {' '}{IS_MAINNET ? 'Real GNOT on Gno.land mainnet.' : 'Symbolic testnet numbers.'}
         </p>
       )}
     </section>

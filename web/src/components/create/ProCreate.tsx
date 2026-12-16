@@ -2,7 +2,8 @@ import { IS_MAINNET } from '../../lib/network'
 // Pro: Pons-style single page (Identity + Economics), dark theme, live "On the board" card.
 import type { Lang } from '../../i18n'
 import { t } from '../../i18n'
-import { DEMO_V1, fdv, fmt, realReserve } from '../../lib/curve'
+import { fdv, fmt } from '../../lib/curve'
+import { LAUNCH_CURVE, LAUNCH_FULL_FUND } from '../../lib/launchCurve'
 import { DESC_MAX_CP, UI_NAME_MAX, byteLen, cpLen } from '../../lib/tokenmeta'
 import type { CreateForm } from '../../lib/useCreateForm'
 import { AiFillBar, FirstBuyField, ImagePicker, LaunchBlock, SafetyBox, TaxField, TextField, TokenImage, TxReview } from './parts'
@@ -12,14 +13,14 @@ export function TokenPreviewCard({ f }: { f: CreateForm; lang: Lang }) {
   const short = (a: string) => `${a.slice(0, 8)}…${a.slice(-4)}`
   const rows: [string, string][] = [
     ['Supply', '1,000,000,000'],
-    ['Graduates at', `${fmt(realReserve(DEMO_V1, DEMO_V1.soldOnCurve), 0)} GNOT ${'(demo, symbolic)'}`],
+    ['Graduates at', `${fmt(LAUNCH_FULL_FUND, 0)} GNOT${LAUNCH_CURVE.isDemo ? ' (demo, symbolic)' : ''}`],
     ['Creator fee', `${(v.taxBps / 100).toFixed(2)}%`],
     ['Launch fee', 'none (gas only)'],
     ['Fees to', f.addr ? short(f.addr) : 'creator wallet (yours)'],
   ]
   return (
     <aside className="board-card" aria-label={'On the board'}>
-      <p className="eyebrow">{'On the board'} <span className="tag-testnet">{IS_MAINNET ? 'DEMO CURVE' : 'TESTNET DEMO'}</span></p>
+      <p className="eyebrow">{'On the board'} <span className="tag-testnet">{IS_MAINNET ? 'MAINNET-V1' : 'TESTNET DEMO'}</span></p>
       <div className="bc-head">
         <TokenImage f={f} size={64} />
         <div className="bc-id">
@@ -31,7 +32,7 @@ export function TokenPreviewCard({ f }: { f: CreateForm; lang: Lang }) {
       <p className="bc-desc">{v.description || <span className="muted">{'No description yet.'}</span>}</p>
       <div className="bc-market">
         <span className="muted">Market cap at launch</span>
-        <strong>{fmt(fdv(DEMO_V1, 0n), 2)} GNOT</strong>
+        <strong>{fmt(fdv(LAUNCH_CURVE, 0n), 2)} GNOT</strong>
         <span className="mini-bar"><span style={{ width: 0 }} /></span>
         <span className="muted">0% bonding fund · score after launch</span>
       </div>

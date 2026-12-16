@@ -4,7 +4,8 @@ import { useId, useState, type ReactNode } from 'react'
 import type { Lang } from '../../i18n'
 import { t } from '../../i18n'
 import { gnokeyCommands, type Call } from '../../lib/adena'
-import { DEMO_V1, GNOT, buyQuote, feeSplit, fmt } from '../../lib/curve'
+import { GNOT, buyQuote, feeSplit, fmt } from '../../lib/curve'
+import { LAUNCH_CURVE } from '../../lib/launchCurve'
 import { ONYX, TAPSTER, gnowebLink } from '../../lib/gno'
 import { ACCEPT } from '../../lib/image'
 import { fmtGnot, type Msg } from '../../lib/tokenmeta'
@@ -236,7 +237,7 @@ export function CopyButton({ text }: { text: string; lang: Lang }) {
 
 /** Every call of the single signature, the image URL + SHA-256, and gnokey commands (B21: scrolls inside). */
 export function TxReview({ calls, lang, pro, open, img }: { calls: Call[]; lang: Lang; pro: boolean; open?: boolean; img?: CreateForm['img'] }) {
-  const taxNet = (bps: number) => buyQuote(DEMO_V1, 0n, feeSplit(GNOT, BigInt(bps)).net).tokensOut
+  const taxNet = (bps: number) => buyQuote(LAUNCH_CURVE, 0n, feeSplit(GNOT, BigInt(bps)).net).tokensOut
   const lp = calls.find((c) => c.func === 'LaunchToken')
   const bps = lp ? Number(lp.args[6]) || 0 : 0
   const cmds = gnokeyCommands(calls)
@@ -263,7 +264,7 @@ export function TxReview({ calls, lang, pro, open, img }: { calls: Call[]; lang:
           <pre>{cmds}</pre>
         </>
       )}
-      <p className="hint">{'1 GNOT at the start price'}: ≈ {fmt(taxNet(bps), 0)} token (demo-v1)</p>
+      <p className="hint">{'1 GNOT at the start price'}: ≈ {fmt(taxNet(bps), 0)} token ({LAUNCH_CURVE.version})</p>
     </details>
   )
 }

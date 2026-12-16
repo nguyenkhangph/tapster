@@ -3,7 +3,8 @@ import { useState } from 'react'
 import type { Lang } from '../i18n'
 import { connect } from '../lib/adena'
 import { ONYX, listFiles } from '../lib/gno'
-import { deployPackages, type DeployPkg } from '../lib/packages'
+import { deployPackages, maxDepositFor, type DeployPkg } from '../lib/packages'
+import { IS_MAINNET } from '../lib/network'
 
 const DEPS: Record<string, string> = {
   'p/tapster/taxpolicy/v0': 'fees',
@@ -24,10 +25,15 @@ async function addpkg(addr: string, p: DeployPkg): Promise<string> {
     messages: [
       {
         type: '/vm.m_addpkg',
-        value: { creator: addr, deposit: '', package: { name: p.name, path: p.path, files: p.files } },
+        // Mainnet: max_deposit makes the chain refuse the transaction rather than lock more
+        // than the cap. Onyx keeps the message that deployed the testnet packages.
+        value: IS_MAINNET
+          ? { creator: addr, package: { name: p.name, path: p.path, files: p.files }, send: '', max_deposit: `${maxDepositFor(p.rel)}ugnot` }
+          : { creator: addr, deposit: '', package: { name: p.name, path: p.path, files: p.files } },
       },
     ],
-    gasFee: 10_000_000,
+    // Mainnet gas price is 1 ugnot per 1000 gas: 0.4 GNOT is twice the minimum for 200M gas.
+    gasFee: IS_MAINNET ? 400_000 : 10_000_000,
     gasWanted: 200_000_000,
   })
   if (res.status !== 'success') throw new Error(res.message || res.type || 'rejected')
@@ -68,6 +74,11 @@ export function Deploy(_props: { lang: Lang }) {
   return (
     <section className="create" aria-labelledby="deploy-h">
       <h2 id="deploy-h">{`Deploy Tapster to ${NETWORK.name}`}</h2>
+      {IS_MAINNET && (
+        <p className="badge-demo" role="note">
+          {'Gno.land mainnet: real GNOT. Measured cost for all 8 packages: 15.05 GNOT storage deposit + 0.4 GNOT gas fee each (3.2 GNOT). Each deposit is capped; deploy in order, one at a time.'}
+        </p>
+      )}
       <p className="hint">
         {'One Adena signature per package (/vm.m_addpkg), under your address namespace, /p before /r. Wait for each package to be live before the next (Onyx parks new packages until they are enabled).'}
       </p>
@@ -108,6 +119,7 @@ export function Deploy(_props: { lang: Lang }) {
                     <code>{p.path}</code>
                     {DEPS[p.rel] && <div className="ev">{'Needs live first: '}{DEPS[p.rel]}</div>}
                     <div className="ev">{p.files.map((f) => f.name).join(', ')}</div>
+                    {maxDepositFor(p.rel) > 0 && <div className="ev">{`Max deposit ${(maxDepositFor(p.rel) / 1e6).toFixed(2)} GNOT`}</div>}
                     {r.info && <div className="ev">{r.state}: <code>{r.info}</code></div>}
                   </td>
                   <td className="pts">

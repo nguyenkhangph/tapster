@@ -9,9 +9,10 @@
 # this script never sees or stores a key, password or mnemonic.
 #
 # Costs on gnoland-1 (checked 16/12/2026): gas price 1 ugnot per 1000 gas, storage deposit
-# 100 ugnot per byte. -max-deposit caps each package at about 1.2x the storage the same
-# package uses on Onyx today, so a surprise cannot drain the wallet: the transaction is
-# refused instead. Total cap 25 GNOT deposit + 3.2 GNOT gas fees; expected about 21 GNOT.
+# 100 ugnot per byte. Measured on a local chain/mainnet node (CI dry run): 150,506 bytes =
+# 15.05 GNOT deposit, max 93.4M gas per package. -max-deposit caps each package (25 GNOT in
+# total), so a surprise cannot drain the wallet: the transaction is refused instead.
+# Expected spend about 18.3 GNOT (deposit + 3.2 GNOT gas fees).
 #
 # Order matters (/p before /r, each after what it imports). Already-deployed packages are
 # skipped, so the script can be re-run after a failure.

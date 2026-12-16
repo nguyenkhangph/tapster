@@ -25,6 +25,8 @@ Built for the Gnome Tavern hackathon (Gno.land, DoraHacks).
 
 **Status (2026-12-13):** 13 packages and realms live on Onyx (`tokenmeta/v1`, the 13th, enabled by Onyx GPAS on 2026-12-14); `gno test` in CI passes for 12/12 packages (55 tests including 4 filetests) against `gnolang/gno` and GnoSwap `chain/mainnet`, plus 123 web tests. $TAPX **graduated to GnoSwap** on Onyx; $TAPX2, $MCAT and $PINT were **launched from the web UI** with one Adena signature each, $PINT with an uploaded picture, then bought and sold from its token page. A Pons-style **board** lists every Tapster token on Onyx. Evidence with transaction hashes: [docs/verification-log.md](docs/verification-log.md). Submission drafts: [docs/submission.md](docs/submission.md).
 
+**Mainnet (gnoland-1):** the mainnet build is ready on branch `mainnet` and not deployed yet. [docs/MAINNET.md](docs/MAINNET.md) has the gnokey commands, the measured cost (150,506 bytes = 15.05 GNOT storage deposit + 3.2 GNOT gas for 8 packages, from a dry run on a local `chain/mainnet` node in CI) and the web settings. On mainnet, launches still use the `demo-v1` curve (fills at 200 GNOT).
+
 ---
 
 ## Live on Onyx (`onyx-1`)

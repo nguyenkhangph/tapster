@@ -24,26 +24,28 @@ launches a token, and fails on any non-English Render page.
 Mainnet parameters read from rpc.gno.land on 16/12/2026: gas price 1 ugnot per 1000 gas, storage
 deposit 100 ugnot per byte, block gas limit 3,000,000,000.
 
-Storage below is what the same packages use on Onyx today (`vm/qstorage`, same 100 ugnot/B price).
-For realms it includes the state of the testnet tokens, so the mainnet deploy should lock less.
+Measured by the CI dry run (`mainnet dry run`, run 49800055288 on 16/12/2026): the same files
+deployed to a local chain built from gnolang/gno `chain/mainnet` with GnoSwap `chain/mainnet`.
 
-| # | package | storage on Onyx | deposit at that size | `-max-deposit` |
-|---|---|---:|---:|---:|
-| 1 | `gno.land/p/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/curve/v0` | 26,226 B | 2.62 GNOT | 3.20 GNOT |
-| 2 | `gno.land/p/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/fees/v0` | 7,433 B | 0.74 GNOT | 0.90 GNOT |
-| 3 | `gno.land/p/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/taxpolicy/v0` | 8,622 B | 0.86 GNOT | 1.05 GNOT |
-| 4 | `gno.land/p/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/antisnipe/v0` | 1,363 B | 0.14 GNOT | 0.20 GNOT |
-| 5 | `gno.land/p/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/score/v0` | 5,124 B | 0.51 GNOT | 0.65 GNOT |
-| 6 | `gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/registry/v1` | 30,355 B | 3.04 GNOT | 3.70 GNOT |
-| 7 | `gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v3` | 102,270 B | 10.23 GNOT | 12.30 GNOT |
-| 8 | `gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/tokenmeta/v1` | 24,638 B | 2.46 GNOT | 3.00 GNOT |
-| | **total** | **206,031 B** | **20.60 GNOT** | **25.00 GNOT** |
+| # | package | GAS USED | STORAGE DELTA | deposit at 100 ugnot/B | `-max-deposit` |
+|---|---|---:|---:|---:|---:|
+| 1 | `gno.land/p/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/curve/v0` | 19,771,044 | 26,204 B | 2.62 GNOT | 3.20 GNOT |
+| 2 | `gno.land/p/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/fees/v0` | 6,599,386 | 7,433 B | 0.74 GNOT | 0.90 GNOT |
+| 3 | `gno.land/p/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/taxpolicy/v0` | 9,242,418 | 8,622 B | 0.86 GNOT | 1.05 GNOT |
+| 4 | `gno.land/p/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/antisnipe/v0` | 3,777,539 | 1,363 B | 0.14 GNOT | 0.20 GNOT |
+| 5 | `gno.land/p/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/score/v0` | 10,163,206 | 5,124 B | 0.51 GNOT | 0.65 GNOT |
+| 6 | `gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/registry/v1` | 16,443,438 | 20,683 B | 2.07 GNOT | 3.70 GNOT |
+| 7 | `gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v3` | 93,420,797 | 58,332 B | 5.83 GNOT | 12.30 GNOT |
+| 8 | `gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/tokenmeta/v1` | 46,460,239 | 22,745 B | 2.27 GNOT | 3.00 GNOT |
+| | **total** | **205,878,067** | **150,506 B** | **15.05 GNOT** | **25.00 GNOT** |
+| | LaunchToken (no first buy) | 17,936,296 | 13,852 B | 1.39 GNOT | |
+| | SetMeta (description) | 15,741,299 | 1,762 B | 0.18 GNOT | |
 
-Gas fees: 8 × 0.4 GNOT = 3.2 GNOT at most (200M gas wanted at twice the minimum price).
-Gas used per package is not measured yet on mainnet: the simulation in step 2 prints it.
+The largest package (launchpad v3) used 93.4M gas, under the 200M each command allows.
+Gas fees: the fee you set is charged, so 8 × 0.4 GNOT = 3.2 GNOT.
 
 Wallet on 16/12/2026 19:30 (UTC+7): **50 GNOT** (`bank/balances` = `50000000ugnot`).
-Expected spend about 21 GNOT, hard cap 28.2 GNOT (deposit 25 + gas 3.2). The deposit is locked,
+Expected spend about 18.3 GNOT (15.05 deposit + 3.2 gas), hard cap 28.2 GNOT (deposit 25 + gas 3.2). The deposit is locked,
 not burned: it comes back if the stored data is freed.
 
 ## Step by step
@@ -107,8 +109,8 @@ gnokey query vm/qrender -data "gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgw
 
 ### 5. First mainnet token (optional, real GNOT)
 
-A launch with no first buy (tax 2%, demo curve). Storage for one token is not measured; the
-deposit is capped at 3 GNOT:
+A launch with no first buy (tax 2%, demo curve). Measured in the dry run: 17.9M gas and 13,852 B
+(1.39 GNOT deposit); the deposit is capped at 3 GNOT:
 
 ```
 gnokey maketx call -pkgpath gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v3 -func LaunchToken -args "Tapster" -args TAPS -args "" -args "" -args "" -args "https://tapster-three.vercel.app" -args 200 -args 0 -args true -gas-fee 200000ugnot -gas-wanted 100000000 -max-deposit 3000000ugnot -broadcast -chainid gnoland-1 -remote https://rpc.gno.land:443 tapster

@@ -21,6 +21,10 @@ type Row = { state: 'todo' | 'sending' | 'sent' | 'live' | 'error'; info?: strin
 
 async function addpkg(addr: string, p: DeployPkg): Promise<string> {
   if (!window.adena) throw new Error('Adena not found')
+  // Adena signs on whatever network it is set to: refuse anything but this build's chain.
+  const net = await (window.adena as unknown as { GetNetwork: () => Promise<{ data?: { chainId?: string } }> }).GetNetwork()
+  const chainId = net?.data?.chainId ?? ''
+  if (chainId !== NETWORK.chainId) throw new Error(`Adena is on ${chainId || 'an unknown network'}: switch it to ${NETWORK.chainId} first`)
   const res = await (window.adena as unknown as { DoContract: (tx: unknown) => Promise<{ status: string; message?: string; type?: string; data?: { hash?: string } }> }).DoContract({
     messages: [
       {

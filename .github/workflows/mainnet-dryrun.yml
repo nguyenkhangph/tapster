@@ -1,0 +1,146 @@
+name: mainnet dry run
+
+# Deploys the mainnet build (deploy/mainnet, made by scripts/build-mainnet.py) to a
+# local gnodev chain built from gnolang/gno `chain/mainnet`, with GnoSwap from
+# gnoswap-labs `chain/mainnet`, in the same order and with the same gnokey commands
+# as docs/MAINNET.md. It measures GAS USED and STORAGE DELTA per package (the storage
+# deposit on gnoland-1 is 100 ugnot per byte), launches one token on launchpad v3,
+# and checks that every Render page is English only.
+#
+# Nothing here touches gnoland-1. The local chain uses the public gnodev test key.
+
+on:
+  push:
+    branches: [mainnet]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dryrun:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Committed mainnet build matches the generator
+        run: |
+          python3 scripts/build-mainnet.py g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj "$RUNNER_TEMP/check" >/dev/null
+          diff -r "$RUNNER_TEMP/check" deploy/mainnet
+
+      - name: Checkout gnolang/gno (chain/mainnet)
+        uses: actions/checkout@v4
+        with:
+          repository: gnolang/gno
+          ref: chain/mainnet
+          path: gno-src
+
+      - name: Checkout GnoSwap (chain/mainnet)
+        uses: actions/checkout@v4
+        with:
+          repository: gnoswap-labs/gnoswap
+          ref: chain/mainnet
+          path: gnoswap-src
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: gno-src/go.mod
+          cache-dependency-path: gno-src/go.sum
+
+      - name: Build gnokey and gnodev
+        run: |
+          cp -rn gnoswap-src/contract/p/gnoswap gno-src/examples/gno.land/p/gnoswap
+          cp -rn gnoswap-src/contract/r/gnoswap gno-src/examples/gno.land/r/gnoswap
+          (cd gno-src && go build -o "$RUNNER_TEMP/bin/gnokey" ./gno.land/cmd/gnokey && echo "gno: $(git rev-parse HEAD)")
+          (cd gno-src/contribs/gnodev && go build -o "$RUNNER_TEMP/bin/gnodev" . )
+          (cd gnoswap-src && echo "gnoswap: $(git rev-parse HEAD)")
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Start a local chain with the mainnet dependencies preloaded
+        run: |
+          mkdir -p "$RUNNER_TEMP/devdir" && cd "$RUNNER_TEMP/devdir"
+          export GNOROOT="$GITHUB_WORKSPACE/gno-src"
+          PRELOAD=gno.land/p/nt/avl/v0,gno.land/p/nt/grc20/v0,gno.land/p/nt/seqid/v0,gno.land/p/nt/ufmt/v0,gno.land/p/onbloc/uint256/v0,gno.land/r/gnoland/wugnot,gno.land/r/nt/grc20reg/v0,gno.land/r/gnoswap/gns,gno.land/r/gnoswap/pool,gno.land/r/gnoswap/position,gno.land/r/gnoswap/router
+          nohup gnodev local -no-web -no-watch -interactive=false -paths "$PRELOAD" > "$RUNNER_TEMP/gnodev.log" 2>&1 &
+          for i in $(seq 1 180); do
+            if curl -sf http://127.0.0.1:26657/status >/dev/null; then echo "node up after ${i}s"; break; fi
+            sleep 1
+          done
+          curl -sf http://127.0.0.1:26657/status >/dev/null || { tail -50 "$RUNNER_TEMP/gnodev.log"; exit 1; }
+          sleep 5
+
+      - name: Deploy the 8 mainnet packages (test key, local chain)
+        env:
+          # Public test mnemonic of gnodev's premined account (integration.DefaultAccount_Seed).
+          SEED: source bonus chronic canvas draft south burst lottery vacant surface solve popular case indicate oppose farm nothing bullet exhibit title speed wink action roast
+        run: |
+          set -o pipefail
+          export GNOHOME="$RUNNER_TEMP/gnohome"
+          ADDR=g1jg8mtutu9khhfwc4nxmuhcpftf0pajdhfvsqf5
+          printf '%s\n\n\n' "$SEED" | gnokey add test1 -recover -insecure-password-stdin -home "$GNOHOME" >/dev/null
+          # Same namespace length as the real deployer address, so byte counts match mainnet.
+          python3 scripts/build-mainnet.py "$ADDR" "$RUNNER_TEMP/mainnet-build" > "$RUNNER_TEMP/paths.txt"
+          echo "| package | GAS USED | STORAGE DELTA (bytes) | deposit on gnoland-1 at 100 ugnot/B |" > "$RUNNER_TEMP/report.md"
+          echo "|---|---:|---:|---:|" >> "$RUNNER_TEMP/report.md"
+          total_gas=0; total_bytes=0
+          while read -r pkg; do
+            out=$(printf '\n' | gnokey maketx addpkg -pkgdir "$RUNNER_TEMP/mainnet-build/$pkg" -pkgpath "$pkg" \
+              -gas-fee 1000000ugnot -gas-wanted 1000000000 -broadcast -chainid dev \
+              -remote http://127.0.0.1:26657 -insecure-password-stdin -home "$GNOHOME" test1 2>&1) || { echo "$out"; exit 1; }
+            gas=$(echo "$out" | awk '/GAS USED/ {print $3}')
+            bytes=$(echo "$out" | awk '/STORAGE DELTA/ {print $3}')
+            echo "$pkg gas=$gas bytes=$bytes"
+            echo "$out" | sed 's/^/    /'
+            echo "| ${pkg#gno.land/} | $gas | $bytes | $(( bytes * 100 )) ugnot |" >> "$RUNNER_TEMP/report.md"
+            total_gas=$(( total_gas + gas )); total_bytes=$(( total_bytes + bytes ))
+          done < "$RUNNER_TEMP/paths.txt"
+          echo "| **total** | **$total_gas** | **$total_bytes** | **$(( total_bytes * 100 )) ugnot** |" >> "$RUNNER_TEMP/report.md"
+          echo "ADDR=$ADDR" >> "$GITHUB_ENV"
+          echo "GNOHOME=$GNOHOME" >> "$GITHUB_ENV"
+
+      - name: Launch one token on launchpad v3 (no first buy) and read it back
+        run: |
+          set -o pipefail
+          LP="gno.land/r/$ADDR/tapster/launchpad/v3"
+          TM="gno.land/r/$ADDR/tapster/tokenmeta/v1"
+          out=$(printf '\n' | gnokey maketx call -pkgpath "$LP" -func LaunchToken \
+            -args "Dry Run Coin" -args DRY -args "" -args "" -args "" -args "" -args 200 -args 0 -args true \
+            -gas-fee 1000000ugnot -gas-wanted 1000000000 -broadcast -chainid dev \
+            -remote http://127.0.0.1:26657 -insecure-password-stdin -home "$GNOHOME" test1 2>&1) || { echo "$out"; exit 1; }
+          echo "$out"
+          echo "| LaunchToken (call) | $(echo "$out" | awk '/GAS USED/ {print $3}') | $(echo "$out" | awk '/STORAGE DELTA/ {print $3}') | |" >> "$RUNNER_TEMP/report.md"
+          out=$(printf '\n' | gnokey maketx call -pkgpath "$TM" -func SetMeta \
+            -args DRY -args "A dry run on a local chain." -args "" \
+            -gas-fee 1000000ugnot -gas-wanted 1000000000 -broadcast -chainid dev \
+            -remote http://127.0.0.1:26657 -insecure-password-stdin -home "$GNOHOME" test1 2>&1) || { echo "$out"; exit 1; }
+          echo "$out"
+          echo "| SetMeta (call) | $(echo "$out" | awk '/GAS USED/ {print $3}') | $(echo "$out" | awk '/STORAGE DELTA/ {print $3}') | |" >> "$RUNNER_TEMP/report.md"
+          gnokey query vm/qeval -data "$LP.Score(\"DRY\")" -remote http://127.0.0.1:26657
+
+      - name: Every Render page is English only
+        run: |
+          fail=0
+          for q in "launchpad/v3:" "launchpad/v3:token/DRY" "registry/v1:" "tokenmeta/v1:" "tokenmeta/v1:DRY"; do
+            page=$(gnokey query vm/qrender -data "gno.land/r/$ADDR/tapster/$q" -remote http://127.0.0.1:26657 2>&1)
+            echo "=== $q"; echo "$page" | head -40
+            if echo "$page" | grep -qiP '[ăâđêôơưáàảãạấầẩẫậắằẳẵặéèẻẽẹếềểễệíìỉĩịóòỏõọốồổỗộớờởỡợúùủũụứừửữựýỳỷỹỵ]'; then
+              echo "::error::Vietnamese text on $q"; fail=1
+            fi
+            if echo "$page" | grep -qi 'testnet'; then echo "::error::'testnet' on $q"; fail=1; fi
+          done
+          exit $fail
+
+      - name: Report
+        if: always()
+        run: |
+          [ -f "$RUNNER_TEMP/report.md" ] && cat "$RUNNER_TEMP/report.md" | tee -a "$GITHUB_STEP_SUMMARY"
+          tail -30 "$RUNNER_TEMP/gnodev.log" || true
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mainnet-dryrun
+          path: |
+            ${{ runner.temp }}/report.md
+            ${{ runner.temp }}/gnodev.log

@@ -83,7 +83,9 @@ export function FirstGuide() {
       </div>
       <ol>
         <li><a href="https://adena.app" target="_blank" rel="noreferrer">Install Adena</a>, the Gno.land wallet.</li>
-        <li><a href={NETWORK.faucet} target="_blank" rel="noreferrer">Get test GNOT</a> from the faucet.</li>
+        {NETWORK.faucet
+          ? <li><a href={NETWORK.faucet} target="_blank" rel="noreferrer">Get test GNOT</a> from the faucet.</li>
+          : <li>Hold some GNOT in Adena: every launch, buy and sell pays a small gas fee.</li>}
         <li>Open a token on the board and try a small buy.</li>
         <li>Look for the <strong>✓ Verified</strong> badge: clean code and real activity.</li>
       </ol>

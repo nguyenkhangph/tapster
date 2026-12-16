@@ -1,3 +1,4 @@
+import { NETWORK } from '../lib/network'
 import type { Lang } from '../i18n'
 import { TAPSTER, gnowebLink } from '../lib/gno'
 import { gnowebToken, liveTokens } from '../lib/live'
@@ -64,7 +65,7 @@ export function About({ lang }: { lang: Lang }) {
         {TAPSTER.launchpad ? (
           <li><a href={gnowebLink(TAPSTER.launchpad)} target="_blank" rel="noreferrer">gnoweb: launchpad</a></li>
         ) : (
-          <li>{'Realms are not deployed on Onyx yet.'}</li>
+          <li>{`Realms are not deployed on ${NETWORK.name} yet.`}</li>
         )}
         {/* B20: each token links to the launchpad version it lives on (lib/live.ts). */}
         {liveTokens().map((tk) => (

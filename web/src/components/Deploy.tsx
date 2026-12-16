@@ -1,3 +1,4 @@
+import { NETWORK } from '../lib/network'
 import { useState } from 'react'
 import type { Lang } from '../i18n'
 import { connect } from '../lib/adena'
@@ -66,9 +67,9 @@ export function Deploy(_props: { lang: Lang }) {
 
   return (
     <section className="create" aria-labelledby="deploy-h">
-      <h2 id="deploy-h">{'Deploy Tapster to Onyx'}</h2>
+      <h2 id="deploy-h">{`Deploy Tapster to ${NETWORK.name}`}</h2>
       <p className="hint">
-        {'One Adena signature per package (/vm.m_addpkg), under your address namespace, /p before /r. Onyx parks packages until enabled ("inert"), so wait for each to be live before the next.'}
+        {'One Adena signature per package (/vm.m_addpkg), under your address namespace, /p before /r. Wait for each package to be live before the next (Onyx parks new packages until they are enabled).'}
       </p>
       {!addr ? (
         <button
@@ -128,7 +129,7 @@ export function Deploy(_props: { lang: Lang }) {
           <pre>{`VITE_TAPSTER_LAUNCHPAD=${launchpad}\nVITE_TAPSTER_REGISTRY=${registry}\nVITE_TAPSTER_TOKENMETA=${tokenmeta}`}</pre>
         </>
       )}
-      <p className="hint"><a href={ONYX.faucet} target="_blank" rel="noreferrer">{'Get test GNOT'}</a> · <a href="https://gpas.onyx.testnets.gno.land/" target="_blank" rel="noreferrer">{'Package approval status'}</a></p>
+      {ONYX.faucet && <p className="hint"><a href={ONYX.faucet} target="_blank" rel="noreferrer">{'Get test GNOT'}</a> · <a href="https://gpas.onyx.testnets.gno.land/" target="_blank" rel="noreferrer">{'Package approval status'}</a></p>}
     </section>
   )
 }

@@ -1,3 +1,5 @@
+import { IS_MAINNET, NETWORK } from './lib/network'
+
 export type Lang = 'en'
 
 const dict = {
@@ -16,9 +18,9 @@ const dict = {
   trySamples: { en: 'Try a built-in sample:' },
   sampleNote: { en: 'This is sample code for the demo, not a live token.' },
   badPath: { en: 'That is not a package path. Gno.land packages look like gno.land/r/... or gno.land/p/...' },
-  notFound: { en: 'No package lives at this path on Onyx. Try a real one:' },
-  netError: { en: 'Could not reach the Onyx node. Check your connection and try again.' },
-  liveTokens: { en: 'Live tokens on Onyx:' },
+  notFound: { en: `No package lives at this path on ${NETWORK.name}. Try a real one:` },
+  netError: { en: `Could not reach the ${NETWORK.name} node. Check your connection and try again.` },
+  liveTokens: { en: `Live tokens on ${NETWORK.name}:` },
   supplyFixed: { en: 'Fixed total supply of 1 billion tokens. Nobody can change it.' },
   labelVERIFIED: { en: '✓ Tapster Verified' },
   labelBASIC: { en: 'Basic pass' },
@@ -54,7 +56,7 @@ const dict = {
   safety3: { en: 'No blacklist, no pause, no transfer tax' },
   safety4: { en: 'Tax can only rise after 24h and can be locked forever' },
   launchBtn: { en: 'Sign with Adena and launch' },
-  notDeployed: { en: 'The Tapster realm is not deployed on Onyx yet, so signing is off. You can still review the transaction.' },
+  notDeployed: { en: `The Tapster realm is not deployed on ${NETWORK.name} yet, so signing is off. You can still review the transaction.` },
   faucet: { en: 'Get test GNOT' },
   bridge: { en: 'Bridge GNOT from EVM' },
   txReview: { en: 'Transaction to sign (one signature)' },
@@ -64,7 +66,7 @@ const dict = {
   describe: { en: 'Or describe it' },
   describePh: { en: 'e.g. a cat token called Cat Coin, symbol CAT, 2% tax' },
   fill: { en: 'Fill it in' },
-  demoBadge: { en: 'TESTNET DEMO – symbolic numbers, not a real market cap' },
+  demoBadge: { en: IS_MAINNET ? 'DEMO CURVE – the curve fills at 200 GNOT; symbolic numbers, not a real market cap' : 'TESTNET DEMO – symbolic numbers, not a real market cap' },
 }
 
 export type Key = keyof typeof dict

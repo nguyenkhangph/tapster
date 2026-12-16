@@ -1,5 +1,6 @@
 // State and rules of the create form, shared by the Newbie (3 steps) and Pro (one page)
 // views. Create.tsx owns one instance, so switching Newbie ↔ Pro keeps what was typed.
+import { NETWORK } from './network'
 import { toast } from '../components/Toast'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Lang } from '../i18n'
@@ -175,10 +176,10 @@ export function useCreateForm(lang: Lang) {
       if (taken) {
         const alt = await freeSymbol(s.symbol)
         if (stale()) return
-        symNote = ' ' + `${s.symbol} is already taken on Onyx${alt ? `; switched to ${alt}` : '; pick another symbol'}.`
+        symNote = ' ' + `${s.symbol} is already taken on ${NETWORK.name}${alt ? `; switched to ${alt}` : '; pick another symbol'}.`
         if (alt) s.symbol = alt
       } else if (taken === false) {
-        symNote = ' ' + `${s.symbol} is free on Onyx.`
+        symNote = ' ' + `${s.symbol} is free on ${NETWORK.name}.`
       }
     }
     const filled: Field[] = []

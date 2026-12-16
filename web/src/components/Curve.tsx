@@ -170,7 +170,7 @@ export function Curve({ lang, pro = false }: { lang: Lang; pro?: boolean }) {
         </tbody>
       </table>
       <p className="fine">
-        {'At graduation Tapster pairs just enough tokens for the pool to open at the final curve price and burns the rest. Graduation ran on Onyx: token $TAPX (launchpad/v2), 176.98 WUGNOT into LP, 23.79 M unused LP tokens burned.'}
+        {'At graduation Tapster pairs just enough tokens for the pool to open at the final curve price and burns the rest. Graduation ran on the Onyx testnet: token $TAPX (launchpad/v2), 176.98 WUGNOT into LP, 23.79 M unused LP tokens burned.'}
       </p>
       {!IS_MAINNET && (
         <div className="proof-links">

@@ -1,4 +1,4 @@
-// GET /api/board — every Tapster token on Onyx, for the #/board page (D29).
+// GET /api/board — every Tapster token on this deployment's chain (Onyx or gnoland-1), for the #/board page (D29).
 //
 // Chain (vm/qeval, read-only): Symbols(), GetInfo, Score on launchpad v1, v2, v3, and
 // GetGraduation on v2/v3 for graduated tokens. Nothing is deployed for this.
@@ -11,13 +11,21 @@ import { foldEvents, foldHolders, toRow, type BoardData, type Holder, type RawEv
 import { waitUntil } from '@vercel/functions'
 import { parseGraduation, parseInfo, parseScore, parseSymbols, type Graduation } from '../src/lib/qeval'
 
-// Env RPCs first, then both public Onyx RPCs, without duplicates: production had ONYX_RPC set to
+// Which chain this deployment reads: the same VITE_CHAIN_ID the page is built with
+// (CHAIN_ID overrides it for the function only). gnoland-1 = Gno.land mainnet.
+const MAINNET = (process.env.CHAIN_ID || process.env.VITE_CHAIN_ID || 'onyx-1') === 'gnoland-1'
+// Env RPCs first, then the chain's public RPCs, without duplicates: production had ONYX_RPC set to
 // the bonynode RPC, so the old "env or default" pair was bonynode twice (502 on 15/12).
 const RPCS = [...new Set([
-  process.env.ONYX_RPC, process.env.ONYX_RPC_FALLBACK,
-  'https://rpc.onyx.testnets.gno.land:443', 'https://gno-onyx-rpc.bonynode.online',
+  process.env.BOARD_RPC, process.env.BOARD_RPC_FALLBACK,
+  ...(MAINNET
+    ? ['https://rpc.gno.land:443']
+    : [process.env.ONYX_RPC, process.env.ONYX_RPC_FALLBACK, 'https://rpc.onyx.testnets.gno.land:443', 'https://gno-onyx-rpc.bonynode.online']),
 ].filter((x): x is string => !!x && x.startsWith('https://')))]
-const INDEXER = process.env.ONYX_INDEXER || 'https://indexer.onyx.testnets.gno.land/graphql/query'
+const INDEXER = process.env.BOARD_INDEXER
+  || (MAINNET ? 'https://indexer.gno.land/graphql/query' : process.env.ONYX_INDEXER || 'https://indexer.onyx.testnets.gno.land/graphql/query')
+// Launchpad versions to list. Mainnet has only v3 (v1/v2 were never deployed there).
+const VERSIONS = (process.env.TAPSTER_VERSIONS || (MAINNET ? 'v3' : 'v1,v2,v3')).split(',').map((v) => v.trim()).filter((v) => /^v[123]$/.test(v))
 // Vercel stops a function that has not answered within 25 s (504). Every network call
 // below shares one 10 s deadline, inside that and inside the page's own 12 s wait, so the board always answers: with partial
 // data, or with the last good board this instance served.
@@ -25,7 +33,8 @@ const BUDGET_MS = Number(process.env.BOARD_BUDGET_MS) || 10_000 // the page give
 const RPC_TIMEOUT_MS = 7_000
 const INDEXER_TIMEOUT_MS = 8_000
 const HEDGE_MS = 1_200 // ask the second RPC if the first has not answered by then
-const FROM_HEIGHT = Number(process.env.BOARD_FROM_HEIGHT) || 1_739_000 // first Tapster package on Onyx
+// First Tapster package: Onyx block 1,739,000; gnoland-1 was at 2,320,646 on 16/12, before the deploy.
+const FROM_HEIGHT = Number(process.env.BOARD_FROM_HEIGHT) || (MAINNET ? 2_320_000 : 1_739_000)
 
 function json(obj: unknown, status = 200, cache = true, sMaxAge = 45): Response {
   return new Response(JSON.stringify(obj), {
@@ -229,7 +238,8 @@ export default async function handler(req: Request): Promise<Response> {
   const one = new URL(req.url).searchParams.get('token')
   const m = one ? one.match(/^(v[123])\.([A-Z][A-Z0-9]{1,9})$/) : null
   if (one && !m) return json({ error: 'token must look like v3.MCAT' }, 400, false)
-  const realms = m ? [`${base}/${m[1]}`] : ['v1', 'v2', 'v3'].map((v) => `${base}/${v}`)
+  if (m && !VERSIONS.includes(m[1])) return json({ error: `launchpad ${m[1]} is not on this network` }, 404, false)
+  const realms = m ? [`${base}/${m[1]}`] : VERSIONS.map((v) => `${base}/${v}`)
   const now = Date.now()
   const dl: Deadline = { at: now + BUDGET_MS }
   const errors: string[] = []

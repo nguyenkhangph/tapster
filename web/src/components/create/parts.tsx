@@ -204,8 +204,7 @@ export function LaunchBlock({ f, lang, label }: { f: CreateForm; lang: Lang; lab
       )}
       {f.imgBusy && <p className="hint">{'Waiting for the image upload.'}</p>}
       <p className="hint">
-        <a href={ONYX.faucet} target="_blank" rel="noreferrer">{t(lang, 'faucet')}</a>
-        {' · '}
+        {ONYX.faucet && <><a href={ONYX.faucet} target="_blank" rel="noreferrer">{t(lang, 'faucet')}</a>{' · '}</>}
         <a href="https://docs.gno.land/users/third-party-wallets" target="_blank" rel="noreferrer">{t(lang, 'bridge')}</a>
       </p>
       {f.tx && (
@@ -256,7 +255,7 @@ export function TxReview({ calls, lang, pro, open, img }: { calls: Call[]; lang:
         </dl>
       )}
       {pro && !TAPSTER.tokenmeta && (
-        <p className="hint">{'tokenmeta/v1 is not deployed on Onyx yet: no SetMeta call (description, image SHA-256).'}</p>
+        <p className="hint">{`tokenmeta/v1 is not deployed on ${ONYX.name} yet: no SetMeta call (description, image SHA-256).`}</p>
       )}
       {pro && (
         <>

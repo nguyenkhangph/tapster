@@ -106,7 +106,7 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
         {state === 'error' ? (
           <div className="state-card error" role="alert">
             <h3>Couldn't load this token</h3>
-            <p>{err === 'The network is slow: over 12 seconds.' ? err : 'The Onyx network is slow right now.'}</p>
+            <p>{err === 'The network is slow: over 12 seconds.' ? err : `The ${NETWORK.name} network is slow right now.`}</p>
             <div className="state-actions">
               <button className="btn primary" onClick={() => { setState('loading'); load() }}>Retry</button>
               <a className="btn" href="#/board">Back to the board</a>
@@ -198,7 +198,7 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
 
           {tab === 'trades' && (
             d.trades == null
-              ? <p className="note">{'The Onyx indexer is slow: trade history will show on the next refresh.'}</p>
+              ? <p className="note">{`The ${NETWORK.name} indexer is slow: trade history will show on the next refresh.`}</p>
               : (
                 <>
                   <CapChart series={tk.spark ?? []} />

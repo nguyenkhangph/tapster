@@ -103,3 +103,43 @@ describe('GET /api/board under a slow chain', () => {
     expect(second.errors.join(' ')).toMatch(/used its answer from/)
   })
 })
+
+describe('GET /api/board on Gno.land mainnet', () => {
+  beforeEach(() => {
+    vi.resetModules()
+    process.env.VITE_CHAIN_ID = 'gnoland-1'
+    process.env.VITE_TAPSTER_LAUNCHPAD = 'gno.land/r/x/tapster/launchpad/v3'
+    process.env.ONYX_RPC = 'https://gno-onyx-rpc.bonynode.online' // must be ignored on mainnet
+    process.env.BOARD_BUDGET_MS = '1500'
+  })
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    delete process.env.VITE_CHAIN_ID
+  })
+
+  it('reads only the mainnet RPC and only launchpad v3', async () => {
+    const hosts = new Set<string>()
+    const realms = new Set<string>()
+    vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
+      hosts.add(new URL(url).host)
+      if (url.includes('graphql')) return hang(init)
+      const hexData = decodeURIComponent(url).split('data=0x')[1] ?? ''
+      const q = new TextDecoder().decode(Uint8Array.from(hexData.match(/../g)!.map((h) => parseInt(h, 16))))
+      realms.add(q.replace(/\.[A-Za-z]+\(.*$/, ''))
+      return Promise.resolve(answer(url))
+    }))
+    const { default: handler } = await import('./board')
+    const res = await handler(new Request('https://x/api/board'))
+    expect(res.status).toBe(200)
+    expect(hosts.has('rpc.gno.land')).toBe(true)
+    expect([...hosts].every((h) => h === 'rpc.gno.land' || h === 'indexer.gno.land')).toBe(true)
+    expect([...realms]).toEqual(['gno.land/r/x/tapster/launchpad/v3'])
+  })
+
+  it('refuses a v1 token: v1 is not on mainnet', async () => {
+    vi.stubGlobal('fetch', vi.fn((_u: string, init?: RequestInit) => hang(init)))
+    const { default: handler } = await import('./board')
+    const res = await handler(new Request('https://x/api/board?token=v1.CAT'))
+    expect(res.status).toBe(404)
+  })
+})

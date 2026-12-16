@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && tsc -p tsconfig.api.json && vite build",
+    "build:mainnet": "tsc -b && tsc -p tsconfig.api.json && vite build --mode mainnet",
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run"

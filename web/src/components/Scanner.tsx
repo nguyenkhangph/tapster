@@ -123,7 +123,8 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
 
   // Real tokens launched through Tapster on Onyx: scored on-chain, so they can reach ✓.
   const lpBase = TAPSTER.launchpad.replace(/\/v\d+$/, '')
-  const live = TAPSTER.launchpad
+  // A mainnet build has none of these testnet tokens.
+  const live = TAPSTER.launchpad && !IS_MAINNET
     ? [
         { key: `${lpBase}/v2.TAPX`, label: '$TAPX (on GnoSwap)' },
         { key: `${lpBase}/v3.MCAT`, label: '$MCAT (v3)' },

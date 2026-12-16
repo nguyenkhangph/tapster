@@ -1,4 +1,5 @@
 // #/board — every Tapster token on Onyx, Pons-style (D29). Data: /api/board.
+import { IS_MAINNET, NETWORK } from '../lib/network'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { t, type Lang } from '../i18n'
 import { TABS, TIME_TABS, duplicateSymbols, shownLabel, tabRows, trending, type BoardData, type BoardToken, type TabId } from '../lib/board'
@@ -215,7 +216,7 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
     <section className="board" data-mode={pro ? 'pro' : 'newbie'} aria-labelledby="board-h">
       <div className="board-top">
         <h2 id="board-h">Board</h2>
-        <span className="tag-testnet">TESTNET</span>
+        {!IS_MAINNET && <span className="tag-testnet">TESTNET</span>}
       </div>
       {!pro && <FirstGuide />}
 
@@ -270,7 +271,7 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
           <div className="state-card error" role="alert">
             <GlassIcon />
             <h3>Couldn't load the board</h3>
-            <p>{errMsg === 'The network is slow: over 12 seconds.' ? errMsg : 'The Onyx network is slow right now.'}</p>
+            <p>{errMsg === 'The network is slow: over 12 seconds.' ? errMsg : `The ${NETWORK.name} network is slow right now.`}</p>
             <div className="state-actions">
               <button className="btn primary" onClick={() => { setState('loading'); load() }}>Retry</button>
               <a className="btn" href="#/scan">Check a token instead</a>
@@ -285,7 +286,7 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
         )}
         {data?.stale && <p className="note">{'The chain is slow: showing the last good board.'}</p>}
         {data && !indexerUp && (
-          <p className="note">{'The Onyx indexer is slow: tabs that need times (Volume, New, Active) are hidden for now.'}</p>
+          <p className="note">{`The ${NETWORK.name} indexer is slow: tabs that need times (Volume, New, Active) are hidden for now.`}</p>
         )}
       </div>
 
@@ -392,7 +393,7 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
 
       {data && (
         <p className="fine">
-          {`Updated at ${updated}. % is the bonding fund against the full fund (200 GNOT on demo-v1), not the share of tokens sold. Times come from the Onyx indexer.`}
+          {`Updated at ${updated}. % is the bonding fund against the full fund (200 GNOT on demo-v1), not the share of tokens sold. Times come from the ${NETWORK.name} indexer.`}
           {' '}{'Symbolic testnet numbers.'}
         </p>
       )}

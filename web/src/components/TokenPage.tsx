@@ -222,7 +222,7 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
                       </table>
                     </div>
                   )}
-                  <p className="fine">{'Chart: market cap (FDV in GNOT) after each trade, from the curve. Symbolic testnet numbers.'}</p>
+                  <p className="fine">{`Chart: market cap (FDV in GNOT) after each trade, from the curve. ${IS_MAINNET ? 'Demo curve: symbolic numbers.' : 'Symbolic testnet numbers.'}`}</p>
                   {pro && <Holders holders={d.holders} />}
                 </>
               )

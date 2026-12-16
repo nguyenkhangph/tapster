@@ -154,7 +154,7 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
     ? `${window.location.origin}${window.location.pathname}${window.location.hash.startsWith('#/scan/') ? window.location.hash : `#/scan/${done.a.pkgPath}`}`
     : ''
   const shareText = done
-    ? `${done.a.pkgPath}: ${t(lang, `label${shownLabel}`)} ${done.a.result.score}/100 — Tapster (testnet demo, Onyx)`
+    ? `${done.a.pkgPath}: ${t(lang, `label${shownLabel}`)} ${done.a.result.score}/100 — Tapster (${IS_MAINNET ? 'Gno.land mainnet' : 'testnet demo, Onyx'})`
     : ''
 
   return (

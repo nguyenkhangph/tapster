@@ -1,3 +1,4 @@
+import { IS_MAINNET } from '../../lib/network'
 // Pro: Pons-style single page (Identity + Economics), dark theme, live "On the board" card.
 import type { Lang } from '../../i18n'
 import { t } from '../../i18n'
@@ -18,7 +19,7 @@ export function TokenPreviewCard({ f }: { f: CreateForm; lang: Lang }) {
   ]
   return (
     <aside className="board-card" aria-label={'On the board'}>
-      <p className="eyebrow">{'On the board'} <span className="tag-testnet">TESTNET DEMO</span></p>
+      <p className="eyebrow">{'On the board'} <span className="tag-testnet">{IS_MAINNET ? 'DEMO CURVE' : 'TESTNET DEMO'}</span></p>
       <div className="bc-head">
         <TokenImage f={f} size={64} />
         <div className="bc-id">

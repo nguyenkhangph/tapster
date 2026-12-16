@@ -1,12 +1,13 @@
 // Adena wallet (https://docs.adena.app). The user always signs; Tapster never
 // holds keys. Several MsgCalls are bundled in one DoContract signature.
-import { NETWORK } from './network'
+import { IS_MAINNET, NETWORK } from './network'
 
 type AdenaResponse<T = unknown> = { status: string; type: string; message?: string; data?: T }
 
 type Adena = {
   AddEstablish: (name: string) => Promise<AdenaResponse>
-  GetAccount: () => Promise<AdenaResponse<{ address: string; chainId: string }>>
+  GetAccount: () => Promise<AdenaResponse<{ address: string; chainId?: string }>>
+  GetNetwork?: () => Promise<AdenaResponse<{ chainId?: string }>>
   DoContract: (tx: {
     messages: { type: string; value: Record<string, unknown> }[]
     gasFee: number
@@ -28,7 +29,10 @@ export async function connect(): Promise<{ address: string; chainId: string }> {
   await window.adena.AddEstablish('Tapster')
   const acc = await window.adena.GetAccount()
   if (!acc.data) throw new Error(acc.message || 'Adena: no account')
-  return { address: acc.data.address, chainId: acc.data.chainId }
+  // Newer Adena builds leave chainId out of GetAccount: ask GetNetwork instead.
+  let chainId = acc.data.chainId ?? ''
+  if (!chainId && window.adena.GetNetwork) chainId = (await window.adena.GetNetwork()).data?.chainId ?? ''
+  return { address: acc.data.address, chainId }
 }
 
 /** B09: Tapster only signs on Onyx. */
@@ -57,12 +61,19 @@ export const msgCall = (caller: string, c: Call) => ({
   value: { caller, send: c.send ?? '', pkg_path: c.pkg, func: c.func, args: c.args },
 })
 
+/**
+ * Fee for a call. Onyx: 0.02 ugnot per gas unit (1 GNOT for 50 M gas).
+ * Mainnet: the minimum is 1 ugnot per 1000 gas; pay twice that (0.1 GNOT for 50 M gas).
+ */
+export function gasFeeFor(gasWanted: number, mainnet = IS_MAINNET): number {
+  return mainnet ? Math.max(100_000, Math.ceil(gasWanted / 500)) : Math.max(1_000_000, Math.ceil(gasWanted / 50))
+}
+
 export async function signAndSend(caller: string, calls: Call[], gasWanted = 50_000_000) {
   if (!window.adena) throw new Error('ADENA_MISSING')
   const res = await window.adena.DoContract({
     messages: calls.map((c) => msgCall(caller, c)),
-    // Same gas price as the default (0.02 ugnot per gas unit): 1 GNOT for 50 M gas.
-    gasFee: Math.max(1_000_000, Math.ceil(gasWanted / 50)),
+    gasFee: gasFeeFor(gasWanted),
     gasWanted,
   })
   if (res.status !== 'success') throw new Error(res.message || res.type)
@@ -97,7 +108,7 @@ export function gnokeyCommands(calls: Call[], key = 'mykey', chainId = NETWORK.c
         `gnokey maketx call -pkgpath "${c.pkg}" -func "${c.func}"`,
         ...c.args.map((a) => `-args "${a.replace(/"/g, '\\"')}"`),
         c.send ? `-send "${c.send}"` : '',
-        `-gas-fee ${Math.max(1_000_000, Math.ceil(gasWanted / 50))}ugnot -gas-wanted ${gasWanted} -broadcast -chainid ${chainId} -remote ${remote} ${key}`,
+        `-gas-fee ${gasFeeFor(gasWanted, chainId === 'gnoland-1')}ugnot -gas-wanted ${gasWanted} -broadcast -chainid ${chainId} -remote ${remote} ${key}`,
       ]
         .filter(Boolean)
         .join(' \\\n  '),

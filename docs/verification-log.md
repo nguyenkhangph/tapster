@@ -108,3 +108,23 @@ Wallet `g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj`, Adena on `onyx-1`, preview `t
 - Tx `55126779849e469836445e59c643f31c04a76059c721537a0d702a49a0f1a84f`, block 1,858,454, no error, gas used 57,458,837.
 - On chain: `tokenmeta.Description("FOAM")` = "First Tapster token with its description and image hash stored on chain by tokenmeta v1"; `tokenmeta.ImageSHA256("FOAM")` = `56fb1467e689f29e2d875f4ee94e00604563ef52438468478b4e3b38c08a694f`, the same hash as in the image URL from `v3.GetInfo("FOAM")`.
 - Production: `VITE_TAPSTER_TOKENMETA` set for production on 14/12 after this test; main deployed at `e876e0a`. On tapster-three.vercel.app the Pro form now shows "One Adena signature: 4 calls (Deposit → Approve → LaunchToken → SetMeta)", and the board lists $FOAM with its image (0.48% of the 200 GNOT fund).
+
+## Mainnet deployment (gnoland-1)
+
+Submitted on 2026-12-16 from the mainnet preview's Deploy page with Adena (wallet `g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj`, the
+same key that deployed on Onyx), one `/vm.m_addpkg` per package. Every transaction succeeded.
+Mainnet reviews new packages (GPAS, https://gpas.gno.land/) and enables them about an hour after
+they pass; the storage deposit is taken when a package is enabled.
+
+| package | block | time | tx hash | gas used |
+|---|---:|---|---|---:|
+| `gno.land/p/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/curve/v0` | 2,328,171 | 2026-12-16 15:07:52 UTC | `ec02642ac793614e4cae4ef1c3c76f8bc2ad92038e152be97a8197396b4efee7` | 14,342,470 |
+| `gno.land/p/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/fees/v0` | 2,328,208 | 2026-12-16 15:10:14 UTC | `671fc0e38f9770a7c0fb173665b76f81d8fde3d62264ab0c7f3106313892d6d0` | 6,217,342 |
+| `gno.land/p/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/antisnipe/v0` | 2,328,214 | 2026-12-16 15:10:39 UTC | `23db2407c564d73bc45d12a32578c01cf673b1a021887929da77ffe9792298a1` | 3,985,551 |
+| `gno.land/p/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/score/v0` | 2,328,226 | 2026-12-16 15:11:27 UTC | `cd96fdc631551124e148ff101fadd6fff29b84273404802820eb38dc71f7a54a` | 9,710,028 |
+| `gno.land/p/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/taxpolicy/v0` | 2,328,228 | 2026-12-16 15:11:34 UTC | `a4962f981f25b7e6ac61d80b82a464a88776acdb028be5f43ca4769b34bf94dd` | 7,997,912 |
+| `gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/registry/v1` | 2,328,231 | 2026-12-16 15:11:49 UTC | `8e69c1e276b2d64afbb6ede3a5a53df9c296c14ca3d916e7cbf5d6d7584640ad` | 12,231,582 |
+| `gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v3` | 2,328,235 | 2026-12-16 15:12:03 UTC | `7274d2ef5f17b5fc8e5b66219433976872950108368eb8c45677c41c51d5c295` | 47,846,972 |
+| `gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/tokenmeta/v1` | 2,328,269 | 2026-12-16 15:14:15 UTC | `9f27460e358f38c8a211a2a6636176f4e4589bbb6f9e0ece0f0b27d4417b9dff` | 16,628,374 |
+
+Gas fees paid for the 8 transactions: 0.130860 GNOT (balance 50.000000 → 49.869140 GNOT).

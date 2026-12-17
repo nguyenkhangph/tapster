@@ -12,7 +12,7 @@ const dict = {
   pro: { en: 'Pro' },
   connect: { en: 'Connect Adena' },
   noAdena: { en: 'Adena wallet not found. Install the Adena extension and reload.' },
-  scanPlaceholder: { en: 'Paste a package path, e.g. gno.land/r/gnoland/wugnot' },
+  scanPlaceholder: { en: 'Paste a path: gno.land/r/…' },
   scanBtn: { en: 'Check' },
   scanning: { en: 'Reading on-chain source…' },
   trySamples: { en: 'Try a built-in sample:' },

@@ -11,21 +11,19 @@ const pick = (key: string, fallback: string) => (env[key] && env[key]!.trim()) |
 export const BUILD_CHAIN_ID = pick('VITE_CHAIN_ID', 'onyx-1')
 
 /**
- * ?net=onyx / ?net=mainnet on the URL: view the other network read-only. Read once at load and
- * kept in sessionStorage while the visitor moves between hash routes.
+ * ?net=onyx / ?net=mainnet on the URL: view the other network read-only. Only the URL decides,
+ * so opening any link without ?net= (e.g. the next step of the judges' tour) is back on the
+ * build's own network. Hash links (#/…) keep the ?net= of the page they are on.
  */
-export function viewNetFrom(search: string, stored: string | null): 'onyx' | 'mainnet' | null {
+export function viewNetFrom(search: string): 'onyx' | 'mainnet' | null {
   const q = new URLSearchParams(search).get('net')
-  if (q === 'onyx' || q === 'mainnet') return q
-  return stored === 'onyx' || stored === 'mainnet' ? stored : null
+  return q === 'onyx' || q === 'mainnet' ? q : null
 }
 function readViewNet(): 'onyx' | 'mainnet' | null {
   if (typeof window === 'undefined') return null
-  let stored: string | null = null
-  try { stored = window.sessionStorage.getItem('tapster-net') } catch { /* storage blocked */ }
-  const v = viewNetFrom(window.location.search, stored)
-  try { if (v) window.sessionStorage.setItem('tapster-net', v) } catch { /* storage blocked */ }
-  return v
+  // Earlier builds kept the choice in sessionStorage; drop it so a tab cannot stay stuck.
+  try { window.sessionStorage.removeItem('tapster-net') } catch { /* storage blocked */ }
+  return viewNetFrom(window.location.search)
 }
 const VIEW_NET = readViewNet()
 const CHAIN_ID = VIEW_NET === 'onyx' ? 'onyx-1' : VIEW_NET === 'mainnet' ? 'gnoland-1' : BUILD_CHAIN_ID

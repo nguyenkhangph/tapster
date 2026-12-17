@@ -108,7 +108,7 @@ export default function App() {
       {READ_ONLY && (
         <p className="status warn banner" role="note">
           {`Viewing the ${NETWORK.name} ${IS_MAINNET ? 'mainnet' : 'testnet'} (read-only).`}{!IS_MAINNET && ' Testnet GNOT has no value.'}{' '}
-          <a href={`?net=${BUILD_CHAIN_ID === 'gnoland-1' ? 'mainnet' : 'onyx'}#/board`} onClick={() => { try { sessionStorage.removeItem('tapster-net') } catch { /* storage blocked */ } }}>
+          <a href={`${window.location.pathname}#/board`}>
             {BUILD_CHAIN_ID === 'gnoland-1' ? 'Back to mainnet' : 'Back to Onyx'}
           </a>
         </p>

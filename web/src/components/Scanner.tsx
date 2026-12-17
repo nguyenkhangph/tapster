@@ -209,6 +209,13 @@ export function Scanner({ lang, pro, initial }: { lang: Lang; pro: boolean; init
         {st.kind === 'error' && (
           <div className="status error" role="alert">
             <p>{t(lang, st.why)}</p>
+            {st.why === 'notFound' && IS_MAINNET && lastRun && /\/tapster\/samples\//.test(lastRun) && (
+              <p>
+                {'The Tapster sample realms live on the Onyx testnet. '}
+                <a href={`?net=onyx#/scan/${lastRun}`}>{'Open this one on Onyx (read-only)'}</a>
+                {' or try the built-in '}<a href="#/scan/honeypot">{'honeypot sample'}</a>{'.'}
+              </p>
+            )}
             {st.why === 'netError' && lastRun && (
               <p><button className="btn small" onClick={() => run(lastRun)}>{'Retry'}</button></p>
             )}

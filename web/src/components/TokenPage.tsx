@@ -220,7 +220,7 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
                   {d.trades.length === 0 ? <p className="note">{'No trades yet.'}</p> : (
                     <div className="table-scroll">
                       <table className="tp-trades">
-                        <thead><tr><th>{'Time'}</th><th>{'Side'}</th><th>GNOT</th><th>Token</th>{pro && <th>{'Wallet'}</th>}<th>{'Block'}</th>{pro && <th>Tx</th>}</tr></thead>
+                        <thead><tr><th>{'Time'}</th><th>{'Side'}</th><th>GNOT</th><th>Token</th>{pro && <th>{'Wallet'}</th>}<th>{'Block'}</th><th>Tx</th></tr></thead>
                         <tbody>
                           {[...d.trades].reverse().slice(0, 50).map((x, i) => (
                             <tr key={i}>
@@ -230,7 +230,7 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
                               <td>{fmt(BigInt(x.tokens), 0)}</td>
                               {pro && <td title={x.who}>{x.who ? <a href={`#/u/${x.who}`}>{short(x.who)}</a> : '–'}</td>}
                               <td>{x.height}</td>
-                              {pro && <td>{x.hash ? <a href={txLink(x.hash)} target="_blank" rel="noreferrer">gnoscope</a> : '–'}</td>}
+                              <td>{x.hash ? <a href={txLink(x.hash)} target="_blank" rel="noreferrer">gnoscope</a> : '–'}</td>
                             </tr>
                           ))}
                         </tbody>

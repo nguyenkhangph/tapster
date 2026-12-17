@@ -37,4 +37,10 @@ describe('profile', () => {
   it('sums creator fees per launched token', () => {
     expect(creatorFees([TAPX, CAT], details, ME)).toEqual([{ token: TAPX, taxBps: 200, total: 20000n, trades: 1 }])
   })
+  it('carries the Launch tx hash and block into the Launch row', () => {
+    const T = tk('TAPX', ME, { createdHeight: 2338101, launchHash: '3b5bf4e8' })
+    const row = activityOf([T], new Map(), ME).find((r) => r.kind === 'Launch')!
+    expect(row.height).toBe(2338101)
+    expect(row.hash).toBe('3b5bf4e8')
+  })
 })

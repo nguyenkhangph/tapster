@@ -34,3 +34,9 @@ export function fundPct(progressBps: number, reserveUgnot: string | bigint | num
   if (progressBps === 0 && reserve > 0n) return '<0.01%'
   return (progressBps / 100).toFixed(progressBps > 0 && progressBps < 100 ? 2 : progressBps % 100 ? 1 : 0) + '%'
 }
+
+/** Holder share: "<0.01%" when the wallet holds something but the basis points round to 0. */
+export function holderPct(pctBps: number, balance: string | bigint): string {
+  if (pctBps === 0 && BigInt(balance || 0) > 0n) return '<0.01%'
+  return `${(pctBps / 100).toFixed(2)}%`
+}

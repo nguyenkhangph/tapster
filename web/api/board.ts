@@ -325,7 +325,8 @@ export default async function handler(req: Request): Promise<Response> {
   }))
 
   // The board is useful without the indexer: wait for it at most 2.5 s more, inside the
-  // budget, then use this instance's last indexer answer (≤ 15 min old) if there is one.
+  // budget, then use this instance's last indexer answer (≤ 15 min old) if there is one,
+  // else wait for the rest of the budget.
   const TOO_SLOW = Symbol('slow')
   let stats = await Promise.race([
     statsP,
@@ -337,8 +338,19 @@ export default async function handler(req: Request): Promise<Response> {
       stats = foldEvents(cached.data.events, cached.data.times, now)
       errors.push(`indexer: slow, used its answer from ${Math.round((now - cached.at) / 1000)} s ago`)
     } else {
-      stats = null
-      errors.push('indexer: too slow, skipped')
+      // No cached answer on this instance (cold start): give the indexer the rest of the
+      // budget rather than drop Volume / New / Active from the board.
+      const late = await Promise.race([
+        statsP,
+        new Promise<typeof TOO_SLOW>((r) => setTimeout(() => r(TOO_SLOW), Math.max(0, leftOf(dl) - 300))),
+      ])
+      if (late === TOO_SLOW) {
+        stats = null
+        errors.push('indexer: too slow, skipped')
+      } else {
+        stats = late
+        errors.push('indexer: slow, waited for it (no cached answer)')
+      }
     }
   }
   const tokens = perRealm.flat().filter((x) => x != null).map((x) => toRow(x.realm, x.info, {

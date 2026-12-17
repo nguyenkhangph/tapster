@@ -676,7 +676,7 @@ main { animation: page-in 120ms ease-out; }
 .tp-title h2 { font-size: clamp(1.6rem, 3vw, 2.2rem); }
 .tp-title .br-sym { font-size: 1.1rem; }
 .bar.tall { height: 14px; border-width: 1.5px; position: relative; }
-.bar.tall::after { content: '100%'; position: absolute; right: 6px; top: 50%; transform: translateY(-50%); font-size: 0.62rem; font-weight: 700; color: var(--fg-muted); }
+.bar.tall::after { content: none; position: absolute; right: 6px; top: 50%; transform: translateY(-50%); font-size: 0.62rem; font-weight: 700; color: var(--fg-muted); }
 .bar.tall.done::after { content: ''; }
 .tp-stats { gap: 0.7rem; }
 .tp-stats div { padding: 0.65rem 0.8rem; border-radius: var(--r-md); background: var(--surface); }
@@ -760,3 +760,15 @@ main { animation: page-in 120ms ease-out; }
 .board-grid .card { grid-template-columns: minmax(0, 1fr); }
 .board-grid .card > * { min-width: 0; }
 .board-grid .card .cap-chart { width: 100%; display: block; }
+
+/* Pre-submit: phones (390 / 375 px). */
+.token-page > * { min-width: 0; }          /* grid children may shrink, so tables scroll inside .table-scroll */
+.table-scroll { max-width: 100%; -webkit-overflow-scrolling: touch; }
+.profile .tp-trades th, .profile .tp-trades td { white-space: nowrap; }
+@media (max-width: 760px) {
+  /* Nav: two short lines instead of a clipped scrolling line; every item visible, 40 px tall. */
+  .top nav { flex-wrap: wrap; overflow-x: visible; gap: 0 1rem; -webkit-mask-image: none; mask-image: none; padding-right: 0; }
+  .top nav a { min-height: 40px; }
+  .board-tabs { max-width: 100%; }
+}
+.board-tabs button:disabled { opacity: 0.45; cursor: not-allowed; }

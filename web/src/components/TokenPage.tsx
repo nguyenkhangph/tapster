@@ -6,7 +6,7 @@ import { GraduationProof, RegistryLine } from './Proof'
 /** RecordAttestation for mainnet $TAPX (registry/v1), block 2,349,969. */
 const MAINNET_TAPX_ATTEST_TX = 'c3b35109d40b9f83cfb046360c035dab0cb4adf67aa2b1d0bc17491b0df70334'
 import { apiBoard, IS_MAINNET, NETWORK, txLink } from '../lib/network'
-import { chartState, fundPct, yRange } from '../lib/display'
+import { chartState, fundPct, holderPct, yRange } from '../lib/display'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { type Lang } from '../i18n'
 import { GRADUATE_GAS, buyCalls, connectOnyx, gnokeyCommands, graduateCalls, sellCalls, signAndSend, walletError, withSlippage, type Call } from '../lib/adena'
@@ -481,7 +481,7 @@ function Holders({ holders }: { holders: TokenDetail['holders'] }) {
                 <td>{i + 1}</td>
                 <td title={h.address}><a href={`#/u/${h.address}`}>{short(h.address)}</a></td>
                 <td>{fmt(BigInt(h.balance), 0)}</td>
-                <td>{(h.pctBps / 100).toFixed(2)}%</td>
+                <td>{holderPct(h.pctBps, h.balance)}</td>
               </tr>
             ))}
           </tbody>

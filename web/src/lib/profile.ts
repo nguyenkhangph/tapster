@@ -21,7 +21,7 @@ export function activityOf(tokens: BoardToken[], details: Map<string, TokenDetai
   const rows: ActivityRow[] = []
   for (const tk of tokens) {
     if (tk.creator === addr) {
-      rows.push({ kind: 'Launch', token: tk, t: tk.createdAt ?? null, height: null })
+      rows.push({ kind: 'Launch', token: tk, t: tk.createdAt ?? null, height: tk.createdHeight ?? null, hash: tk.launchHash ?? undefined })
       if (tk.status === 'graduated' && tk.graduatedHeight) rows.push({ kind: 'Graduate', token: tk, t: null, height: tk.graduatedHeight })
     }
     for (const tr of details.get(tk.key)?.trades ?? []) {

@@ -48,6 +48,8 @@ export type BoardToken = {
   graduatedHeight: number
   // from the indexer (null when it is down)
   createdAt: number | null // unix ms
+  createdHeight?: number | null // Launch block (indexer)
+  launchHash?: string | null // Launch tx hash (indexer)
   lastTradeAt: number | null
   volume24h: string | null // ugnot gross
   volumeAll: string | null
@@ -152,7 +154,7 @@ export function duplicateSymbols(tokens: BoardToken[]): Set<string> {
 
 export type RawEvent = { type: string; pkg: string; attrs: Record<string, string>; height: number; hash?: string }
 
-export type Stats = Pick<BoardToken, 'createdAt' | 'lastTradeAt' | 'volume24h' | 'volumeAll' | 'trades24h'> & { tradesList: Trade[] }
+export type Stats = Pick<BoardToken, 'createdAt' | 'lastTradeAt' | 'volume24h' | 'volumeAll' | 'trades24h'> & { tradesList: Trade[]; createdHeight?: number | null; launchHash?: string | null }
 
 
 /** Folds Launch/Buy/Sell events (any order) into stats per realm.SYMBOL. */
@@ -175,6 +177,8 @@ export function foldEvents(events: RawEvent[], heightTime: Map<number, number>, 
     const t = heightTime.get(e.height) ?? null
     if (e.type === 'Launch') {
       if (t != null) s.createdAt = t
+      s.createdHeight = e.height
+      if (e.hash) s.launchHash = e.hash
       continue
     }
     if (e.type !== 'Buy' && e.type !== 'Sell') continue
@@ -244,6 +248,8 @@ export function toRow(realm: string, info: TokenInfo, extra: {
     score: extra.score?.score ?? null, label: extra.score?.label ?? null,
     poolPath: extra.poolPath ?? '', graduatedHeight: extra.graduatedHeight ?? 0,
     createdAt: st ? st.createdAt : null,
+    createdHeight: st?.createdHeight ?? null,
+    launchHash: st?.launchHash ?? null,
     lastTradeAt: st ? st.lastTradeAt : null,
     volume24h: st ? st.volume24h : null,
     volumeAll: st ? st.volumeAll : null,

@@ -3,7 +3,7 @@ import { apiBoard, IS_MAINNET, NETWORK, READ_ONLY } from '../lib/network'
 import { GraduationProof } from './Proof'
 import { boardStats } from '../lib/stats'
 import { change24hLabel, chartState, fundPct, yRange } from '../lib/display'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { t, type Lang } from '../i18n'
 import { TABS, TIME_TABS, duplicateSymbols, shownLabel, tabRows, trending, type BoardData, type BoardToken, type TabId } from '../lib/board'
 import { fmt } from '../lib/curve'
@@ -184,8 +184,15 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
   }, [load])
 
   const indexerUp = data?.indexer ?? false
-  const tabs = TABS.filter((x) => indexerUp || !TIME_TABS.includes(x))
-  const activeTab = tabs.includes(tab) ? tab : 'mcap'
+  // Indexer slow: keep Volume / New / Active visible but disabled, and retry a few times.
+  const tabs = TABS
+  const retries = useRef(0)
+  useEffect(() => {
+    if (!data || data.indexer || retries.current >= 3) return
+    const id = setTimeout(() => { retries.current += 1; load() }, 8_000)
+    return () => clearTimeout(id)
+  }, [data, load])
+  const activeTab = indexerUp || !TIME_TABS.includes(tab) ? tab : 'mcap'
   const tokens = useMemo(() => data?.tokens ?? [], [data])
   const dup = useMemo(() => duplicateSymbols(tokens), [tokens])
   const rows = useMemo(() => {
@@ -241,6 +248,7 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
       <div className="board-tabs" role="tablist" aria-label={'Tabs'}>
         {tabs.map((x) => (
           <button key={x} role="tab" aria-selected={x === activeTab} className={x === activeTab ? 'on' : ''}
+            disabled={!indexerUp && TIME_TABS.includes(x)} title={!indexerUp && TIME_TABS.includes(x) ? 'Indexer slow, retrying…' : undefined}
             onClick={(e) => { setTab(x); e.currentTarget.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' }) }}>
             {TAB_LABEL[x][lang]}
           </button>
@@ -289,7 +297,7 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
         )}
         {data?.stale && <p className="note">{'The chain is slow: showing the last good board.'}</p>}
         {data && !indexerUp && (
-          <p className="note">{`The ${NETWORK.name} indexer is slow: tabs that need times (Volume, New, Active) are hidden for now.`}</p>
+          <p className="note">{`The ${NETWORK.name} indexer is slow: tabs that need times (Volume, New, Active) are off for now; retrying.`}</p>
         )}
       </div>
 
@@ -408,17 +416,17 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
 /** Live totals from /api/board only: "–" when the indexer is down, never a made-up 0. */
 function StatsStrip({ tokens, indexerUp, updated }: { tokens: BoardToken[]; indexerUp: boolean; updated: string }) {
   const s = boardStats(tokens, indexerUp)
-  const items: [string, string][] = [
+  const items: [string, string, string?][] = [
     ['Tokens launched', String(s.launched)],
     ['Trades', indexerUp ? String(s.trades) : '–'],
     ['Volume', s.volume == null ? '–' : `${fmt(s.volume, 2)} GNOT`],
-    ['Holders (per token, summed)', String(s.holders)],
+    ['Holders', String(s.holders), 'Summed per token: a wallet holding two tokens counts twice'],
     ['Graduated', String(s.graduated)],
   ]
   return (
     <div className="stats-wrap">
       <ul className="stats-strip" aria-label={`Live ${NETWORK.name} stats`}>
-        {items.map(([k, v]) => <li key={k}><strong>{v}</strong><span>{k}</span></li>)}
+        {items.map(([k, v, tip]) => <li key={k} title={tip}><strong>{v}</strong><span>{k}{tip ? ' ⓘ' : ''}</span></li>)}
       </ul>
       <p className="fine">
         {`Updated ${updated}, from ${NETWORK.chainId} via RPC + indexer.`}

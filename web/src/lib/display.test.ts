@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { change24hLabel, chartState, fundPct, yRange } from './display'
+import { change24hLabel, chartState, fundPct, holderPct, yRange } from './display'
 
 describe('chartState', () => {
   it('0 trades (launch point only) is empty', () => {
@@ -41,5 +41,13 @@ describe('fundPct', () => {
   it('keeps the usual format', () => {
     expect(fundPct(48, '1')).toBe('0.48%')
     expect(fundPct(10000, '1')).toBe('100%')
+  })
+})
+
+describe('holderPct', () => {
+  it('shows <0.01% for a small holder', () => expect(holderPct(0, '13459099266')).toBe('<0.01%'))
+  it('keeps two decimals otherwise', () => {
+    expect(holderPct(1250, '1')).toBe('12.50%')
+    expect(holderPct(0, '0')).toBe('0.00%')
   })
 })

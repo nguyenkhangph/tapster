@@ -69,6 +69,10 @@ describe('indexer events', () => {
     expect(s.lastTradeAt).toBe(NOW - 1000)
     expect(s.tradesList.length).toBe(2)
   })
+  it('keeps the Launch block and tx hash', () => {
+    const m = foldEvents([{ type: 'Launch', pkg: 'r/v3', height: 2338101, hash: '3b5bf4e8', attrs: { symbol: 'TAPX' } }], new Map(), NOW)
+    expect(m.get('r/v3.TAPX')).toMatchObject({ createdHeight: 2338101, launchHash: '3b5bf4e8' })
+  })
 })
 
 describe('qeval parsers (real Onyx output, 12/12/2026)', () => {

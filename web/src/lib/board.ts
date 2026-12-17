@@ -19,7 +19,7 @@ export function fundProgressBps(reserve: bigint, curveVersion: string, status: s
   return Math.max(0, Math.min(10_000, bps))
 }
 
-export type Trade = { t: number; side: 'buy' | 'sell'; gross: string; tokens: string; height: number; who?: string; hash?: string }
+export type Trade = { t: number; side: 'buy' | 'sell'; gross: string; tokens: string; height: number; who?: string; hash?: string; creatorFee?: string }
 /** One holder of a token, from the indexer's grc20 Transfer events (P1-12). */
 export type Holder = { address: string; balance: string; pctBps: number }
 
@@ -189,7 +189,8 @@ export function foldEvents(events: RawEvent[], heightTime: Map<number, number>, 
       }
     }
     const who = e.type === 'Buy' ? e.attrs.buyer : e.attrs.seller
-    s.tradesList.push({ t: t ?? 0, side: e.type === 'Buy' ? 'buy' : 'sell', gross: gross.toString(), tokens: tokens.toString(), height: e.height, ...(who ? { who } : {}), ...(e.hash ? { hash: e.hash } : {}) })
+    const fee = creatorFeeOf(e.type, e.attrs)
+    s.tradesList.push({ t: t ?? 0, side: e.type === 'Buy' ? 'buy' : 'sell', gross: gross.toString(), tokens: tokens.toString(), height: e.height, ...(who ? { who } : {}), ...(e.hash ? { hash: e.hash } : {}), ...(fee != null ? { creatorFee: fee.toString() } : {}) })
   }
   return out
 }
@@ -276,4 +277,18 @@ export function foldHolders(transfers: TransferEv[], supply: bigint, max = 10): 
     .sort((a, b) => (a[1] === b[1] ? a[0].localeCompare(b[0]) : a[1] > b[1] ? -1 : 1))
     .slice(0, max)
     .map(([address, b]) => ({ address, balance: b.toString(), pctBps: supply > 0n ? Number((b * 10_000n) / supply) : 0 }))
+}
+
+/**
+ * Creator fee paid to the token's creator by one trade (ugnot). Buy events carry it as `creator`;
+ * Sell events carry gross and net, so creator = gross − net − floor(gross × 1%) platform fee.
+ */
+export function creatorFeeOf(type: string, attrs: Record<string, string>): bigint | null {
+  if (type === 'Buy') return attrs.creator != null && attrs.creator !== '' ? BigInt(attrs.creator) : null
+  if (type === 'Sell' && attrs.gross && attrs.net) {
+    const gross = BigInt(attrs.gross)
+    const fee = gross - BigInt(attrs.net) - gross / 100n
+    return fee > 0n ? fee : 0n
+  }
+  return null
 }

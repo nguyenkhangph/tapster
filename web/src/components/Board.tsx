@@ -1,5 +1,7 @@
 // #/board — every Tapster token on Onyx, Pons-style (D29). Data: /api/board.
-import { IS_MAINNET, NETWORK } from '../lib/network'
+import { apiBoard, IS_MAINNET, NETWORK, READ_ONLY } from '../lib/network'
+import { GraduationProof } from './Proof'
+import { boardStats } from '../lib/stats'
 import { change24hLabel, chartState, fundPct, yRange } from '../lib/display'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { t, type Lang } from '../i18n'
@@ -160,10 +162,10 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
       // before the error and the Retry button are shown.
       let r: Response
       try {
-        r = await fetchWithTimeout('/api/board', { timeoutMs: RPC_TIMEOUT_MS })
+        r = await fetchWithTimeout(apiBoard(), { timeoutMs: RPC_TIMEOUT_MS })
         if (r.status >= 500) throw new Error(`HTTP ${r.status}`)
       } catch {
-        r = await fetchWithTimeout('/api/board', { timeoutMs: RPC_TIMEOUT_MS })
+        r = await fetchWithTimeout(apiBoard(), { timeoutMs: RPC_TIMEOUT_MS })
       }
       if (!r.ok) throw new Error(`HTTP ${r.status}`)
       const d = (await r.json()) as BoardData
@@ -218,6 +220,8 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
         {!IS_MAINNET && <span className="tag-testnet">TESTNET</span>}
       </div>
       {!pro && <FirstGuide />}
+      {data && <StatsStrip tokens={tokens} indexerUp={indexerUp} updated={updated} />}
+      {IS_MAINNET && !READ_ONLY && <GraduationProof />}
 
       {trend.length > 0 && (
         <div className="trending" aria-label="Trending">
@@ -334,6 +338,7 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
                         aria-pressed={pinned} aria-label={(pinned ? 'Unpin ' : 'Pin ') + tk.symbol}>{pinned ? '★' : '☆'}</button>
                     </span>
                   </div>
+                  <a className="card-by" href={`#/u/${tk.creator}`} title={tk.creator}>{`by ${tk.creator.slice(0, 6)}…${tk.creator.slice(-4)}`}</a>
                   <a href={tokenLink(tk)} className="card-chart" tabIndex={-1} aria-hidden="true">
                     <CapChart data={tk.spark} up={(tk.change24h ?? 0) >= 0} known={indexerUp} />
                   </a>
@@ -397,5 +402,28 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
         </p>
       )}
     </section>
+  )
+}
+
+/** Live totals from /api/board only: "–" when the indexer is down, never a made-up 0. */
+function StatsStrip({ tokens, indexerUp, updated }: { tokens: BoardToken[]; indexerUp: boolean; updated: string }) {
+  const s = boardStats(tokens, indexerUp)
+  const items: [string, string][] = [
+    ['Tokens launched', String(s.launched)],
+    ['Trades', indexerUp ? String(s.trades) : '–'],
+    ['Volume', s.volume == null ? '–' : `${fmt(s.volume, 2)} GNOT`],
+    ['Holders (per token, summed)', String(s.holders)],
+    ['Graduated', String(s.graduated)],
+  ]
+  return (
+    <div className="stats-wrap">
+      <ul className="stats-strip" aria-label={`Live ${NETWORK.name} stats`}>
+        {items.map(([k, v]) => <li key={k}><strong>{v}</strong><span>{k}</span></li>)}
+      </ul>
+      <p className="fine">
+        {`Updated ${updated}, from ${NETWORK.chainId} via RPC + indexer.`}
+        {s.onlyOwnWallet && ' All activity so far is from the project\'s own wallet; no outside users yet.'}
+      </p>
+    </div>
   )
 }

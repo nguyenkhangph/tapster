@@ -142,4 +142,33 @@ describe('GET /api/board on Gno.land mainnet', () => {
     const res = await handler(new Request('https://x/api/board?token=v1.CAT'))
     expect(res.status).toBe(404)
   })
+  it('?net=onyx reads the public Onyx RPC and all three launchpads, ignoring mainnet env', async () => {
+    process.env.BOARD_RPC = 'https://mainnet-only.example'
+    const hosts = new Set<string>()
+    const realms = new Set<string>()
+    vi.stubGlobal('fetch', vi.fn((url: string, init?: RequestInit) => {
+      hosts.add(new URL(url).host)
+      if (url.includes('graphql')) return hang(init)
+      const hexData = decodeURIComponent(url).split('data=0x')[1] ?? ''
+      const q = new TextDecoder().decode(Uint8Array.from(hexData.match(/../g)!.map((h) => parseInt(h, 16))))
+      realms.add(q.replace(/\.[A-Za-z]+\(.*$/, ''))
+      return Promise.resolve(answer(url))
+    }))
+    const { default: handler } = await import('./board')
+    const res = await handler(new Request('https://x/api/board?net=onyx'))
+    delete process.env.BOARD_RPC
+    expect(res.status).toBe(200)
+    expect(hosts.has('mainnet-only.example')).toBe(false)
+    expect(hosts.has('rpc.gno.land')).toBe(false)
+    expect([...hosts].some((h) => h.includes('onyx') || h.includes('bonynode'))).toBe(true)
+    expect([...realms].sort()).toEqual(['gno.land/r/x/tapster/launchpad/v1', 'gno.land/r/x/tapster/launchpad/v2', 'gno.land/r/x/tapster/launchpad/v3'])
+  })
+
+  it('netFor picks the network from ?net=', async () => {
+    const { netFor } = await import('./board')
+    expect(netFor('onyx')).toBe('onyx')
+    expect(netFor('mainnet')).toBe('mainnet')
+    expect(netFor(null)).toBe('mainnet')
+    expect(netFor('evil')).toBe('mainnet')
+  })
 })

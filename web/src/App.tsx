@@ -1,28 +1,24 @@
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { Toaster, toast } from './components/Toast'
-import { IS_MAINNET, NETWORK } from './lib/network'
-import { About } from './components/About'
+import { BUILD_CHAIN_ID, IS_MAINNET, NETWORK, READ_ONLY } from './lib/network'
 import { Board } from './components/Board'
 import { TokenPage } from './components/TokenPage'
 import { Create } from './components/Create'
-import { Curve } from './components/Curve'
-import { Deploy } from './components/Deploy'
 import { Scanner } from './components/Scanner'
+import { parseRoute, type Route } from './lib/route'
 import { t, type Lang } from './i18n'
 import { connectOnyx, walletError } from './lib/adena'
 import { reducedMotion, webglOK } from './three/support'
 
 const Bubbles = lazy(() => import('./three/Bubbles'))
+// Pages most visitors never open: their code (and Deploy's bundled package sources) loads on demand.
+const About = lazy(() => import('./components/About').then((m) => ({ default: m.About })))
+const Curve = lazy(() => import('./components/Curve').then((m) => ({ default: m.Curve })))
+const Deploy = lazy(() => import('./components/Deploy').then((m) => ({ default: m.Deploy })))
+const Profile = lazy(() => import('./components/Profile').then((m) => ({ default: m.Profile })))
 const bg3D = typeof window !== 'undefined' && webglOK() && !reducedMotion()
 
-type Route = { page: 'scan' | 'board' | 'token' | 'create' | 'curve' | 'about' | 'deploy'; arg?: string }
-
-function parse(hash: string): Route {
-  const [, page, ...rest] = hash.replace(/^#/, '').split('/')
-  if (page === 'token') return { page, arg: rest.join('/') }
-  if (page === 'board' || page === 'create' || page === 'curve' || page === 'about' || page === 'deploy') return { page }
-  return { page: 'scan', arg: rest.join('/') || undefined }
-}
+const parse = parseRoute
 
 const load = <T,>(k: string, d: T): T => {
   try {
@@ -53,6 +49,11 @@ export default function App() {
     return () => window.removeEventListener('hashchange', on)
   }, [])
   useEffect(() => save('pro', pro), [pro])
+  useEffect(() => {
+    if (route.page === 'notfound') document.title = 'Page not found · Tapster'
+    else if (route.page === 'u') document.title = 'Profile · Tapster'
+    else document.title = 'Tapster — clean tokens on Gno.land'
+  }, [route.page])
 
   const nav: [Route['page'], string][] = [
     ['scan', t(lang, 'navScan')],
@@ -101,21 +102,41 @@ export default function App() {
           >
             {addr ? `${addr.slice(0, 6)}…${addr.slice(-4)}` : t(lang, 'connect')}
           </button>
+          {addr && <a className="btn small ghost" href={`#/u/${addr}`}>{'Profile'}</a>}
         </div>
       </header>
+      {READ_ONLY && (
+        <p className="status warn banner" role="note">
+          {`Viewing the ${NETWORK.name} ${IS_MAINNET ? 'mainnet' : 'testnet'} (read-only).`}{!IS_MAINNET && ' Testnet GNOT has no value.'}{' '}
+          <a href={`?net=${BUILD_CHAIN_ID === 'gnoland-1' ? 'mainnet' : 'onyx'}#/board`} onClick={() => { try { sessionStorage.removeItem('tapster-net') } catch { /* storage blocked */ } }}>
+            {BUILD_CHAIN_ID === 'gnoland-1' ? 'Back to mainnet' : 'Back to Onyx'}
+          </a>
+        </p>
+      )}
       {err && <p className="status error banner" role="alert">{err}</p>}
       <main key={route.page}>
         {route.page === 'scan' && <Scanner lang={lang} pro={pro} initial={route.arg} />}
         {route.page === 'board' && <Board lang={lang} pro={pro} />}
         {route.page === 'token' && <TokenPage key={route.arg} lang={lang} pro={pro} arg={route.arg} />}
         {route.page === 'create' && <Create lang={lang} pro={pro} />}
-        {route.page === 'curve' && <Curve lang={lang} pro={pro} />}
-        {route.page === 'about' && <About lang={lang} />}
-        {route.page === 'deploy' && <Deploy lang={lang} />}
+        <Suspense fallback={<p className="note">Loading…</p>}>
+          {route.page === 'curve' && <Curve lang={lang} pro={pro} />}
+          {route.page === 'about' && <About lang={lang} />}
+          {route.page === 'deploy' && <Deploy lang={lang} />}
+          {route.page === 'u' && <Profile key={route.arg} lang={lang} pro={pro} address={route.arg ?? ''} />}
+        </Suspense>
+        {route.page === 'notfound' && (
+          <section className="notfound">
+            <h1>Page not found</h1>
+            <p>There is no page at this address.</p>
+            <p><a className="btn primary" href="#/board">Board</a> <a className="btn" href="#/scan">Check a token</a> <a className="btn" href="#/create">Create a token</a></p>
+          </section>
+        )}
       </main>
       <Toaster />
       <footer>
         <span>Tapster · Gnome Tavern hackathon · {IS_MAINNET ? `Gno.land mainnet (${NETWORK.chainId})` : `${NETWORK.name} testnet (${NETWORK.chainId})`}</span>
+        {IS_MAINNET && !READ_ONLY && <a href="?net=onyx#/token/v2/TAPX">See the testnet board with $TAPX graduated on GnoSwap</a>}
         <a href="https://github.com/nguyenkhangph/tapster" target="_blank" rel="noreferrer">GitHub</a>
       </footer>
     </div>

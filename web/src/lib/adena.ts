@@ -1,6 +1,6 @@
 // Adena wallet (https://docs.adena.app). The user always signs; Tapster never
 // holds keys. Several MsgCalls are bundled in one DoContract signature.
-import { IS_MAINNET, NETWORK } from './network'
+import { IS_MAINNET, NETWORK, READ_ONLY } from './network'
 
 type AdenaResponse<T = unknown> = { status: string; type: string; message?: string; data?: T }
 
@@ -25,6 +25,7 @@ declare global {
 export const hasAdena = () => typeof window !== 'undefined' && !!window.adena
 
 export async function connect(): Promise<{ address: string; chainId: string }> {
+  if (READ_ONLY) throw new Error('READ_ONLY')
   if (!window.adena) throw new Error('ADENA_MISSING')
   await window.adena.AddEstablish('Tapster')
   const acc = await window.adena.GetAccount()
@@ -46,6 +47,7 @@ export async function connectOnyx(): Promise<{ address: string; chainId: string 
 /** Human message for errors from connect/connectOnyx/signAndSend. */
 export function walletError(e: unknown, _lang: 'en' = 'en'): string {
   const m = (e as Error)?.message ?? String(e)
+  if (m === 'READ_ONLY') return `Viewing ${NETWORK.name} read-only. Switch to mainnet to trade.`
   if (m === 'ADENA_MISSING') return 'Adena wallet not found. Install the Adena extension and reload.'
   if (m.startsWith('WRONG_CHAIN:')) {
     const c = m.slice(12) || '?'
@@ -70,6 +72,7 @@ export function gasFeeFor(gasWanted: number, mainnet = IS_MAINNET): number {
 }
 
 export async function signAndSend(caller: string, calls: Call[], gasWanted = 50_000_000) {
+  if (READ_ONLY) throw new Error('READ_ONLY')
   if (!window.adena) throw new Error('ADENA_MISSING')
   const res = await window.adena.DoContract({
     messages: calls.map((c) => msgCall(caller, c)),

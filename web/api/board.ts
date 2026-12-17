@@ -14,18 +14,46 @@ import { parseGraduation, parseInfo, parseScore, parseSymbols, type Graduation }
 // Which chain this deployment reads: the same VITE_CHAIN_ID the page is built with
 // (CHAIN_ID overrides it for the function only). gnoland-1 = Gno.land mainnet.
 const MAINNET = (process.env.CHAIN_ID || process.env.VITE_CHAIN_ID || 'onyx-1') === 'gnoland-1'
-// Env RPCs first, then the chain's public RPCs, without duplicates: production had ONYX_RPC set to
-// the bonynode RPC, so the old "env or default" pair was bonynode twice (502 on 15/12).
-const RPCS = [...new Set([
-  process.env.BOARD_RPC, process.env.BOARD_RPC_FALLBACK,
-  ...(MAINNET
-    ? ['https://rpc.gno.land:443']
-    : [process.env.ONYX_RPC, process.env.ONYX_RPC_FALLBACK, 'https://rpc.onyx.testnets.gno.land:443', 'https://gno-onyx-rpc.bonynode.online']),
-].filter((x): x is string => !!x && x.startsWith('https://')))]
-const INDEXER = process.env.BOARD_INDEXER
-  || (MAINNET ? 'https://indexer.gno.land/graphql/query' : process.env.ONYX_INDEXER || 'https://indexer.onyx.testnets.gno.land/graphql/query')
-// Launchpad versions to list. Mainnet has only v3 (v1/v2 were never deployed there).
-const VERSIONS = (process.env.TAPSTER_VERSIONS || (MAINNET ? 'v3' : 'v1,v2,v3')).split(',').map((v) => v.trim()).filter((v) => /^v[123]$/.test(v))
+
+/** Everything that differs between Gno.land mainnet and the Onyx testnet. */
+type Net = {
+  name: 'mainnet' | 'onyx'
+  rpcs: string[]
+  indexer: string
+  versions: string[]
+  fromHeight: number
+  rpcIdx: number // the RPC that answered last goes first
+  lastGood: { at: number; body: BoardData } | null
+}
+
+function makeNet(mainnet: boolean): Net {
+  // The deployment's own chain may be tuned with env vars; the other one uses public endpoints.
+  const own = mainnet === MAINNET
+  const e = (k: string) => (own ? process.env[k] : undefined)
+  // Env RPCs first, then the chain's public RPCs, without duplicates: production had ONYX_RPC set to
+  // the bonynode RPC, so the old "env or default" pair was bonynode twice (502 on 15/12).
+  const rpcs = [...new Set([
+    e('BOARD_RPC'), e('BOARD_RPC_FALLBACK'),
+    ...(mainnet
+      ? ['https://rpc.gno.land:443']
+      : [e('ONYX_RPC'), e('ONYX_RPC_FALLBACK'), 'https://rpc.onyx.testnets.gno.land:443', 'https://gno-onyx-rpc.bonynode.online']),
+  ].filter((x): x is string => !!x && x.startsWith('https://')))]
+  const indexer = e('BOARD_INDEXER')
+    || (mainnet ? 'https://indexer.gno.land/graphql/query' : e('ONYX_INDEXER') || 'https://indexer.onyx.testnets.gno.land/graphql/query')
+  // Launchpad versions to list. Mainnet has only v3 (v1/v2 were never deployed there).
+  const versions = (e('TAPSTER_VERSIONS') || (mainnet ? 'v3' : 'v1,v2,v3')).split(',').map((v) => v.trim()).filter((v) => /^v[123]$/.test(v))
+  // First Tapster package: Onyx block 1,739,000; gnoland-1 was at 2,320,646 on 16/12, before the deploy.
+  const fromHeight = Number(e('BOARD_FROM_HEIGHT')) || (mainnet ? 2_320_000 : 1_739_000)
+  return { name: mainnet ? 'mainnet' : 'onyx', rpcs, indexer, versions, fromHeight, rpcIdx: 0, lastGood: null }
+}
+
+const NETS: Record<'mainnet' | 'onyx', Net> = { mainnet: makeNet(true), onyx: makeNet(false) }
+
+/** ?net=onyx / ?net=mainnet picks the chain per request; otherwise the deployment's own chain. */
+export function netFor(param: string | null): 'mainnet' | 'onyx' {
+  if (param === 'onyx' || param === 'mainnet') return param
+  return MAINNET ? 'mainnet' : 'onyx'
+}
 // Vercel stops a function that has not answered within 25 s (504). Every network call
 // below shares one 10 s deadline, inside that and inside the page's own 12 s wait, so the board always answers: with partial
 // data, or with the last good board this instance served.
@@ -33,8 +61,6 @@ const BUDGET_MS = Number(process.env.BOARD_BUDGET_MS) || 10_000 // the page give
 const RPC_TIMEOUT_MS = 7_000
 const INDEXER_TIMEOUT_MS = 8_000
 const HEDGE_MS = 1_200 // ask the second RPC if the first has not answered by then
-// First Tapster package: Onyx block 1,739,000; gnoland-1 was at 2,320,646 on 16/12, before the deploy.
-const FROM_HEIGHT = Number(process.env.BOARD_FROM_HEIGHT) || (MAINNET ? 2_320_000 : 1_739_000)
 
 function json(obj: unknown, status = 200, cache = true, sMaxAge = 45): Response {
   return new Response(JSON.stringify(obj), {
@@ -48,7 +74,7 @@ function json(obj: unknown, status = 200, cache = true, sMaxAge = 45): Response 
 }
 
 /** Each request carries its own deadline (several requests can share one instance). */
-type Deadline = { at: number }
+type Deadline = { at: number; net: Net }
 const leftOf = (d: Deadline) => d.at - Date.now()
 
 async function withTimeout(url: string, init: RequestInit, ms: number, d: Deadline, outer?: AbortSignal): Promise<Response> {
@@ -85,10 +111,10 @@ async function qevalOn(rpc: string, data: string, d: Deadline, signal: AbortSign
 
 // Hedged read: the RPC that answered last goes first; if it has not answered within
 // HEDGE_MS (or fails), the other one is asked too, and the first good answer wins.
-let rpcIdx = 0
 function qeval(d: Deadline, realm: string, expr: string): Promise<string> {
   const data = `${realm}.${expr}`
-  const order = RPCS.map((_, n) => (rpcIdx + n) % RPCS.length)
+  const RPCS = d.net.rpcs
+  const order = RPCS.map((_, n) => (d.net.rpcIdx + n) % RPCS.length)
   const ac = new AbortController()
   return new Promise<string>((resolve, reject) => {
     let pending = 0
@@ -103,7 +129,7 @@ function qeval(d: Deadline, realm: string, expr: string): Promise<string> {
       qevalOn(RPCS[i], data, d, ac.signal).then((v) => {
         if (settled) return
         settled = true
-        rpcIdx = i
+        d.net.rpcIdx = i
         clearTimeout(hedge)
         ac.abort()
         resolve(v)
@@ -128,7 +154,7 @@ function qeval(d: Deadline, realm: string, expr: string): Promise<string> {
 }
 
 async function gql<T>(d: Deadline, query: string, ms = INDEXER_TIMEOUT_MS): Promise<T> {
-  const res = await withTimeout(INDEXER, {
+  const res = await withTimeout(d.net.indexer, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ query }),
@@ -154,7 +180,7 @@ const b64hex = (s: string) => {
 /** Every grc20 Transfer of one token (by its exact grc20 key), including wallet-to-wallet ones. */
 async function tokenTransfers(d: Deadline, tokenKey: string): Promise<TransferEv[]> {
   const q = `{ getTransactions(
-      where: { success: { eq: true }, block_height: { gt: ${FROM_HEIGHT} },
+      where: { success: { eq: true }, block_height: { gt: ${d.net.fromHeight} },
                response: { events: { GnoEvent: { pkg_path: { eq: ${JSON.stringify(GRC20)} },
                  attrs: { key: { eq: "token" }, value: { eq: ${JSON.stringify(tokenKey)} } } } } } },
       order: { heightAndIndex: ASC }, limit: 10000
@@ -174,7 +200,7 @@ async function tokenTransfers(d: Deadline, tokenKey: string): Promise<TransferEv
 // Launch/Buy/Sell events of one realm (one smaller query per realm, run in parallel).
 async function realmEvents(d: Deadline, realm: string): Promise<{ rows: TxRow[]; realm: string }> {
   const q = `{ getTransactions(
-      where: { success: { eq: true }, block_height: { gt: ${FROM_HEIGHT} },
+      where: { success: { eq: true }, block_height: { gt: ${d.net.fromHeight} },
                response: { events: { GnoEvent: { pkg_path: { eq: ${JSON.stringify(realm)} } } } } },
       order: { heightAndIndex: ASC }, limit: 10000
     ) { hash block_height response { events { ... on GnoEvent { type pkg_path attrs { key value } } } } } }`
@@ -223,8 +249,7 @@ const indexerCache = new Map<string, { at: number; data: IndexerData }>()
 const INDEXER_CACHE_MAX_AGE_MS = 15 * 60_000
 const INDEXER_BACKGROUND_MS = 22_000 // a slow indexer answer still lands in the cache
 
-// The last good full board this instance served, returned when the chain is too slow.
-let lastGood: { at: number; body: BoardData } | null = null
+// The last good full board this instance served (per network, in Net.lastGood), returned when the chain is too slow.
 const LAST_GOOD_MAX_AGE_MS = 30 * 60_000
 
 const EMPTY: Stats = { createdAt: null, lastTradeAt: null, volume24h: '0', volumeAll: '0', trades24h: 0, tradesList: [] }
@@ -235,17 +260,21 @@ export default async function handler(req: Request): Promise<Response> {
   if (!lp) return json({ error: 'launchpad not configured' }, 503, false)
   const base = lp.replace(/\/v\d+$/, '')
   // ?token=v3.MCAT → one token, with its trades and graduation record.
-  const one = new URL(req.url).searchParams.get('token')
+  const params = new URL(req.url).searchParams
+  const net = NETS[netFor(params.get('net'))]
+  const VERSIONS = net.versions
+  const RPCS = net.rpcs
+  const one = params.get('token')
   const m = one ? one.match(/^(v[123])\.([A-Z][A-Z0-9]{1,9})$/) : null
   if (one && !m) return json({ error: 'token must look like v3.MCAT' }, 400, false)
   if (m && !VERSIONS.includes(m[1])) return json({ error: `launchpad ${m[1]} is not on this network` }, 404, false)
   const realms = m ? [`${base}/${m[1]}`] : VERSIONS.map((v) => `${base}/${v}`)
   const now = Date.now()
-  const dl: Deadline = { at: now + BUDGET_MS }
+  const dl: Deadline = { at: now + BUDGET_MS, net }
   const errors: string[] = []
 
-  const key = realms.join(',')
-  const freshP = indexerData({ at: now + INDEXER_BACKGROUND_MS }, realms).then((data) => {
+  const key = `${net.name}:${realms.join(',')}`
+  const freshP = indexerData({ at: now + INDEXER_BACKGROUND_MS, net }, realms).then((data) => {
     indexerCache.set(key, { at: Date.now(), data })
     console.log(`indexer: ${data.events.length} events in ${Date.now() - now} ms (${realms.length} realms)`)
     return data
@@ -327,7 +356,7 @@ export default async function handler(req: Request): Promise<Response> {
     const data = indexerCache.get(key)?.data
     const keyEv = data?.events.find((e) => e.type === 'Transfer' && e.attrs.token?.startsWith(`${x.realm}.${x.info.symbol}.`))
     if (keyEv && leftOf(dl) > 1_500) {
-      holders = await tokenTransfers({ at: Math.min(dl.at, Date.now() + 4_000) }, keyEv.attrs.token)
+      holders = await tokenTransfers({ at: Math.min(dl.at, Date.now() + 4_000), net }, keyEv.attrs.token)
         .then((tr) => foldHolders(tr, 1_000_000_000_000_000n))
         .catch((e) => { errors.push(`holders: ${(e as Error).message}`); return null })
     }
@@ -336,6 +365,7 @@ export default async function handler(req: Request): Promise<Response> {
   }
   const expected = lists.reduce((n, [, syms]) => n + syms.length, 0)
   const complete = lists.length === realms.length && tokens.length === expected
+  const lastGood = net.lastGood
   if (!complete && lastGood && now - lastGood.at < LAST_GOOD_MAX_AGE_MS && lastGood.body.tokens.length > tokens.length) {
     // Serve the last good board rather than a gap; short cache so it heals quickly.
     return json({ ...lastGood.body, stale: true, errors: [...errors, 'served the last good board'] }, 200, true, 10)
@@ -344,9 +374,9 @@ export default async function handler(req: Request): Promise<Response> {
     console.log(`board: chain unreachable after ${Date.now() - now} ms via ${RPCS.join(' , ')}: ${errors.slice(0, 3).join(' | ')}`)
     return json({ error: 'chain unreachable', errors }, 502, false)
   }
-  const body: BoardData = { updatedAt: now, indexer: stats != null, rpc: RPCS[rpcIdx], tokens, errors }
-  if (complete) lastGood = { at: now, body }
-  console.log(`board: ${tokens.length}/${expected} tokens, indexer=${stats != null}, ${Date.now() - now} ms, rpc=${RPCS[rpcIdx]}${errors.length ? `, errors=${errors.slice(0, 3).join(' | ')}` : ''}`)
+  const body: BoardData = { updatedAt: now, indexer: stats != null, rpc: RPCS[net.rpcIdx], tokens, errors }
+  if (complete) net.lastGood = { at: now, body }
+  console.log(`board: ${tokens.length}/${expected} tokens, indexer=${stats != null}, ${Date.now() - now} ms, rpc=${RPCS[net.rpcIdx]}${errors.length ? `, errors=${errors.slice(0, 3).join(' | ')}` : ''}`)
   return json(body, 200, true, complete && stats != null ? 45 : 10)
 }
 

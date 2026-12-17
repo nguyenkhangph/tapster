@@ -1,6 +1,11 @@
 // #/token/<version>/<SYMBOL> — one token: curve progress, stats, trades, graduation (D27),
 // and a Buy/Sell box signed with Adena. Data: /api/board?token=…, live quotes from the chain.
 import { toast } from './Toast'
+import { GraduationProof, RegistryLine } from './Proof'
+
+/** RecordAttestation for mainnet $TAPX (registry/v1), block 2,349,969. */
+const MAINNET_TAPX_ATTEST_TX = 'c3b35109d40b9f83cfb046360c035dab0cb4adf67aa2b1d0bc17491b0df70334'
+import { apiBoard, IS_MAINNET, NETWORK, txLink } from '../lib/network'
 import { chartState, fundPct, yRange } from '../lib/display'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { type Lang } from '../i18n'
@@ -12,7 +17,6 @@ import { DEMO_V1, EST_GRADUATION_COST, feePotWhenFull, fmt, planGraduation, real
 import { gnotBalance, gnowebLink, quoteBuy, quoteSell, tokenBalance } from '../lib/gno'
 import { isSafeImageUrl } from '../lib/image'
 import { RPC_TIMEOUT_MS, fetchWithTimeout, isTimeout } from '../lib/net'
-import { IS_MAINNET, NETWORK, txLink } from '../lib/network'
 import { MATURITY_ON } from '../lib/maturity'
 import { Journey, SafetyCard } from './Newbie'
 import { parseGnotAmount } from '../lib/tokenmeta'
@@ -69,7 +73,17 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
 
   const load = useCallback(async () => {
     try {
-      const r = await fetchWithTimeout(`/api/board?token=${encodeURIComponent(`${ver}.${symbol}`)}`, { timeoutMs: RPC_TIMEOUT_MS })
+      // #/token/TAPX (no version): open the one launchpad that has it, if exactly one does.
+      if (!symbol) {
+        const want = (ver ?? '').toUpperCase()
+        if (!/^[A-Z][A-Z0-9]{1,9}$/.test(want)) { setState('missing'); return }
+        const b = await fetchWithTimeout(apiBoard(), { timeoutMs: RPC_TIMEOUT_MS })
+        const rows = b.ok ? ((await b.json()) as { tokens: { symbol: string; version: string }[] }).tokens.filter((x) => x.symbol === want) : []
+        if (rows.length === 1) { window.location.replace(`#/token/${rows[0].version}/${want}`); return }
+        setState('missing')
+        return
+      }
+      const r = await fetchWithTimeout(apiBoard(`token=${encodeURIComponent(`${ver}.${symbol}`)}`), { timeoutMs: RPC_TIMEOUT_MS })
       if (r.status === 404 || r.status === 400) {
         setState('missing')
         return
@@ -93,7 +107,7 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
         <a href="#/board" className="back">← Board</a>
         <div className="state-card">
           <h3>No such token</h3>
-          <p>{`There is no $${symbol || '?'} on launchpad ${ver || '?'}.`}</p>
+          <p>{symbol ? `There is no $${symbol} on launchpad ${ver}.` : `No single token $${(ver || '?').toUpperCase()} on this network.`}</p>
           <div className="state-actions"><a className="btn primary" href="#/board">Back to the board</a></div>
         </div>
       </section>
@@ -159,10 +173,11 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
             <ScoreChip tk={tk} lang={lang} long />
             {!IS_MAINNET && <span className="tag-testnet">TESTNET</span>}
             <span className="tag-testnet">launchpad {tk.version}</span>
-            <span className="muted" title={tk.creator}>by {short(tk.creator)}</span>
+            <span className="muted" title={tk.creator}>by <a href={`#/u/${tk.creator}`}>{short(tk.creator)}</a></span>
             <a href={gnowebLink(tk.realm, `token/${tk.symbol}`)} target="_blank" rel="noreferrer">gnoweb</a>
             <a href={`#/scan/${tk.realm}.${tk.symbol}`}>{'See the score'}</a>
           </p>
+          <RegistryLine pkgPath={`${tk.realm}.${tk.symbol}`} tx={IS_MAINNET && tk.symbol === 'TAPX' && tk.version === 'v3' ? MAINNET_TAPX_ATTEST_TX : undefined} />
         </div>
       </div>
 
@@ -213,7 +228,7 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
                               <td className={x.side}>{x.side === 'buy' ? 'Buy' : 'Sell'}</td>
                               <td>{fmt(BigInt(x.gross), 2)}</td>
                               <td>{fmt(BigInt(x.tokens), 0)}</td>
-                              {pro && <td title={x.who}>{x.who ? short(x.who) : '–'}</td>}
+                              {pro && <td title={x.who}>{x.who ? <a href={`#/u/${x.who}`}>{short(x.who)}</a> : '–'}</td>}
                               <td>{x.height}</td>
                               {pro && <td>{x.hash ? <a href={txLink(x.hash)} target="_blank" rel="noreferrer">gnoscope</a> : '–'}</td>}
                             </tr>
@@ -230,6 +245,7 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
               )
           )}
 
+          {tab === 'grad' && IS_MAINNET && tk.curveVersion === 'mainnet-v1' && <GraduationProof />}
           {tab === 'grad' && (
             <div className="tp-grad">
               {gr?.done ? (
@@ -463,7 +479,7 @@ function Holders({ holders }: { holders: TokenDetail['holders'] }) {
             {holders.map((h, i) => (
               <tr key={h.address}>
                 <td>{i + 1}</td>
-                <td title={h.address}><a href={gnowebLink(`gno.land/u/${h.address}`)} target="_blank" rel="noreferrer">{short(h.address)}</a></td>
+                <td title={h.address}><a href={`#/u/${h.address}`}>{short(h.address)}</a></td>
                 <td>{fmt(BigInt(h.balance), 0)}</td>
                 <td>{(h.pctBps / 100).toFixed(2)}%</td>
               </tr>

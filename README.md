@@ -24,6 +24,14 @@ Built for the Gnome Tavern hackathon (Gno.land, DoraHacks).
 > | FDV when full | 966.68 GNOT (**symbolic**) | **1,059,112 GNOT** |
 > | USD conversion | Symbolic (testnet GNOT has no value) | ≈ **USD 40–50k** at the current market price (0.038–0.047 USD/GNOT); ≈ **USD 20–30k** if GNOT falls (0.019–0.028 USD/GNOT) |
 
+**Mainnet (gnoland-1), 18 Dec 2026:**
+
+| Board with live stats | $TAPX: chart, buy and sell, registry ✓ 100/100 | Profile: launch, buy and sell with tx links |
+|---|---|---|
+| ![Mainnet board with live stats](docs/img/mainnet-board.jpg) | ![Mainnet $TAPX token page](docs/img/mainnet-tapx.jpg) | ![Mainnet profile activity](docs/img/mainnet-profile.jpg) |
+
+**Onyx testnet:**
+
 | HONEYPOT with the exact lines | ✓ Verified, scored on chain | Launch from one sentence |
 |---|---|---|
 | ![mooncat scanned as HONEYPOT](docs/img/scan-honeypot.jpg) | ![$TAPX scanned as Tapster Verified 85/100](docs/img/scan-verified.jpg) | ![The agent fills the launch form](docs/img/create-agent.jpg) |

@@ -1,5 +1,6 @@
 // #/board — every Tapster token on Onyx, Pons-style (D29). Data: /api/board.
 import { IS_MAINNET, NETWORK } from '../lib/network'
+import { change24hLabel, chartState, fundPct, yRange } from '../lib/display'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { t, type Lang } from '../i18n'
 import { TABS, TIME_TABS, duplicateSymbols, shownLabel, tabRows, trending, type BoardData, type BoardToken, type TabId } from '../lib/board'
@@ -51,9 +52,8 @@ const pct = (bps: number, _lang: Lang) => (bps / 100).toFixed(bps > 0 && bps < 1
 
 function Sparkline({ data }: { data: number[] | null }) {
   if (!data || data.length < 2) return <span className="spark empty" aria-hidden="true" />
-  const min = Math.min(...data)
-  const max = Math.max(...data)
-  const span = max - min || 1
+  const { min, max } = yRange(data)
+  const span = max - min
   const pts = data.map((v, i) => `${(i / (data.length - 1)) * 60},${18 - ((v - min) / span) * 16}`).join(' ')
   const up = data[data.length - 1] >= data[0]
   return (
@@ -69,11 +69,10 @@ function CapChart({ data, up, known = true }: { data: number[] | null; up: boole
   if (!known) return <div className="cap-chart empty" aria-hidden="true" />
   const W = 220
   const H = 64
-  // ≤ 2 points means launch + first buy only: a faint baseline beats a flat line that fills the card.
-  if (!data || data.length <= 2) return <div className="cap-chart flat"><span>No trades yet</span></div>
-  const min = Math.min(...data)
-  const max = Math.max(...data)
-  const span = max - min || 1
+  // Point 0 is the launch cap; one point per trade after it. Draw from the first trade.
+  if (chartState(data) !== 'chart' || !data) return <div className="cap-chart flat"><span>No trades yet</span></div>
+  const { min, max } = yRange(data)
+  const span = max - min
   // Step line: the cap only moves at a trade.
   const pts: string[] = []
   data.forEach((v, i) => {
@@ -102,10 +101,10 @@ function GlassIcon({ empty = false }: { empty?: boolean }) {
 }
 
 /** "+3.1%" / "-37%" in green / orange, like Pons. */
-function Change({ v }: { v: number | null }) {
-  if (v == null) return <span className="chg">–</span>
-  const txt = v === 0 ? '0%' : `${v > 0 ? '+' : ''}${Math.abs(v) >= 10 ? Math.round(v) : v.toFixed(1)}%`
-  return <span className={`chg ${v > 0 ? 'up' : v < 0 ? 'down' : ''}`} title="Market cap change over 24 h">{txt}</span>
+function Change({ v, trades24h }: { v: number | null; trades24h?: number | null }) {
+  const txt = change24hLabel(v, trades24h)
+  if (txt == null) return <span className="chg" title="No change in 24 h">—</span>
+  return <span className={`chg ${v! > 0 ? 'up' : 'down'}`} title="Market cap change over 24 h">{txt}</span>
 }
 
 export function ScoreChip({ tk, lang, long = false }: { tk: BoardToken; lang: Lang; long?: boolean }) {
@@ -339,7 +338,7 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
                     <CapChart data={tk.spark} up={(tk.change24h ?? 0) >= 0} known={indexerUp} />
                   </a>
                   <div className="card-cap">
-                    <span className="muted">Market cap</span> <Change v={tk.change24h} />
+                    <span className="muted">Market cap</span> <Change v={tk.change24h} trades24h={tk.trades24h} />
                   </div>
                   <div className="card-cap-row">
                     <strong className="card-cap-v">{gnot(tk.fdv, lang)}</strong>
@@ -349,7 +348,7 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
                     <span className="mini-bar" role="progressbar" aria-label="bonding fund" aria-valuemin={0} aria-valuemax={100} aria-valuenow={tk.progressBps / 100}>
                       <span style={{ width: tk.progressBps > 0 ? `max(3px, ${tk.progressBps / 100}%)` : 0 }} />
                     </span>
-                    <span className="pct-label">{tk.status === 'graduated' ? 'Live on GnoSwap' : `${pct(tk.progressBps, lang)} bonding fund`}</span>
+                    <span className="pct-label">{tk.status === 'graduated' ? 'Live on GnoSwap' : `${fundPct(tk.progressBps, tk.reserve)} bonding fund`}</span>
                   </div>
                 </li>
               )
@@ -371,10 +370,10 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
               </a>
               <Sparkline data={tk.spark} />
               <span className="br-metric">{metric(activeTab, tk, now, lang, window24h)}</span>
-              <Change v={tk.change24h} />
+              <Change v={tk.change24h} trades24h={tk.trades24h} />
               <span className="br-progress" title={`Bonding fund: ${gnot(tk.reserve, lang)} / ${gnot(tk.fullFund, lang, 0)}`}>
                 <span className="mini-bar"><span style={{ width: tk.progressBps > 0 ? `max(3px, ${tk.progressBps / 100}%)` : 0 }} /></span>
-                {tk.status === 'graduated' ? 'GnoSwap' : pct(tk.progressBps, lang)}
+                {tk.status === 'graduated' ? 'GnoSwap' : fundPct(tk.progressBps, tk.reserve)}
               </span>
               <ScoreChip tk={tk} lang={lang} />
               <button className={`pin${pins.includes(tk.key) ? ' on' : ''}`} onClick={() => togglePin(tk.key)}
@@ -393,7 +392,7 @@ export function Board({ lang, pro }: { lang: Lang; pro: boolean }) {
 
       {data && (
         <p className="fine">
-          {`Updated at ${updated}. % is the bonding fund against the full fund (200 GNOT on demo-v1, ≈ 219,124 GNOT on mainnet-v1), not the share of tokens sold. Times come from the ${NETWORK.name} indexer.`}
+          {`Updated at ${updated}. % is the bonding fund against the full fund (${IS_MAINNET ? '≈ 219,124 GNOT on mainnet-v1' : '200 GNOT on demo-v1'}), not the share of tokens sold. Times come from the ${NETWORK.name} indexer.`}
           {' '}{IS_MAINNET ? 'Real GNOT on Gno.land mainnet.' : 'Symbolic testnet numbers.'}
         </p>
       )}

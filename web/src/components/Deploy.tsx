@@ -84,7 +84,9 @@ export function Deploy(_props: { lang: Lang }) {
         </p>
       )}
       <p className="hint">
-        {'One Adena signature per package (/vm.m_addpkg), under your address namespace, /p before /r. Wait for each package to be live before the next (Onyx parks new packages until they are enabled).'}
+        {'One Adena signature per package (/vm.m_addpkg), under your address namespace, /p before /r. Wait for each package to be live before the next.'}{IS_MAINNET
+          ? ' Mainnet GPAS reviews new packages and enables them about an hour after they pass.'
+          : ' (Onyx parks new packages until they are enabled.)'}
       </p>
       {!addr ? (
         <button
@@ -145,7 +147,9 @@ export function Deploy(_props: { lang: Lang }) {
           <pre>{`VITE_TAPSTER_LAUNCHPAD=${launchpad}\nVITE_TAPSTER_REGISTRY=${registry}\nVITE_TAPSTER_TOKENMETA=${tokenmeta}`}</pre>
         </>
       )}
-      {ONYX.faucet && <p className="hint"><a href={ONYX.faucet} target="_blank" rel="noreferrer">{'Get test GNOT'}</a> · <a href="https://gpas.onyx.testnets.gno.land/" target="_blank" rel="noreferrer">{'Package approval status'}</a></p>}
+      {IS_MAINNET
+        ? <p className="hint"><a href="https://gpas.gno.land/" target="_blank" rel="noreferrer">{'Package approval status (GPAS)'}</a></p>
+        : ONYX.faucet && <p className="hint"><a href={ONYX.faucet} target="_blank" rel="noreferrer">{'Get test GNOT'}</a> · <a href="https://gpas.onyx.testnets.gno.land/" target="_blank" rel="noreferrer">{'Package approval status'}</a></p>}
     </section>
   )
 }

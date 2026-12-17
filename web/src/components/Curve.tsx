@@ -18,7 +18,7 @@ const TAPX_GRAD_TX = '8b1f1db2f4d328d2ffd4eb8bbcebfd1f75a83e6d3c432003700602075a
 
 type Preset = 'demo-v1' | 'sample' | 'mainnet-v1'
 const PRESETS: { id: Preset; label: string; p: CurveParams }[] = [
-  { id: 'demo-v1', label: 'demo-v1', p: DEMO_V1 },
+  { id: 'demo-v1', label: IS_MAINNET ? 'demo-v1 (testnet sample)' : 'demo-v1', p: DEMO_V1 },
   { id: 'sample', label: '≈15 USD sample', p: SAMPLE_15USD },
   { id: 'mainnet-v1', label: 'mainnet-v1', p: MAINNET_V1 },
 ]
@@ -40,7 +40,7 @@ function toUgnot(s: string): bigint | null {
 const TAX_CHOICES = [0, 100, 200, 300, 400, 500]
 
 export function Curve({ lang, pro = false }: { lang: Lang; pro?: boolean }) {
-  const [preset, setPreset] = useState<Preset>('demo-v1')
+  const [preset, setPreset] = useState<Preset>(IS_MAINNET ? 'mainnet-v1' : 'demo-v1')
   const [pct, setPct] = useState(45)
   const [exactUnits, setExactUnits] = useState(false)
   const p = PRESETS.find((x) => x.id === preset)!.p
@@ -99,7 +99,14 @@ export function Curve({ lang, pro = false }: { lang: Lang; pro?: boolean }) {
           {' '}Full at {fmt(full, 2)} GNOT ≈ ${usd(full).toFixed(2)} {PRICE_NOTE}.
         </p>
       )}
-      {preset === 'demo-v1' && <p className="badge-demo" role="note">{t(lang, 'demoBadge')}</p>}
+      {preset === 'demo-v1' && (
+        <p className="badge-demo" role="note">
+          {IS_MAINNET
+            ? 'Testnet sample: demo-v1 fills at 200 GNOT so the full create → buy → graduate flow can be tried on Onyx. launchpad/v3 refuses demo-v1 on Gno.land mainnet; mainnet launches use mainnet-v1.'
+            : t(lang, 'demoBadge')}
+        </p>
+      )}
+      {preset === 'mainnet-v1' && IS_MAINNET && <p className="badge-demo" role="note">{t(lang, 'demoBadge')}</p>}
 
       <div className="progress" aria-label="progress">
         <div className="bar"><span style={{ width: `${pct}%` }} /></div>
@@ -314,7 +321,7 @@ function Params({ show, current }: { show: (u: bigint, d?: number) => string; cu
           </tbody>
         </table>
       </div>
-      <p className="fine">The ≈15 USD sample is a web simulation only; realms accept demo-v1 on testnet and mainnet-v1 everywhere.</p>
+      <p className="fine">The ≈15 USD sample is a web simulation only; launchpad/v3 accepts demo-v1 only on testnet and refuses it on gnoland-1; mainnet-v1 works everywhere.</p>
     </div>
   )
 }

@@ -1,6 +1,7 @@
 // #/token/<version>/<SYMBOL> — one token: curve progress, stats, trades, graduation (D27),
 // and a Buy/Sell box signed with Adena. Data: /api/board?token=…, live quotes from the chain.
 import { toast } from './Toast'
+import { chartState, fundPct, yRange } from '../lib/display'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { type Lang } from '../i18n'
 import { GRADUATE_GAS, buyCalls, connectOnyx, gnokeyCommands, graduateCalls, sellCalls, signAndSend, walletError, withSlippage, type Call } from '../lib/adena'
@@ -22,20 +23,19 @@ const GAS_RESERVE = 2_000_000n // keep 2 GNOT for gas
 
 /** Market cap (FDV, GNOT) after each trade, from /api/board's series: SVG, no chart library. */
 function CapChart({ series }: { series: number[] }) {
-  if (series.length <= 2) {
+  if (chartState(series) !== 'chart') {
     return (
       <div className="tp-chart-empty">
-        <p><strong>No trades yet</strong> since the first buy.</p>
-        <p className="hint">The chart starts once people buy or sell on the curve.</p>
+        <p><strong>No trades yet.</strong></p>
+        <p className="hint">The chart starts with the first buy or sell on the curve.</p>
       </div>
     )
   }
   const W = 640
   const H = 220
   const PAD = { l: 56, r: 10, t: 12, b: 22 }
-  const min = Math.min(...series)
-  const max = Math.max(...series)
-  const span = max - min || 1
+  const { min, max } = yRange(series)
+  const span = max - min
   const x = (i: number) => PAD.l + (i / (series.length - 1)) * (W - PAD.l - PAD.r)
   const y = (v: number) => PAD.t + (1 - (v - min) / span) * (H - PAD.t - PAD.b)
   const d = series.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(' ')
@@ -128,7 +128,7 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
   const params = CURVES[tk.curveVersion] ?? DEMO_V1
   const full = fullFund(tk.curveVersion)
   const onCurve = tk.status !== 'graduated'
-  const pctText = (tk.progressBps / 100).toFixed(2)
+  const pctText = fundPct(tk.progressBps, tk.reserve)
   const fundText = fmt(full, 0)
   const g = (u: string | bigint, digits = 2) => `${fmt(BigInt(u), digits)} GNOT`
   // D27 preview for a token still on the curve: pot projected as if the rest were bought at once.
@@ -175,7 +175,7 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
             <div className="bar tall" role="progressbar" aria-label="bonding fund" aria-valuemin={0} aria-valuemax={100} aria-valuenow={tk.progressBps / 100}>
               <span style={{ width: tk.progressBps > 0 ? `max(4px, ${tk.progressBps / 100}%)` : 0 }} />
             </div>
-            <p><strong>{`${pctText}%`}</strong>{` of the bonding fund (${fundText} GNOT`}{tk.curveVersion === 'demo-v1' && ', demo, symbolic'}{')'} · {g(tk.reserve)} raised</p>
+            <p><strong>{pctText}</strong>{` of the bonding fund (${fundText} GNOT`}{tk.curveVersion === 'demo-v1' && ', demo, symbolic'}{')'} · {g(tk.reserve)} raised</p>
           </>
         ) : (
           <>
@@ -222,7 +222,9 @@ export function TokenPage({ lang, pro, arg }: { lang: Lang; pro: boolean; arg?: 
                       </table>
                     </div>
                   )}
-                  <p className="fine">{`Chart: market cap (FDV in GNOT) after each trade, from the curve. ${IS_MAINNET ? 'Demo curve: symbolic numbers.' : 'Symbolic testnet numbers.'}`}</p>
+                  <p className="fine">{tk.curveVersion === 'demo-v1'
+                    ? `Chart: market cap (FDV in GNOT) after each trade, from the demo-v1 curve. Demo curve: symbolic numbers.`
+                    : `Chart: market cap (FDV in GNOT) after each trade, from the ${tk.curveVersion} curve. ${IS_MAINNET ? 'Real GNOT on Gno.land mainnet.' : 'Testnet GNOT.'}`}</p>
                   {pro && <Holders holders={d.holders} />}
                 </>
               )

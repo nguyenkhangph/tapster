@@ -81,6 +81,22 @@ If `tokenmeta/v1` is not deployed yet when recording, skip the words "and stores
 
 ---
 
+### 4b. Updated shot list (≤ 3 min, mainnet first)
+
+Recording and posting are the team's decision; this is only the plan.
+
+| Time | Shot |
+|---|---|
+| 0:00 | The problem: on a new chain a buyer sees a name and a price, not the code. |
+| 0:15 | Mainnet board with the live stats strip. |
+| 0:35 | Mainnet $TAPX page: chart from launch through each trade, trades (buy, sell), registry line "✓ attested 100/100". |
+| 1:00 | Check the mooncat honeypot: HONEYPOT 0/100 with the exact lines. |
+| 1:25 | Create from one sentence; "add a blacklist" is refused. |
+| 1:50 | `?net=onyx`: $TAPX graduated on GnoSwap, the D27 graduation record. |
+| 2:15 | Profile `#/u/g1dcvh…gwzj`: holdings, activity, launches, creator fees. |
+| 2:35 | `registry/v1` on gnoweb, `IsVerified` from another realm. |
+| 2:50 | Links and the two BUIDL lines. |
+
 ## 5. Short posts (drafts, do not post without approval)
 
 **X:** Tapster for the Gnome Tavern hackathon: a Gno.land launchpad that can only make clean tokens, plus a checker that flags honeypots with the exact lines. $TAPX already graduated to GnoSwap on Onyx. Try it: https://tapster-three.vercel.app

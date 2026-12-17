@@ -13,7 +13,7 @@ needed anywhere else.
   launchpad v3 on Onyx stays byte for byte as deployed);
 - only what the app needs: 5 packages and 3 realms. No launchpad v1/v2 (no mainnet token uses
   them), no samples (mooncat is a deliberate honeypot), no consumer demo;
-- launchpad v3 logic is unchanged. New tokens use the `demo-v1` curve, which fills at 200 GNOT.
+- launchpad v3 logic is unchanged. It refuses `demo-v1` on gnoland-1 (`curve.Validate`, D26), so mainnet launches use `mainnet-v1` (bonding fund full at ≈ 219,124 GNOT). The web app sends `demo=false` on a gnoland-1 build; Onyx keeps `demo-v1` (200 GNOT).
 
 CI (`.github/workflows/mainnet-dryrun.yml`) checks that `deploy/mainnet` matches the generator,
 deploys it to a local chain built from gnolang/gno `chain/mainnet` with GnoSwap `chain/mainnet`,
@@ -166,3 +166,11 @@ Add these two lines at the top of the build's Details before 18/12/2026 01:00 UT
 Mainnet deployment link: https://gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v3
 Mainnet realm or package path: gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v3
 ```
+
+## First mainnet token
+
+| Token | Block | Tx hash | Curve | Score |
+|---|---|---|---|---|
+| Tapster ($TAPX) | 2,338,101 | 3b5bf4e8ece065388cf0408fea135cdc73b04dbf8c4f3724f10982e8dc9a8c3e | mainnet-v1 | VERIFIED 95/100 |
+
+One Adena signature, two calls (LaunchToken, SetMeta), no first buy; 30,522,860 gas. An earlier attempt with `demo=true` was refused on chain with `curve: demo-v1 parameters are refused on mainnet`, which is why the web app now sends `demo=false` on gnoland-1.

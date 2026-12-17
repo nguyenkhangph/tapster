@@ -51,7 +51,7 @@ On new chains, buyers cannot tell a fair token from a trap. Code scanners exist 
 - $TAPX on gnoweb (Onyx): https://onyx.testnets.gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v2:token/TAPX
 
 ### What's next
-Tapster is live on mainnet with the `demo-v1` curve (fills at 200 GNOT); the `mainnet-v1` parameters (full at ≈ $40,000 FDV) are ready for a later switch. Open decisions: who receives LP trading fees after graduation, and what happens to any fee-pot remainder.
+Tapster is live on mainnet with the real `mainnet-v1` curve (bonding fund full at ≈ 219,124 GNOT, ≈ $40,000 FDV); launchpad/v3 refuses `demo-v1` on gnoland-1, and Onyx keeps `demo-v1` (200 GNOT) for trying the full flow. Open decisions: who receives LP trading fees after graduation, and what happens to any fee-pot remainder.
 
 ---
 

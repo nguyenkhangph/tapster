@@ -336,7 +336,7 @@ export default async function handler(req: Request): Promise<Response> {
     const cached = indexerCache.get(key)
     if (cached && now - cached.at < INDEXER_CACHE_MAX_AGE_MS) {
       stats = foldEvents(cached.data.events, cached.data.times, now)
-      errors.push(`indexer: slow, used its answer from ${Math.round((now - cached.at) / 1000)} s ago`)
+      errors.push(`indexer: slow, used its answer from ${Math.max(0, Math.round((now - cached.at) / 1000))} s ago`)
     } else {
       // No cached answer on this instance (cold start): give the indexer the rest of the
       // budget rather than drop Volume / New / Active from the board.

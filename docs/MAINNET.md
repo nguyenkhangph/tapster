@@ -173,4 +173,10 @@ Mainnet realm or package path: gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgw
 |---|---|---|---|---|
 | Tapster ($TAPX) | 2,338,101 | 3b5bf4e8ece065388cf0408fea135cdc73b04dbf8c4f3724f10982e8dc9a8c3e | mainnet-v1 | VERIFIED 95/100 |
 
+First buy on mainnet, from the token page with Adena:
+
+| Trade | Block | Tx hash | Paid | Received | Fees |
+|---|---|---|---|---|---|
+| Buy $TAPX | 2,338,272 | 1c4f54ca28d97e4b47f0ebe125ac5f872f05630e3994972e2995874b6637b83a | 1 GNOT | 13,459.099266 TAPX | 0.01 GNOT platform, 0.02 GNOT creator |
+
 One Adena signature, two calls (LaunchToken, SetMeta), no first buy; 30,522,860 gas. An earlier attempt with `demo=true` was refused on chain with `curve: demo-v1 parameters are refused on mainnet`, which is why the web app now sends `demo=false` on gnoland-1.

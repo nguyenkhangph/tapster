@@ -756,3 +756,7 @@ main { animation: page-in 120ms ease-out; }
 .proof-card h3 { margin: 0 0 0.4rem; font-size: 1rem; }
 .proof-card ul { margin: 0.3rem 0 0.5rem 1.1rem; padding: 0; }
 .registry-line { font-size: 0.9rem; margin: 0.3rem 0 0; }
+/* Board cards: the single grid column must not grow past the card (content overflowed by ~5 px). */
+.board-grid .card { grid-template-columns: minmax(0, 1fr); }
+.board-grid .card > * { min-width: 0; }
+.board-grid .card .cap-chart { width: 100%; display: block; }

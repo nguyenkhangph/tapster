@@ -179,4 +179,13 @@ First buy on mainnet, from the token page with Adena:
 |---|---|---|---|---|---|
 | Buy $TAPX | 2,338,272 | 1c4f54ca28d97e4b47f0ebe125ac5f872f05630e3994972e2995874b6637b83a | 1 GNOT | 13,459.099266 TAPX | 0.01 GNOT platform, 0.02 GNOT creator |
 
+## Mainnet trades and attestation
+
+| Action | Block | Tx hash | Result |
+|---|---|---|---|
+| Buy $TAPX | 2,338,272 | [1c4f54ca…b83a](https://gnoscan.io/transactions/details?txhash=1c4f54ca28d97e4b47f0ebe125ac5f872f05630e3994972e2995874b6637b83a) | 1 GNOT → 13,459.099266 TAPX |
+| RecordAttestation (registry/v1) | 2,349,969 | [c3b35109…0334](https://gnoscan.io/transactions/details?txhash=c3b35109d40b9f83cfb046360c035dab0cb4adf67aa2b1d0bc17491b0df70334) | `…/launchpad/v3.TAPX`, code hash `4e331e56…fdfc`, score 100, VERIFIED, rules `score-v0.1`; 4,686,410 gas. `IsVerified` = true, `Count()` = 1 |
+
+Signed with Adena from the Check page ("Record on the registry"), by the scanner wallet (`Scanner()` = the deployer).
+
 One Adena signature, two calls (LaunchToken, SetMeta), no first buy; 30,522,860 gas. An earlier attempt with `demo=true` was refused on chain with `curve: demo-v1 parameters are refused on mainnet`, which is why the web app now sends `demo=false` on gnoland-1.

@@ -37,12 +37,42 @@ Built for the Gnome Tavern hackathon (Gno.land, DoraHacks).
 1. **Mainnet board:** https://tapster-three.vercel.app/#/board. Every Tapster token on gnoland-1, read from the chain and the indexer.
 2. **Mainnet $TAPX:** https://tapster-three.vercel.app/#/token/v3/TAPX. Market-cap chart from launch through each trade, the trades table, and the on-chain score.
 3. **The launchpad on gnoweb:** https://gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v3 ([$TAPX page](https://gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v3:token/TAPX)).
-4. **Transactions on mainnet** ([all in docs/MAINNET.md](docs/MAINNET.md)): deploy launchpad/v3 [`7274d2ef…`](https://gnoscan.io/transactions/details?txhash=7274d2ef5f17b5fc8e5b66219433976872950108368eb8c45677c41c51d5c295), create $TAPX [`3b5bf4e8…`](https://gnoscan.io/transactions/details?txhash=3b5bf4e8ece065388cf0408fea135cdc73b04dbf8c4f3724f10982e8dc9a8c3e), first buy [`1c4f54ca…`](https://gnoscan.io/transactions/details?txhash=1c4f54ca28d97e4b47f0ebe125ac5f872f05630e3994972e2995874b6637b83a).
+4. **Transactions on mainnet** ([all in docs/MAINNET.md](docs/MAINNET.md)): deploy launchpad/v3 [`7274d2ef…`](https://gnoscan.io/transactions/details?txhash=7274d2ef5f17b5fc8e5b66219433976872950108368eb8c45677c41c51d5c295), create $TAPX [`3b5bf4e8…`](https://gnoscan.io/transactions/details?txhash=3b5bf4e8ece065388cf0408fea135cdc73b04dbf8c4f3724f10982e8dc9a8c3e), first buy [`1c4f54ca…`](https://gnoscan.io/transactions/details?txhash=1c4f54ca28d97e4b47f0ebe125ac5f872f05630e3994972e2995874b6637b83a), registry attestation [`c3b35109…`](https://gnoscan.io/transactions/details?txhash=c3b35109d40b9f83cfb046360c035dab0cb4adf67aa2b1d0bc17491b0df70334) (`IsVerified` = true).
 5. **Check a honeypot:** https://tapster-three.vercel.app/#/scan/gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/samples/mooncat. HONEYPOT 0/100 with the exact lines (deliberately dangerous sample).
 6. **Create from one sentence:** https://tapster-three.vercel.app/#/create. Type "a cat token called Moon Cat, symbol MCAT, 2% tax" and the form fills itself; "add a blacklist" is refused.
 7. **Graduation proof (Onyx testnet):** https://tapster-three.vercel.app/?net=onyx#/token/v2/TAPX. $TAPX graduated to GnoSwap at block 1,747,176 ([tx `8b1f1db2…`](https://gnoscope.com/tx/8b1f1db2f4d328d2ffd4eb8bbcebfd1f75a83e6d3c432003700602075a45001b?network=onyx)). Mainnet uses the real `mainnet-v1` curve (full at ≈ 219,124 GNOT), which the 50 GNOT hackathon grant cannot fill, so graduation is proven on Onyx with the small testnet curve.
 8. **Profile:** https://tapster-three.vercel.app/#/u/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj. Holdings, activity, launches and creator fees of one wallet.
 9. **Videos:** mainnet demo (93 s) https://youtu.be/5935tZS7piU · testnet demo (84 s) https://youtu.be/_F90fXc3lOw
+
+## Anti-rug guarantees (self-audited, no independent audit yet)
+
+Each row cites the code that enforces it in `launchpad/v3` (the version live on mainnet) and its packages. See also [SECURITY.md](SECURITY.md).
+
+| Guarantee | Enforced by | Can the creator bypass it? |
+|---|---|---|
+| Nobody can withdraw the bonding fund | No exported function moves the fund out: WUGNOT leaves only in `Sell` (to the seller, [`gno/r/tapster/launchpad/v3/launchpad.gno`](gno/r/tapster/launchpad/v3/launchpad.gno) l.297–327) and in `Graduate` (into the GnoSwap pool, [`gno/r/tapster/launchpad/v3/graduate.gno`](gno/r/tapster/launchpad/v3/graduate.gno) l.140) | No |
+| No extra minting | The token is a `grc20.PrivateLedger` held by the realm (l.74); `Mint` is called only in `buy` (l.271) and in `Graduate` for the LP tokens actually paired (graduate.gno l.191) | No |
+| No blacklist, no pause, no sell block | `Sell` checks only status, amount, slippage and the seller's balance (l.297–314); there is no blacklist or pause state | No |
+| Creator tax ≤ 5%; increases wait 24 h; one change per day; lockable | `fees.ValidateCreatorBps` (`MaxCreatorBps = 500`); `taxpolicy.Request` (`IncreaseDelay`, `ChangeCooldown` = 24 h); `LockTaxForever` (l.359) | No (the rules live in the package, not in creator code) |
+| Tax locked at graduation | `Graduate` calls `t.Tax.Lock` (graduate.gno l.208) | No |
+| Anti-snipe: 99% fee for the first 2 blocks, never paid to the creator | `antisnipe.DefaultBlocks = 2`; `fees.Take` adds the creator share to `Snipe` (the excess is locked in `SnipeLocked`, l.78) | No |
+| Liquidity locked at graduation | `position.Mint` to the realm itself (graduate.gno l.199); no function transfers the position or removes liquidity; unused LP tokens are never minted | No |
+| Registry cannot be faked | `onlyScanner` (registry.gno l.69); the label is recomputed by `score.LabelFor`, critical ⇒ HONEYPOT 0 (l.98–121); attestations are pinned to a code hash (`IsVerifiedHash`, l.148); `Revoke` (l.123) | Only the scanner wallet writes |
+| Clean symbols, names and links | `validSymbol`, `validName`, `validURL` (l.129–170), checked in `LaunchToken` (l.172) | No |
+
+## Verify it yourself (read-only)
+
+Paste these into a terminal with `gnokey` installed; none of them needs a key.
+
+```
+gnokey query vm/qeval -data 'gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v3.Score("TAPX")' -remote https://rpc.gno.land:443
+gnokey query vm/qeval -data 'gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v3.GetInfo("TAPX")' -remote https://rpc.gno.land:443
+gnokey query vm/qeval -data 'gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/registry/v1.IsVerified("gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v3.TAPX")' -remote https://rpc.gno.land:443
+gnokey query vm/qeval -data 'gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/registry/v1.Scanner()' -remote https://rpc.gno.land:443
+gnokey query vm/qrender -data 'gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj/tapster/launchpad/v3:token/TAPX' -remote https://rpc.gno.land:443
+```
+
+Expected: `Score` returns 100 and `VERIFIED`; `IsVerified` returns `(true bool)` (attested at block 2,349,969); `Scanner()` returns the deployer `g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgwzj`.
 
 ---
 
@@ -123,6 +153,24 @@ Newbie / Pro web ──(user signs in Adena: wrap + approve + call)──► r/t
                                                                               ▲
                                                                r/tapster/consumer (example importer)
  /p/tapster/{curve,fees,taxpolicy,antisnipe,score}  — reusable packages, no state, no funds
+```
+
+```mermaid
+flowchart LR
+  subgraph Web["Web app (Newbie / Pro)"]
+    UI[Board · Token page · Create · Check · Profile]
+    API["/api/board"]
+  end
+  UI -->|user signs| AD[Adena wallet]
+  AD --> LP["r/tapster/launchpad/v3"]
+  LP --> PK["p/tapster: curve · fees · taxpolicy · antisnipe"]
+  LP -->|Graduate| GS["GnoSwap pool + position (owned by the realm)"]
+  LP --> TM["r/tapster/tokenmeta/v1"]
+  SC["Scanner (p/tapster/score)"] -->|scanner wallet writes| RG["r/tapster/registry/v1"]
+  OR["Any other realm"] -->|IsVerified / Score| RG
+  API --> RPC["Gno RPC (vm/qeval)"]
+  API --> IDX["tx-indexer (GraphQL)"]
+  UI -->|read-only| RPC
 ```
 
 | Path | What |

@@ -171,7 +171,7 @@ Mainnet realm or package path: gno.land/r/g1dcvhx38d80v5zjhhtlx55exnevm4x7ltycgw
 
 | Token | Block | Tx hash | Curve | Score |
 |---|---|---|---|---|
-| Tapster ($TAPX) | 2,338,101 | 3b5bf4e8ece065388cf0408fea135cdc73b04dbf8c4f3724f10982e8dc9a8c3e | mainnet-v1 | VERIFIED 95/100 |
+| Tapster ($TAPX) | 2,338,101 | 3b5bf4e8ece065388cf0408fea135cdc73b04dbf8c4f3724f10982e8dc9a8c3e | mainnet-v1 | VERIFIED 95/100 at launch (100/100 after the first buy) |
 
 First buy on mainnet, from the token page with Adena:
 
